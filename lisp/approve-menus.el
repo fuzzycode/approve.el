@@ -566,8 +566,22 @@ visual states, the keys are normal state's."
    ["Pull request"
     ("RET" "Open" approve-visit)
     ("o" "Open in browser" approve-browse)
-    ("y" "Copy URL / search" approve-copy)
     ("K" "Details (eldoc)" approve-show-details)]
+   ["Copy"
+    ("yy" "Line / search" approve-dashboard-copy-line
+     :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-line)))
+    ("yu" "URL" approve-dashboard-copy-url
+     :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-url)))
+    ("ys" "Short sha" approve-dashboard-copy-short-sha
+     :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-short-sha)))
+    ("yS" "Sha" approve-dashboard-copy-sha
+     :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-sha)))
+    ("yd" "Title" approve-dashboard-copy-title
+     :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-title)))
+    ("yr" "Repository" approve-dashboard-copy-repository
+     :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-repository)))
+    ("ya" "Author" approve-dashboard-copy-author
+     :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-author)))]
    ["Lists"
     ("g" "Refresh all" approve-dashboard-refresh)
     ("G" "Refresh list at point" approve-dashboard-refresh-section

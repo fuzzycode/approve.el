@@ -90,6 +90,7 @@ defaults: by @alice, open, updated two hours before `approve-test-now'."
                                      (url . "https://github.com/fuzzycode/approve"))
                          (baseRefName . "main")
                          (headRefName . "feature/retry")
+                         (headRefOid . ,(format "c0ffee%034d" number))
                          (additions . 340)
                          (deletions . 56)
                          (changedFiles . 12)
@@ -595,7 +596,7 @@ A later page's is (SEARCH FIRST . AFTER)."
         (approve-dashboard-toggle-lists)
         (expect (funcall hidden) :to-equal '(nil nil)))))
 
-  (it "opens a list's search on GitHub with o on its heading, and copies it with y"
+  (it "opens a list's search on GitHub with o on its heading, and copies it with gy"
     (test-dashboard--with test-dashboard--two
       (test-dashboard--open)
       (test-dashboard--goto "My pull requests")
@@ -610,6 +611,82 @@ A later page's is (SEARCH FIRST . AFTER)."
       (expect (current-kill 0) :to-equal "https://github.com/fuzzycode/approve/pull/1234")
       (goto-char (point-min))
       (expect (approve-browse) :to-throw 'user-error)))
+
+  (it "copies a pull request's line, URL, sha, title, repository and author under y"
+    (test-dashboard--with test-dashboard--two
+      (test-dashboard--open)
+      (dolist (key '(("y y" . approve-dashboard-copy-line)
+                     ("y u" . approve-dashboard-copy-url)
+                     ("y s" . approve-dashboard-copy-short-sha)
+                     ("y S" . approve-dashboard-copy-sha)
+                     ("y d" . approve-dashboard-copy-title)
+                     ("y r" . approve-dashboard-copy-repository)
+                     ("y a" . approve-dashboard-copy-author)))
+        (expect (keymap-lookup approve-dashboard-mode-map (car key)) :to-be (cdr key)))
+      (cl-flet ((copied (command)
+                  (funcall command)
+                  (current-kill 0)))
+        ;; Anywhere on the row, its end included.
+        (test-dashboard--goto "#1234")
+        (end-of-line)
+        (expect (copied #'approve-dashboard-copy-line)
+                :to-equal (concat "fuzzycode/approve#1234 Add retry logic to the GraphQL client"
+                                  " (@alice) https://github.com/fuzzycode/approve/pull/1234"))
+        (expect (copied #'approve-dashboard-copy-url)
+                :to-equal "https://github.com/fuzzycode/approve/pull/1234")
+        (expect (copied #'approve-dashboard-copy-short-sha) :to-equal "c0ffee0")
+        (expect (copied #'approve-dashboard-copy-sha)
+                :to-equal "c0ffee0000000000000000000000000000001234")
+        (expect (copied #'approve-dashboard-copy-title)
+                :to-equal "Add retry logic to the GraphQL client")
+        (expect (copied #'approve-dashboard-copy-repository) :to-equal "fuzzycode/approve")
+        (expect (copied #'approve-dashboard-copy-author) :to-equal "alice"))))
+
+  (it "copies a search and its URL from its heading with y y and y u, and nothing else"
+    (test-dashboard--with test-dashboard--two
+      (test-dashboard--open)
+      (test-dashboard--goto "My pull requests")
+      (approve-dashboard-copy-line)
+      (expect (current-kill 0) :to-equal "is:pr is:open author:@me")
+      (approve-dashboard-copy-url)
+      (expect (current-kill 0)
+              :to-equal "https://github.com/search?q=is%3Apr%20is%3Aopen%20author%3A%40me&type=pullrequests")
+      (dolist (command '(approve-dashboard-copy-short-sha approve-dashboard-copy-sha
+                         approve-dashboard-copy-title approve-dashboard-copy-repository
+                         approve-dashboard-copy-author))
+        (expect (approve-action-why-not command) :to-equal "Put point on a pull request")
+        (expect (funcall command) :to-throw 'user-error '("Put point on a pull request")))
+      ;; The title line is neither.
+      (goto-char (point-min))
+      (dolist (command '(approve-dashboard-copy-line approve-dashboard-copy-url))
+        (expect (approve-action-why-not command)
+                :to-equal "Put point on a pull request, or on the heading of a search"))
+      (test-dashboard--goto "#88")
+      (dolist (command '(approve-dashboard-copy-line approve-dashboard-copy-url
+                         approve-dashboard-copy-short-sha approve-dashboard-copy-author))
+        (expect (approve-action-why-not command) :to-be nil))))
+
+  (it "copies the line in the format the user picks, a string or a function"
+    (let ((pr (test-dashboard--pr 7 'title "Docs" 'author nil 'headRefName "docs")))
+      (let ((approve-dashboard-copy-line-format "[%r#%n: %t](%u) %s %S %b→%B by %a"))
+        (expect (approve-dashboard-line-text pr)
+                :to-equal (concat "[fuzzycode/approve#7: Docs](https://github.com/fuzzycode/approve/pull/7)"
+                                  " c0ffee0 c0ffee0000000000000000000000000000000007"
+                                  " docs→main by ghost")))
+      (let ((approve-dashboard-copy-line-format
+             (lambda (pr) (format "PR %s" (alist-get 'number pr)))))
+        (expect (approve-dashboard-line-text pr) :to-equal "PR 7"))))
+
+  (it "says there is nothing to copy when GitHub didn't send it"
+    (setcdr (assoc "is:pr is:open author:@me" test-dashboard--searches)
+            (list 1 (test-dashboard--pr 7 'headRefOid nil 'author nil)))
+    (test-dashboard--with test-dashboard--two
+      (test-dashboard--open)
+      (test-dashboard--goto "#7")
+      (expect (approve-dashboard-copy-short-sha) :to-throw 'user-error '("Nothing to copy here"))
+      (expect (approve-dashboard-copy-sha) :to-throw 'user-error '("Nothing to copy here"))
+      (approve-dashboard-copy-author)
+      (expect (current-kill 0) :to-equal "ghost")))
 
   (it "describes a pull request and a search in the echo area"
     (test-dashboard--with test-dashboard--two
@@ -685,13 +762,15 @@ A later page's is (SEARCH FIRST . AFTER)."
           (bound nil))
       (dolist (suffix suffixes)
         (expect (commandp (plist-get suffix :command)) :to-be-truthy)
-        (expect (keymap-lookup approve-dashboard-mode-map (plist-get suffix :key))
+        (expect (keymap-lookup approve-dashboard-mode-map
+                               (key-description (kbd (plist-get suffix :key))))
                 :to-be (plist-get suffix :command)))
-      (map-keymap (lambda (_event binding)
-                    (when (and (symbolp binding)
-                               (string-prefix-p "approve-" (symbol-name binding)))
-                      (push binding bound)))
-                  approve-dashboard-mode-map)
+      (dolist (map (list approve-dashboard-mode-map approve-dashboard-copy-map))
+        (map-keymap (lambda (_event binding)
+                      (when (and (symbolp binding)
+                                 (string-prefix-p "approve-" (symbol-name binding)))
+                        (push binding bound)))
+                    map))
       (expect (seq-difference (delete-dups bound)
                               (cons 'approve-dashboard-dispatch
                                     (mapcar (lambda (suffix) (plist-get suffix :command))

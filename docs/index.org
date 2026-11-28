@@ -276,6 +276,12 @@ task only needs the files it touches.
   dashboard's list.  A heading counts what a list shows and what it
   finds, =(20/23)=, instead of a "… N more" line, and =+= shows as
   many more as its =:limit=; the list keeps that many across =g=.
+- Asked for by the author on 2026-11-28 ([[file:decisions.org::*D59 Copying in the dashboard: y is a prefix, in evil's normal state too][D59]]; D17, amended): =y=
+  in the dashboard is a prefix of keys that copy a part of the pull
+  request at point, in evil's normal state too, as in evil-collection's
+  Magit: =y y= a line (=approve-dashboard-copy-line-format=), =y u= its
+  URL, =y s= =y S= its sha, =y d= its title, =y r= its repository, =y a=
+  its author.  On a search's heading, =y y= and =y u= copy the search.
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last

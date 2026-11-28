@@ -450,9 +450,24 @@ more of them too.  =+= is dimmed in =?= while the list loads, when it
 shows all it finds, and when GitHub's search gives no more (it stops at
 1000); =o= on the heading opens the search on GitHub.
 
-On a row, =RET= opens the PR, =o= opens it in the browser, =y= copies its
-URL, =K= shows its details (eldoc), and =TAB= folds its list.  On a list's
-heading, =o= opens its search on GitHub and =y= copies the search.  =T=
+On a row, =RET= opens the PR, =o= opens it in the browser, =K= shows its
+details (eldoc), and =TAB= folds its list.  On a list's heading, =o= opens
+its search on GitHub.  =y= is a prefix of keys that copy, in evil's normal
+state too ([[file:decisions.org::*D59 Copying in the dashboard: y is a prefix, in evil's normal state too][D59]]):
+| Key   | On a row                                       | On a search's heading |
+|-------+------------------------------------------------+-----------------------|
+| =y y= | the line, =approve-dashboard-copy-line-format= | the search            |
+| =y u= | its URL                                        | its page on GitHub    |
+| =y s= | its head commit's sha, short: 7 characters     |                       |
+| =y S= | its head commit's sha, whole                   |                       |
+| =y d= | its title                                      |                       |
+| =y r= | its repository, owner/name                     |                       |
+| =y a= | its author's login                             |                       |
+The line is =fuzzycode/approve#1234 Add retry logic to the GraphQL client
+(@alice) https://github.com/fuzzycode/approve/pull/1234= by default; the
+format is a =format-spec= string (=%r %n %t %a %u %s %S %b %B=) or a
+function.  Evil's visual state still yanks the selection with =y=, and
+=gy= is =approve-copy=.  =T=
 folds every list, or unfolds them all when they are folded, and =O= every
 list but the one at point; a folded list stays folded when the dashboard
 loads again.  Evil folds as in vim: =za=, =zo= and =zc= the list at point
@@ -461,12 +476,14 @@ them all, and =O= or =zp= folds the others.  =?= opens the dashboard's dispatch:
 
 #+begin_example
  Approve  Dashboard
- Pull request              Lists
-  RET Open                  g Refresh all
-  o   Open in browser       G Refresh list at point
-  y   Copy URL / search     + Show more of the list
-  K   Details (eldoc)       T Fold all lists
-                            O Fold other lists
+ Pull request              Copy                    Lists
+  RET Open                  yy Line / search        g Refresh all
+  o   Open in browser       yu URL                  G Refresh list at point
+  K   Details (eldoc)       ys Short sha            + Show more of the list
+                            yS Sha                  T Fold all lists
+                            yd Title                O Fold other lists
+                            yr Repository
+                            ya Author
 #+end_example
 
 =s= will open search with the section's filter, once search exists
@@ -1259,7 +1276,9 @@ Keys are a draft to check in Phases 1–2.  Principles:
 - Emacs: single letters as in Magit; the same letter in every Approve buffer
   means the same thing.
 - Evil normal state: never shadow motions (h j k l w b e W B E 0 ^ $ gg G
-  f t % { } H M L), search (/ n N), visual (v V C-v) or yank (y).  =j=, =k=
+  f t % { } H M L), search (/ n N), visual (v V C-v) or yank (y), but =y=
+  in the dashboard, a prefix of keys that copy as in evil-collection's
+  Magit ([[file:decisions.org::*D59 Copying in the dashboard: y is a prefix, in evil's normal state too][D59]]).  =j=, =k=
   and the arrow keys are evil's screen-line motions (=evil-next-visual-line=),
   as Magit's own line motions are (=line-move-visual=): by logical line,
   moving down from a collapsed heading stops in its hidden body and Magit
@@ -1274,57 +1293,60 @@ Keys are a draft to check in Phases 1–2.  Principles:
   same in the buffer; a command the menu alone reaches keeps its letter,
   unless normal state gives that letter to another command.
 
-| Command                       | Emacs         | Evil normal             | Context                   |
-|-------------------------------+---------------+-------------------------+---------------------------|
-| Dispatch                      | =?=           | =?=                     | any                       |
-| Refresh (=C-u=: clear caches) | =g=           | =gr=                    | any                       |
-| Refresh list at point         | =G=           | =gR=                    | dashboard list            |
-| Show more of the list         | =+=           | =+=                     | dashboard list            |
-| Bury / back                   | =q=           | =q=                     | any                       |
-| Toggle section                | =TAB=         | =TAB= =za=              | section                   |
-| Unfold / fold section         | via =TAB=     | =zo= / =zc=             | section                   |
-| Fold all but this             | =O=           | =O= =zp=                | any                       |
-| Fold / unfold every thread    | =T=           | =zM= =zm= / =zR= =zr=   | any (dashboard: lists)    |
-| Next / previous section       | =n= =p=       | =gj= =gk= =C-j= =C-k=   | any                       |
-| Visit thing at point          | =RET=         | =RET=                   | file, line, link, commit… |
-|                               |               |                         | (a metadata row: edit it) |
-| Whole file at point           | =F=           | =gf=                    | file, line, thread        |
-| Your file at point (a clone)  | =f=           | =gF=                    | file, line, thread        |
-| Fetch the PR into your clones | via =?= (=U=) | via =?= (=U=)           | any (D53)                 |
-| Next / previous change        | =n= =p=       | =]c= =[c=               | file view                 |
-| Other version (base / head)   | =b=           | =gb=                    | file view                 |
-| Open in browser               | =o=           | =o= =go=                | any (thing or PR)         |
-| Copy URL / sha / value        | =y=           | =gy=                    | any                       |
-| Comment at point (DWIM)       | =c=           | =c=                     | line, region, file, PR    |
-| Suggest change                | =s=           | =s=                     | line, region (new side)   |
-| Commit suggestion (or batch)  | =x=           | =a=                     | suggestion; any (batch)   |
-| Add to batch / take out       | =b= (=C-u=:   | =A=                     | suggestion                |
-|                               | empty it)     |                         |                           |
-| Reply / quote                 | =r=           | =r=                     | thread, comment; a line   |
-|                               |               |                         | with threads (file view)  |
-| Resolve / unresolve           | =R=           | =R=                     | thread; ditto             |
-| Edit at point                 | =e=           | =i=                     | own comment, description; |
-|                               |               |                         | ditto                     |
-| Delete at point               | =k=           | =D=                     | own comment; ditto        |
-| React                         | =+=           | =+=                     | comment, description;     |
-|                               |               |                         | ditto                     |
-| Hide / unhide a comment       | =H=           | via =?=                 | comment, review           |
-| Toggle viewed                 | =v=           | =x=                     | file                      |
-| Submit review…                | =S=           | =S=                     | any                       |
-| Discard pending review        | =X=           | =X=                     | any                       |
-| Conversation comment          | =C=           | =C=                     | any                       |
-| Jump…                         | =j=           | =J=                     | any                       |
-| Filter and sort the diff…     | ~=~           | ~=~                     | any                       |
-| Next / previous unviewed file | =]u= =[u=     | =]u= =[u=               | any                       |
-| Next / previous thread        | =]t= =[t=     | =]t= =[t=               | any                       |
-| Next / previous new comment   | =j n= =j N=   | =J n= =J N=             | any                       |
-| Review range…                 | =V=           | =gV=                    | any                       |
-| Merge / state…                | =m=           | =gm=                    | any                       |
-| Metadata (title… milestone)   | =t d l a A M= | via =?= (=t d l @ W M=) | any                       |
-| Draft / ready, subscription   | =D= =w=       | via =?= (=P= =w=)       | any                       |
-| Lock / unlock conversation    | via =?= (=#=) | via =?= (=#=)           | any                       |
-| Layout single/split           | =L=           | =gL=                    | any                       |
-| Show details (eldoc buffer)   | =K=           | =K=                     | any                       |
+| Command                       | Emacs           | Evil normal             | Context                    |
+|-------------------------------+-----------------+-------------------------+----------------------------|
+| Dispatch                      | =?=             | =?=                     | any                        |
+| Refresh (=C-u=: clear caches) | =g=             | =gr=                    | any                        |
+| Refresh list at point         | =G=             | =gR=                    | dashboard list             |
+| Show more of the list         | =+=             | =+=                     | dashboard list             |
+| Bury / back                   | =q=             | =q=                     | any                        |
+| Toggle section                | =TAB=           | =TAB= =za=              | section                    |
+| Unfold / fold section         | via =TAB=       | =zo= / =zc=             | section                    |
+| Fold all but this             | =O=             | =O= =zp=                | any                        |
+| Fold / unfold every thread    | =T=             | =zM= =zm= / =zR= =zr=   | any (dashboard: lists)     |
+| Next / previous section       | =n= =p=         | =gj= =gk= =C-j= =C-k=   | any                        |
+| Visit thing at point          | =RET=           | =RET=                   | file, line, link, commit…  |
+|                               |                 |                         | (a metadata row: edit it)  |
+| Whole file at point           | =F=             | =gf=                    | file, line, thread         |
+| Your file at point (a clone)  | =f=             | =gF=                    | file, line, thread         |
+| Fetch the PR into your clones | via =?= (=U=)   | via =?= (=U=)           | any (D53)                  |
+| Next / previous change        | =n= =p=         | =]c= =[c=               | file view                  |
+| Other version (base / head)   | =b=             | =gb=                    | file view                  |
+| Open in browser               | =o=             | =o= =go=                | any (thing or PR)          |
+| Copy URL / sha / value        | =y=             | =gy=                    | any (dashboard: =gy= only) |
+| Copy a part of a PR: line,    | =y= then        | =y= then                | dashboard row; =y y= =y u= |
+| URL, sha, title, repository,  | =y u s S d r a= | =y u s S d r a=         | a search's heading (D59)   |
+| author                        |                 |                         |                            |
+| Comment at point (DWIM)       | =c=             | =c=                     | line, region, file, PR     |
+| Suggest change                | =s=             | =s=                     | line, region (new side)    |
+| Commit suggestion (or batch)  | =x=             | =a=                     | suggestion; any (batch)    |
+| Add to batch / take out       | =b= (=C-u=:     | =A=                     | suggestion                 |
+|                               | empty it)       |                         |                            |
+| Reply / quote                 | =r=             | =r=                     | thread, comment; a line    |
+|                               |                 |                         | with threads (file view)   |
+| Resolve / unresolve           | =R=             | =R=                     | thread; ditto              |
+| Edit at point                 | =e=             | =i=                     | own comment, description;  |
+|                               |                 |                         | ditto                      |
+| Delete at point               | =k=             | =D=                     | own comment; ditto         |
+| React                         | =+=             | =+=                     | comment, description;      |
+|                               |                 |                         | ditto                      |
+| Hide / unhide a comment       | =H=             | via =?=                 | comment, review            |
+| Toggle viewed                 | =v=             | =x=                     | file                       |
+| Submit review…                | =S=             | =S=                     | any                        |
+| Discard pending review        | =X=             | =X=                     | any                        |
+| Conversation comment          | =C=             | =C=                     | any                        |
+| Jump…                         | =j=             | =J=                     | any                        |
+| Filter and sort the diff…     | ~=~             | ~=~                     | any                        |
+| Next / previous unviewed file | =]u= =[u=       | =]u= =[u=               | any                        |
+| Next / previous thread        | =]t= =[t=       | =]t= =[t=               | any                        |
+| Next / previous new comment   | =j n= =j N=     | =J n= =J N=             | any                        |
+| Review range…                 | =V=             | =gV=                    | any                        |
+| Merge / state…                | =m=             | =gm=                    | any                        |
+| Metadata (title… milestone)   | =t d l a A M=   | via =?= (=t d l @ W M=) | any                        |
+| Draft / ready, subscription   | =D= =w=         | via =?= (=P= =w=)       | any                        |
+| Lock / unlock conversation    | via =?= (=#=)   | via =?= (=#=)           | any                        |
+| Layout single/split           | =L=             | =gL=                    | any                        |
+| Show details (eldoc buffer)   | =K=             | =K=                     | any                        |
 
 Toggling a section (=approve-section-toggle=, also what =RET= does where there
 is nothing to visit) folds the section at point, except inside the diff: on a

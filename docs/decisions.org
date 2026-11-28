@@ -461,6 +461,10 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
     keeping the menus' letters with the buffer's key next to them.
 - Why :: The author uses evil; many users don't.  Visual line selection is how
   evil users pick a range of lines to comment on.
+- Amended (2026-11-28, by the author) :: In the dashboard, normal state's
+  =y= is a prefix of keys that copy a part of the pull request at point
+  (=yy ys yS yd yr ya yu=), as in evil-collection's Magit ([[*D59 Copying in the dashboard: y is a prefix, in evil's normal state too][D59]]).
+  Visual state's =y= still yanks; elsewhere, =y= stays evil's.
 
 ** D22 Comments go into the pending review by default
 - Status :: proposed
@@ -1223,6 +1227,36 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   apart from the filters' keys, which the user chooses.  One order for
   the thread picker and the feedback mode keeps "the diff's order"
   meaning one thing.
+** D59 Copying in the dashboard: y is a prefix, in evil's normal state too
+- Status :: accepted (2026-11-28, by the author, who asked for it; he
+  chose the line's format, =y u= for the URL, a search's heading under
+  =y y= and =y u=, and =y= in evil's normal state)
+- Decision ::
+  - In the dashboard, =y= is a prefix of keys that copy a part of the
+    pull request at point (=approve-dashboard-copy-map=): =y y= a line
+    that stands for it, =y u= its URL, =y s= and =y S= its head
+    commit's sha, short (seven characters, as GitHub shows it) and
+    whole, =y d= its title, =y r= its repository, =y a= its author's
+    login.  On the heading of a search, =y y= copies the search and =y
+    u= its page on GitHub; the other keys want a pull request, and
+    =?= dims them elsewhere.
+  - The line is =approve-dashboard-copy-line-format=, by default
+    =%r#%n %t (@%a) %u=: =fuzzycode/approve#1234 Add retry logic to
+    the GraphQL client (@alice) https://github.com/…/pull/1234=.  It
+    is a =format-spec= string (=%r %n %t %a %u %s %S %b %B=) or a
+    function of the pull request.
+  - Evil's normal state has the same keys, =yy= to =ya=, shadowing the
+    yank operator in the dashboard alone ([[*D17 Evil is supported, never required][D17]], amended), as
+    evil-collection's Magit does (=yy=, =ys=, =yb=).  Visual state's =y=
+    still yanks the selection, and =gy= is still =approve-copy=.
+  - =PullRequestSummaryFields= has =headRefOid=, the head commit, for
+    =y s= and =y S=.
+- Why :: A row is drawn for reading: its columns are padded and cut to
+  fit, with icons, so its text pastes badly.  A pull request is pasted
+  into a chat, a commit or a terminal as its reference, its sha or its
+  title, and each part is one key away.  Magit's evil users already
+  know =y= as a prefix, and a list of pull requests has no text worth
+  yanking by motions; visual state keeps that.
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)
 - Decision :: All network calls go through =approve-api.el=, which wraps

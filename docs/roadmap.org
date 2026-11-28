@@ -583,6 +583,15 @@ Implements F19.  Mockups: notifications, the mode-line count.
       as its =:limit=, loading the list again with them; it keeps that
       many across =g=.  "Recently opened" counts every pull request
       opened in the session.  [[file:ui.org::*Dashboard][Mockup]].
+- [X] Copying in the dashboard ([[file:decisions.org::*D59 Copying in the dashboard: y is a prefix, in evil's normal state too][D59]]), added and done (2026-11-28)
+      at the author's request: =y= is a prefix of keys that copy a part
+      of the pull request at point, in evil's normal state too (D17,
+      amended): =y y= a line (=approve-dashboard-copy-line-format=), =y
+      u= its URL, =y s= =y S= its head commit's sha, short and whole, =y
+      d= its title, =y r= its repository, =y a= its author.  On a
+      search's heading, =y y= and =y u= copy the search and its page on
+      GitHub.  =PullRequestSummaryFields= has =headRefOid=.
+      [[file:ui.org::*Dashboard][Mockup]].
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation
       are written after it, on =main=.

@@ -886,18 +886,24 @@ or person at point.  Elsewhere, toggle the section."
     ('ref (format "#%s" (plist-get context :value)))
     (_ (plist-get context :url))))
 
+(defun approve-nav-copy-string (text)
+  "Put TEXT in the kill ring, as Approve's copy commands do, and say so.
+An active region is deactivated, as `kill-ring-save' does.
+Signal a `user-error' when TEXT is nil: there is nothing to copy."
+  (unless text
+    (user-error "Nothing to copy here"))
+  (kill-new text)
+  (when (use-region-p)
+    (deactivate-mark))
+  (message "Copied %s" text))
+
 (defun approve-copy (&optional url)
   "Copy the thing at point: a path:line, sha, login, name, search or URL.
 With a prefix argument URL, copy its URL instead."
   (interactive "P")
-  (let* ((context (approve-context-at-point))
-         (text (if url (plist-get context :url) (approve-nav--copy-text context))))
-    (unless text
-      (user-error "Nothing to copy here"))
-    (kill-new text)
-    (when (use-region-p)
-      (deactivate-mark))
-    (message "Copied %s" text)))
+  (let ((context (approve-context-at-point)))
+    (approve-nav-copy-string
+     (if url (plist-get context :url) (approve-nav--copy-text context)))))
 
 ;;; Keys
 

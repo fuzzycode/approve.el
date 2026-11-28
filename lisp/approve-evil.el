@@ -34,7 +34,11 @@
 ;; backward, which opens the dispatch menu as in evil-collection's
 ;; Magit, in visual state too, so its commands act on the selection
 ;; (/ still searches), and +, a line motion that j and RET do too,
-;; which reacts, and in the dashboard shows more of a list.  Keys
+;; which reacts, and in the dashboard shows more of a list.  In the
+;; dashboard, y is also a prefix of keys that copy a part of the pull
+;; request at point, as in Emacs and in evil-collection's Magit (yy,
+;; ys; decision D59): a list of pull requests has little text to
+;; yank, and visual state's y still yanks it.  Keys
 ;; that would edit text in a file buffer (c s r R x D C S X i a A)
 ;; are free in a read-only buffer, so the
 ;; commands that change the pull request take them; in visual state,
@@ -193,6 +197,13 @@ a motion, so gb shows the other version.")
     ("+" . approve-dashboard-load-more)
     ("o" . approve-browse)
     ("go" . approve-browse)
+    ("yy" . approve-dashboard-copy-line)
+    ("yu" . approve-dashboard-copy-url)
+    ("ys" . approve-dashboard-copy-short-sha)
+    ("yS" . approve-dashboard-copy-sha)
+    ("yd" . approve-dashboard-copy-title)
+    ("yr" . approve-dashboard-copy-repository)
+    ("ya" . approve-dashboard-copy-author)
     ("gy" . approve-copy)
     ("K" . approve-show-details)
     ("gj" . magit-section-forward)
@@ -204,7 +215,11 @@ a motion, so gb shows the other version.")
   "Keys of `approve-dashboard-mode' in evil's normal state: (KEY . COMMAND).
 The PR buffer's keys for the same commands; G, which refreshes the
 list at point in Emacs, is evil's motion, so gR does it.  + shows
-more of the list at point, as in Emacs.  The z keys
+more of the list at point, as in Emacs.  y is a prefix of keys that
+copy, as in Emacs and in evil-collection's Magit (decision D59): yy
+the pull request's line, yu its URL, ys and yS its sha, yd its title,
+yr its repository, ya its author; visual state's y still yanks the
+selection.  The z keys
 fold as in vim: za, zo and zc the list at point (zO and zC too, as
 lists hold no folds), zM and zm every list; zR and zr unfold them.
 O and zp fold every list but the one at point, as in a PR buffer.")

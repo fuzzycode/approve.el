@@ -2,9 +2,9 @@ ${include:fragments/actor.graphql}
 
 # A pull request as a row of the lists, the dashboard's and the search's:
 # what approve-list.el draws (state, number, title, repository, author,
-# last update, checks, review decision) and what a row tells about itself
+# last update, checks, review decision), what a row tells about itself
 # in eldoc's echo line (the author's role, its branches, size and
-# discussion).  The lists keep search results as GitHub sends them; they
+# discussion), and what the dashboard's y keys copy (its head commit).  The lists keep search results as GitHub sends them; they
 # never go into a store.  The counts are aliased, as the PR's own lists
 # keep their plain names for their pages (graphql/README.org).
 fragment PullRequestSummaryFields on PullRequest {
@@ -29,6 +29,7 @@ fragment PullRequestSummaryFields on PullRequest {
   }
   baseRefName
   headRefName
+  headRefOid
   additions
   deletions
   changedFiles

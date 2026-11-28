@@ -500,13 +500,29 @@
                 :to-equal '(approve-browse approve-browse
                             approve-fold-others approve-fold-others)))
       ;; No key may be an evil motion, search, visual selection or yank,
-      ;; nor start with one.  An operator (c d) may be a key of its own,
+      ;; nor start with one, but y in the dashboard's normal state: a
+      ;; prefix of keys that copy, as in evil-collection's Magit
+      ;; (decision D59).  An operator (c d) may be a key of its own,
       ;; as change and delete have nothing to do in a read-only buffer
       ;; (docs/ui.org, "Keys"), but never start a sequence; j and k
       ;; stay motions, by screen line.
       (dolist (key '("h" "l" "w" "b" "e" "v" "V" "y" "n" "N" "/"))
-        (expect (seq-find (lambda (b) (equal (car (split-string (nth 2 b))) key)) bound)
+        (expect (seq-find (lambda (b) (and (equal (car (split-string (nth 2 b))) key)
+                                           (not (and (equal key "y")
+                                                     (eq (nth 0 b) 'normal)
+                                                     (eq (nth 1 b) approve-dashboard-mode-map)))))
+                          bound)
                 :to-be nil))
+      (expect (mapcar (lambda (key)
+                        (nth 3 (seq-find (lambda (b)
+                                           (and (eq (nth 1 b) approve-dashboard-mode-map)
+                                                (equal (nth 2 b) key)))
+                                         bound)))
+                      '("y y" "y u" "y s" "y S" "y d" "y r" "y a" "g y"))
+              :to-equal '(approve-dashboard-copy-line approve-dashboard-copy-url
+                          approve-dashboard-copy-short-sha approve-dashboard-copy-sha
+                          approve-dashboard-copy-title approve-dashboard-copy-repository
+                          approve-dashboard-copy-author approve-copy))
       (dolist (key '("c" "d"))
         (expect (seq-find (lambda (b) (string-prefix-p (concat key " ") (nth 2 b))) bound)
                 :to-be nil))

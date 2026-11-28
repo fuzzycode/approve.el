@@ -52,12 +52,18 @@
 ;;   fewer.  + (`approve-dashboard-load-more') shows as many more as
 ;;   its :limit: the list loads again with them, and keeps that many
 ;;   when it loads again.
-;; - RET, o, y, TAB and K are the PR buffer's commands (approve-nav.el,
-;;   approve-eldoc.el): on a row they open, copy or describe its pull
-;;   request; on the heading of a search, o opens the search on GitHub
-;;   and y copies it.  TAB folds a list, T every list, O every list but
+;; - RET, o, TAB and K are the PR buffer's commands (approve-nav.el,
+;;   approve-eldoc.el): on a row they open or describe its pull
+;;   request; on the heading of a search, o opens the search on
+;;   GitHub.  TAB folds a list, T every list, O every list but
 ;;   the one at point (in evil, zo zc za one list, zM zm and zR zr every
 ;;   list, zp the others).
+;; - y is a prefix of keys that copy a part of the pull request at
+;;   point, in evil's normal state too (decision D59): y y the line of
+;;   `approve-dashboard-copy-line-format', y u its URL, y s and y S its
+;;   head commit's sha, short and whole, y d its title, y r its
+;;   repository and y a its author.  On the heading of a search, y y
+;;   copies the search and y u its URL on GitHub.
 ;; - Like a PR buffer, the dashboard shows a token error once, instead
 ;;   of in every list.
 ;;
@@ -71,9 +77,11 @@
 (require 'cl-lib)
 (require 'seq)
 (require 'subr-x)
+(require 'format-spec)
 (require 'url-util)
 (require 'magit-section)
 (require 'approve-api)
+(require 'approve-context)
 (require 'approve-queries)
 (require 'approve-faces)
 (require 'approve-icons)
@@ -133,6 +141,26 @@ GitHub sends at most 100 at once.
 
   (setq approve-dashboard-limit 30)"
   :type 'natnum
+  :group 'approve)
+
+(defcustom approve-dashboard-copy-line-format "%r#%n %t (@%a) %u"
+  "What y y (`approve-dashboard-copy-line') copies for a pull request.
+A string, in which `format-spec' puts
+
+  %r  the repository, owner/name
+  %n  the number
+  %t  the title
+  %a  the author's login, without @; ghost for a deleted account
+  %u  the URL
+  %s  the head commit's sha, short; %S whole
+  %b  the head branch; %B the base branch
+
+or a function that is called with the pull request, an alist in
+the shape of graphql/fragments/pull-request-summary.graphql, and
+returns the text.  For a link in Markdown:
+
+  (setq approve-dashboard-copy-line-format \"[%r#%n: %t](%u)\")"
+  :type '(choice string function)
   :group 'approve)
 
 ;;; State
@@ -566,7 +594,129 @@ the dashboard loads again, until it is unfolded."
       (approve-dashboard-unfold-lists)
     (approve-dashboard-fold-lists)))
 
+;;; Copying
+
+(defconst approve-dashboard--short-sha-length 7
+  "How many characters of a sha are its short form, as GitHub shows it.")
+
+(defun approve-dashboard--pr-preflight ()
+  "Return the pull request of the row at point, or say to move to one.
+It is the preflight of the commands that copy a part of it, which
+the dashboard's menu asks whether to dim them (decision D06)."
+  (let ((context (approve-context-at-point)))
+    (or (and (eq (plist-get context :kind) 'pull-request)
+             (plist-get (plist-get context :thing) :pr))
+        (user-error "Put point on a pull request"))))
+
+(defun approve-dashboard--row-or-search-preflight ()
+  "Return the context of the row or search heading at point.
+Say to move to one when point is on neither.  It is the preflight
+of `approve-dashboard-copy-line' and `approve-dashboard-copy-url'."
+  (let ((context (approve-context-at-point)))
+    (if (memq (plist-get context :kind) '(pull-request search))
+        context
+      (user-error "Put point on a pull request, or on the heading of a search"))))
+
+(defun approve-dashboard--short-sha (sha)
+  "Return the short form of SHA, a commit's oid, or nil for nil."
+  (and sha (substring sha 0 (min (length sha) approve-dashboard--short-sha-length))))
+
+(defun approve-dashboard-line-text (pr)
+  "Return the line that stands for PR, a pull request, when it is copied.
+It is `approve-dashboard-copy-line-format', filled in for PR.
+
+Example, with the default format:
+  (approve-dashboard-line-text pr)
+  => \"fuzzycode/approve#1234 Add retry logic (@alice) https://github.com/…\""
+  (let ((spec approve-dashboard-copy-line-format))
+    (if (functionp spec)
+        (funcall spec pr)
+      (let-alist pr
+        (format-spec spec
+                     `((?r . ,(or .repository.nameWithOwner ""))
+                       (?n . ,(format "%s" (or .number "")))
+                       (?t . ,(or .title ""))
+                       (?a . ,(or .author.login "ghost"))
+                       (?u . ,(or .url ""))
+                       (?s . ,(or (approve-dashboard--short-sha .headRefOid) ""))
+                       (?S . ,(or .headRefOid ""))
+                       (?b . ,(or .headRefName ""))
+                       (?B . ,(or .baseRefName ""))))))))
+
+(defun approve-dashboard--copy-part (function)
+  "Copy what FUNCTION returns for the pull request at point.
+FUNCTION takes the pull request and returns a text, or nil when
+GitHub didn't send it."
+  (approve-nav-copy-string (funcall function (approve-dashboard--pr-preflight))))
+
+(defun approve-dashboard-copy-line ()
+  "Copy the pull request at point as a line, or the search of the heading.
+The line is `approve-dashboard-copy-line-format' filled in:
+fuzzycode/approve#1234 Add retry logic (@alice) https://github.com/…
+by default."
+  (interactive)
+  (let ((context (approve-dashboard--row-or-search-preflight)))
+    (approve-nav-copy-string
+     (if (eq (plist-get context :kind) 'search)
+         (plist-get context :value)
+       (approve-dashboard-line-text (plist-get (plist-get context :thing) :pr))))))
+
+(defun approve-dashboard-copy-url ()
+  "Copy the URL of the pull request at point, or of the heading's search.
+A search's URL is its page on GitHub."
+  (interactive)
+  (approve-nav-copy-string (plist-get (approve-dashboard--row-or-search-preflight) :url)))
+
+(defun approve-dashboard-copy-short-sha ()
+  "Copy the short sha of the head commit of the pull request at point."
+  (interactive)
+  (approve-dashboard--copy-part
+   (lambda (pr) (approve-dashboard--short-sha (alist-get 'headRefOid pr)))))
+
+(defun approve-dashboard-copy-sha ()
+  "Copy the whole sha of the head commit of the pull request at point."
+  (interactive)
+  (approve-dashboard--copy-part (lambda (pr) (alist-get 'headRefOid pr))))
+
+(defun approve-dashboard-copy-title ()
+  "Copy the title of the pull request at point."
+  (interactive)
+  (approve-dashboard--copy-part (lambda (pr) (alist-get 'title pr))))
+
+(defun approve-dashboard-copy-repository ()
+  "Copy the repository of the pull request at point, as owner/name."
+  (interactive)
+  (approve-dashboard--copy-part (lambda (pr) (let-alist pr .repository.nameWithOwner))))
+
+(defun approve-dashboard-copy-author ()
+  "Copy the login of the author of the pull request at point, without @.
+A deleted account's is ghost, as GitHub shows it."
+  (interactive)
+  (approve-dashboard--copy-part (lambda (pr) (or (let-alist pr .author.login) "ghost"))))
+
+(dolist (command '(approve-dashboard-copy-short-sha approve-dashboard-copy-sha
+                   approve-dashboard-copy-title approve-dashboard-copy-repository
+                   approve-dashboard-copy-author))
+  (put command 'approve-preflight #'approve-dashboard--pr-preflight))
+
+(dolist (command '(approve-dashboard-copy-line approve-dashboard-copy-url))
+  (put command 'approve-preflight #'approve-dashboard--row-or-search-preflight))
+
 ;;; Mode
+
+(defvar-keymap approve-dashboard-copy-map
+  :doc "The keys of the dashboard that copy, under y (decision D59).
+On a pull request they copy a part of it; on the heading of a
+search, y and u copy the search and its URL on GitHub.  In evil's
+normal state, y holds them too (approve-evil.el).")
+
+(keymap-set approve-dashboard-copy-map "y" #'approve-dashboard-copy-line)
+(keymap-set approve-dashboard-copy-map "u" #'approve-dashboard-copy-url)
+(keymap-set approve-dashboard-copy-map "s" #'approve-dashboard-copy-short-sha)
+(keymap-set approve-dashboard-copy-map "S" #'approve-dashboard-copy-sha)
+(keymap-set approve-dashboard-copy-map "d" #'approve-dashboard-copy-title)
+(keymap-set approve-dashboard-copy-map "r" #'approve-dashboard-copy-repository)
+(keymap-set approve-dashboard-copy-map "a" #'approve-dashboard-copy-author)
 
 (defvar-keymap approve-dashboard-mode-map
   :doc "Keymap of `approve-dashboard-mode'."
@@ -583,7 +733,7 @@ the dashboard loads again, until it is unfolded."
 (keymap-set approve-dashboard-mode-map "T" #'approve-dashboard-toggle-lists)
 (keymap-set approve-dashboard-mode-map "O" #'approve-fold-others)
 (keymap-set approve-dashboard-mode-map "o" #'approve-browse)
-(keymap-set approve-dashboard-mode-map "y" #'approve-copy)
+(keymap-set approve-dashboard-mode-map "y" approve-dashboard-copy-map)
 (keymap-set approve-dashboard-mode-map "K" #'approve-show-details)
 
 (define-derived-mode approve-dashboard-mode magit-section-mode "Approve-Dashboard"
