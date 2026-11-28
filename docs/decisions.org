@@ -1230,7 +1230,8 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
 ** D59 Copying in the dashboard: y is a prefix, in evil's normal state too
 - Status :: accepted (2026-11-28, by the author, who asked for it; he
   chose the line's format, =y u= for the URL, a search's heading under
-  =y y= and =y u=, and =y= in evil's normal state)
+  =y y= and =y u=, =y= in evil's normal state, and labels for
+  which-key in Approve rather than in his configuration)
 - Decision ::
   - In the dashboard, =y= is a prefix of keys that copy a part of the
     pull request at point (=approve-dashboard-copy-map=): =y y= a line
@@ -1245,10 +1246,16 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
     the GraphQL client (@alice) https://github.com/…/pull/1234=.  It
     is a =format-spec= string (=%r %n %t %a %u %s %S %b %B=) or a
     function of the pull request.
-  - Evil's normal state has the same keys, =yy= to =ya=, shadowing the
+  - Evil's normal state binds =y= to the same map, shadowing the
     yank operator in the dashboard alone ([[*D17 Evil is supported, never required][D17]], amended), as
-    evil-collection's Magit does (=yy=, =ys=, =yb=).  Visual state's =y=
+    evil-collection's Magit does (=yy=, =ys=, =yb=); a key bound in
+    =approve-dashboard-copy-map= works in both.  Visual state's =y=
     still yanks the selection, and =gy= is still =approve-copy=.
+  - The keys have labels: each is bound as =(LABEL . COMMAND)=, and =y=
+    as =("copy" . approve-dashboard-copy-map)=, so which-key shows
+    =+copy=, then =Line / search=, =URL=, =Short sha=… rather than the
+    commands' names.  That is plain Emacs: Approve doesn't depend on
+    which-key, and the keys run their commands as before.
   - =PullRequestSummaryFields= has =headRefOid=, the head commit, for
     =y s= and =y S=.
 - Why :: A row is drawn for reading: its columns are padded and cut to

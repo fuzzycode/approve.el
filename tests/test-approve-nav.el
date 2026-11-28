@@ -518,11 +518,8 @@
                                            (and (eq (nth 1 b) approve-dashboard-mode-map)
                                                 (equal (nth 2 b) key)))
                                          bound)))
-                      '("y y" "y u" "y s" "y S" "y d" "y r" "y a" "g y"))
-              :to-equal '(approve-dashboard-copy-line approve-dashboard-copy-url
-                          approve-dashboard-copy-short-sha approve-dashboard-copy-sha
-                          approve-dashboard-copy-title approve-dashboard-copy-repository
-                          approve-dashboard-copy-author approve-copy))
+                      '("y" "g y"))
+              :to-equal (list (cons "copy" approve-dashboard-copy-map) 'approve-copy))
       (dolist (key '("c" "d"))
         (expect (seq-find (lambda (b) (string-prefix-p (concat key " ") (nth 2 b))) bound)
                 :to-be nil))

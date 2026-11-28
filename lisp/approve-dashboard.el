@@ -708,15 +708,25 @@ A deleted account's is ghost, as GitHub shows it."
   :doc "The keys of the dashboard that copy, under y (decision D59).
 On a pull request they copy a part of it; on the heading of a
 search, y and u copy the search and its URL on GitHub.  In evil's
-normal state, y holds them too (approve-evil.el).")
+normal state, y holds this map too (approve-evil.el), so a key
+bound here works in both.  Each key has a label, (LABEL . COMMAND),
+which which-key and the like show instead of the command's name.")
 
-(keymap-set approve-dashboard-copy-map "y" #'approve-dashboard-copy-line)
-(keymap-set approve-dashboard-copy-map "u" #'approve-dashboard-copy-url)
-(keymap-set approve-dashboard-copy-map "s" #'approve-dashboard-copy-short-sha)
-(keymap-set approve-dashboard-copy-map "S" #'approve-dashboard-copy-sha)
-(keymap-set approve-dashboard-copy-map "d" #'approve-dashboard-copy-title)
-(keymap-set approve-dashboard-copy-map "r" #'approve-dashboard-copy-repository)
-(keymap-set approve-dashboard-copy-map "a" #'approve-dashboard-copy-author)
+;; Bound outside the `defvar-keymap', so that loading the file again
+;; binds them anew.
+(keymap-set approve-dashboard-copy-map "y" '("Line / search" . approve-dashboard-copy-line))
+(keymap-set approve-dashboard-copy-map "u" '("URL" . approve-dashboard-copy-url))
+(keymap-set approve-dashboard-copy-map "s" '("Short sha" . approve-dashboard-copy-short-sha))
+(keymap-set approve-dashboard-copy-map "S" '("Sha" . approve-dashboard-copy-sha))
+(keymap-set approve-dashboard-copy-map "d" '("Title" . approve-dashboard-copy-title))
+(keymap-set approve-dashboard-copy-map "r" '("Repository" . approve-dashboard-copy-repository))
+(keymap-set approve-dashboard-copy-map "a" '("Author" . approve-dashboard-copy-author))
+
+(defun approve-dashboard-copy-prefix ()
+  "Return what y is bound to in the dashboard: `approve-dashboard-copy-map'.
+It is labelled copy, which which-key and the like show for y; evil's
+normal state binds y to it too."
+  (cons "copy" approve-dashboard-copy-map))
 
 (defvar-keymap approve-dashboard-mode-map
   :doc "Keymap of `approve-dashboard-mode'."
@@ -733,7 +743,7 @@ normal state, y holds them too (approve-evil.el).")
 (keymap-set approve-dashboard-mode-map "T" #'approve-dashboard-toggle-lists)
 (keymap-set approve-dashboard-mode-map "O" #'approve-fold-others)
 (keymap-set approve-dashboard-mode-map "o" #'approve-browse)
-(keymap-set approve-dashboard-mode-map "y" approve-dashboard-copy-map)
+(keymap-set approve-dashboard-mode-map "y" (approve-dashboard-copy-prefix))
 (keymap-set approve-dashboard-mode-map "K" #'approve-show-details)
 
 (define-derived-mode approve-dashboard-mode magit-section-mode "Approve-Dashboard"

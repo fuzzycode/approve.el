@@ -197,13 +197,6 @@ a motion, so gb shows the other version.")
     ("+" . approve-dashboard-load-more)
     ("o" . approve-browse)
     ("go" . approve-browse)
-    ("yy" . approve-dashboard-copy-line)
-    ("yu" . approve-dashboard-copy-url)
-    ("ys" . approve-dashboard-copy-short-sha)
-    ("yS" . approve-dashboard-copy-sha)
-    ("yd" . approve-dashboard-copy-title)
-    ("yr" . approve-dashboard-copy-repository)
-    ("ya" . approve-dashboard-copy-author)
     ("gy" . approve-copy)
     ("K" . approve-show-details)
     ("gj" . magit-section-forward)
@@ -215,11 +208,12 @@ a motion, so gb shows the other version.")
   "Keys of `approve-dashboard-mode' in evil's normal state: (KEY . COMMAND).
 The PR buffer's keys for the same commands; G, which refreshes the
 list at point in Emacs, is evil's motion, so gR does it.  + shows
-more of the list at point, as in Emacs.  y is a prefix of keys that
-copy, as in Emacs and in evil-collection's Magit (decision D59): yy
+more of the list at point, as in Emacs.  y is not here:
+`approve-evil-setup' binds it to `approve-dashboard-copy-map', as in
+Emacs and in evil-collection's Magit (decision D59), so yy copies
 the pull request's line, yu its URL, ys and yS its sha, yd its title,
-yr its repository, ya its author; visual state's y still yanks the
-selection.  The z keys
+yr its repository and ya its author, and the dispatch menu shows
+those keys; visual state's y still yanks the selection.  The z keys
 fold as in vim: za, zo and zc the list at point (zO and zC too, as
 lists hold no folds), zM and zm every list; zR and zr unfold them.
 O and zp fold every list but the one at point, as in a PR buffer.")
@@ -290,7 +284,8 @@ folding mode's z keys: the feedback mode passes those on itself."
 (defun approve-evil-setup ()
   "Bind `approve-evil-pr-bindings' in evil's normal state.
 Also `approve-evil-visual-bindings' in its visual state,
-`approve-evil-dashboard-bindings' in the dashboard's normal state, and
+`approve-evil-dashboard-bindings' in the dashboard's normal state, with
+y holding `approve-dashboard-copy-map', and
 `approve-evil-file-bindings' in a file view's, where visual state
 comments or suggests on the selection.  Input buffers start in insert
 state."
@@ -300,6 +295,8 @@ state."
     (evil-define-key* 'visual approve-pr-mode-map (kbd (car binding)) (cdr binding)))
   (dolist (binding approve-evil-dashboard-bindings)
     (evil-define-key* 'normal approve-dashboard-mode-map (kbd (car binding)) (cdr binding)))
+  ;; The same map as Emacs's y, with its labels (decision D59).
+  (evil-define-key* 'normal approve-dashboard-mode-map "y" (approve-dashboard-copy-prefix))
   (dolist (binding approve-evil-file-bindings)
     (evil-define-key* 'normal approve-file-mode-map (kbd (car binding)) (cdr binding)))
   (dolist (binding '(("c" . approve-comment) ("s" . approve-suggest)

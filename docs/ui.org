@@ -467,7 +467,8 @@ The line is =fuzzycode/approve#1234 Add retry logic to the GraphQL client
 (@alice) https://github.com/fuzzycode/approve/pull/1234= by default; the
 format is a =format-spec= string (=%r %n %t %a %u %s %S %b %B=) or a
 function.  Evil's visual state still yanks the selection with =y=, and
-=gy= is =approve-copy=.  =T=
+=gy= is =approve-copy=.  The keys are labelled, so which-key shows =+copy=
+for =y=, then the labels of the menu below.  =T=
 folds every list, or unfolds them all when they are folded, and =O= every
 list but the one at point; a folded list stays folded when the dashboard
 loads again.  Evil folds as in vim: =za=, =zo= and =zc= the list at point
