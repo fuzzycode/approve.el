@@ -1237,10 +1237,10 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
     pull request at point (=approve-dashboard-copy-map=): =y y= a line
     that stands for it, =y u= its URL, =y s= and =y S= its head
     commit's sha, short (seven characters, as GitHub shows it) and
-    whole, =y d= its title, =y r= its repository, =y a= its author's
-    login.  On the heading of a search, =y y= copies the search and =y
-    u= its page on GitHub; the other keys want a pull request, and
-    =?= dims them elsewhere.
+    whole, =y d= its title, =y r= its repository, =y a= its author as
+    =@login= ([[*D33 People are written as @login][D33]]), the login alone with =C-u=.  On the heading of
+    a search, =y y= copies the search and =y u= its page on GitHub;
+    the other keys want a pull request, and =?= dims them elsewhere.
   - The line is =approve-dashboard-copy-line-format=, by default
     =%r#%n %t (@%a) %u=: =fuzzycode/approve#1234 Add retry logic to
     the GraphQL client (@alice) https://github.com/…/pull/1234=.  It

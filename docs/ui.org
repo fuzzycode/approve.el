@@ -454,15 +454,15 @@ On a row, =RET= opens the PR, =o= opens it in the browser, =K= shows its
 details (eldoc), and =TAB= folds its list.  On a list's heading, =o= opens
 its search on GitHub.  =y= is a prefix of keys that copy, in evil's normal
 state too ([[file:decisions.org::*D59 Copying in the dashboard: y is a prefix, in evil's normal state too][D59]]):
-| Key   | On a row                                       | On a search's heading |
-|-------+------------------------------------------------+-----------------------|
-| =y y= | the line, =approve-dashboard-copy-line-format= | the search            |
-| =y u= | its URL                                        | its page on GitHub    |
-| =y s= | its head commit's sha, short: 7 characters     |                       |
-| =y S= | its head commit's sha, whole                   |                       |
-| =y d= | its title                                      |                       |
-| =y r= | its repository, owner/name                     |                       |
-| =y a= | its author's login                             |                       |
+| Key   | On a row                                        | On a search's heading |
+|-------+-------------------------------------------------+-----------------------|
+| =y y= | the line, =approve-dashboard-copy-line-format=  | the search            |
+| =y u= | its URL                                         | its page on GitHub    |
+| =y s= | its head commit's sha, short: 7 characters      |                       |
+| =y S= | its head commit's sha, whole                    |                       |
+| =y d= | its title                                       |                       |
+| =y r= | its repository, owner/name                      |                       |
+| =y a= | its author, @login; with =C-u=, the login alone |                       |
 The line is =fuzzycode/approve#1234 Add retry logic to the GraphQL client
 (@alice) https://github.com/fuzzycode/approve/pull/1234= by default; the
 format is a =format-spec= string (=%r %n %t %a %u %s %S %b %B=) or a

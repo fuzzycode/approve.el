@@ -655,7 +655,11 @@ A later page's is (SEARCH FIRST . AFTER)."
         (expect (copied #'approve-dashboard-copy-title)
                 :to-equal "Add retry logic to the GraphQL client")
         (expect (copied #'approve-dashboard-copy-repository) :to-equal "fuzzycode/approve")
-        (expect (copied #'approve-dashboard-copy-author) :to-equal "alice"))))
+        (expect (copied #'approve-dashboard-copy-author) :to-equal "@alice")
+        ;; C-u leaves the @ out.
+        (let ((current-prefix-arg '(4)))
+          (call-interactively #'approve-dashboard-copy-author))
+        (expect (current-kill 0) :to-equal "alice"))))
 
   (it "copies a search and its URL from its heading with y y and y u, and nothing else"
     (test-dashboard--with test-dashboard--two
@@ -701,6 +705,8 @@ A later page's is (SEARCH FIRST . AFTER)."
       (expect (approve-dashboard-copy-short-sha) :to-throw 'user-error '("Nothing to copy here"))
       (expect (approve-dashboard-copy-sha) :to-throw 'user-error '("Nothing to copy here"))
       (approve-dashboard-copy-author)
+      (expect (current-kill 0) :to-equal "@ghost")
+      (approve-dashboard-copy-author t)
       (expect (current-kill 0) :to-equal "ghost")))
 
   (it "describes a pull request and a search in the echo area"

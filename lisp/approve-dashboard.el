@@ -688,11 +688,15 @@ A search's URL is its page on GitHub."
   (interactive)
   (approve-dashboard--copy-part (lambda (pr) (let-alist pr .repository.nameWithOwner))))
 
-(defun approve-dashboard-copy-author ()
-  "Copy the login of the author of the pull request at point, without @.
-A deleted account's is ghost, as GitHub shows it."
-  (interactive)
-  (approve-dashboard--copy-part (lambda (pr) (or (let-alist pr .author.login) "ghost"))))
+(defun approve-dashboard-copy-author (&optional bare)
+  "Copy the author of the pull request at point, as @login (decision D33).
+With a prefix argument BARE, copy the login without @.  A deleted
+account's is ghost, as GitHub shows it."
+  (interactive "P")
+  (approve-dashboard--copy-part
+   (lambda (pr)
+     (let ((login (or (let-alist pr .author.login) "ghost")))
+       (if bare login (concat "@" login))))))
 
 (dolist (command '(approve-dashboard-copy-short-sha approve-dashboard-copy-sha
                    approve-dashboard-copy-title approve-dashboard-copy-repository
