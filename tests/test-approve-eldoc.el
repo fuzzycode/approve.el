@@ -277,6 +277,32 @@ details: an eldoc buffer of its own, in no window, says they load."
         (let ((doc (substring-no-properties
                     (plist-get (approve-eldoc-describe (approve-context-at-point)) :doc))))
           (expect doc :to-match "Written on line 61 at e99c61a")
-          (expect doc :to-match "@@ -58,3 \\+58,3 @@\n a\n-b\n\\+c"))))))
+          (expect doc :to-match "@@ -58,3 \\+58,3 @@\n a\n-b\n\\+c")))))
+
+  (describe "the eldoc buffer"
+    (it "is named after Approve while it shows Approve's doc"
+      (spy-on 'eldoc-display-in-echo-area)
+      (let ((eldoc--doc-buffer nil)
+            (display (lambda (docs interactive)
+                       (with-current-buffer test-eldoc--buffer
+                         (run-hook-with-args 'eldoc-display-functions docs interactive))
+                       (buffer-name eldoc--doc-buffer))))
+        (unwind-protect
+            (save-window-excursion
+              (with-current-buffer test-eldoc--buffer
+                (goto-char (point-min))
+                (search-forward "bob-example") (goto-char (match-beginning 0))
+                (approve-eldoc-function
+                 (lambda (doc &rest plist)
+                   (let ((docs (list (cons doc plist))))
+                     ;; Hidden while eldoc keeps it so, shown with K.
+                     (expect (funcall display docs nil) :to-equal " *Approve PR details*")
+                     (expect (funcall display docs t) :to-equal "*Approve PR details*")))))
+              ;; A doc from elsewhere keeps eldoc's name.
+              (expect (funcall display (list (list "Something else")) nil)
+                      :to-equal "*eldoc*"))
+          (setq approve-eldoc--shown nil)
+          (when (buffer-live-p eldoc--doc-buffer)
+            (kill-buffer eldoc--doc-buffer)))))))
 
 ;;; test-approve-eldoc.el ends here

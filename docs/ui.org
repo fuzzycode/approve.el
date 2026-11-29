@@ -1184,10 +1184,13 @@ eldoc function ([[file:decisions.org::*D27 Extended information through eldoc: o
 - Echo area :: automatic when point rests on something; one line built from
   data already loaded, so it appears at once.
 - Eldoc buffer :: on demand with =K= (=eldoc-doc-buffer=); everything worth
-  knowing.  Details that aren't loaded yet are fetched then, shown as
-  "⟳ loading details…" until they arrive, and cached for the session.  Users
-  who want it always visible set =eldoc-echo-area-prefer-doc-buffer=, or use
-  eldoc-box and similar frontends.
+  knowing.  While it shows Approve's details it is named
+  =*Approve PR details*=; eldoc's own name, =*eldoc*=, comes back when
+  another source fills it.  Details that aren't loaded yet are fetched
+  then, shown as "⟳ loading details…" until they arrive, and cached for
+  the session.  Users who want it always visible set
+  =eldoc-echo-area-prefer-doc-buffer=, or use eldoc-box and similar
+  frontends.
 
 ** Echo area
 #+begin_example
@@ -1214,7 +1217,7 @@ Point is on =@bob= in the Reviewers row; =K= opened the eldoc buffer in a
 side window.  The echo area keeps the one-line version.
 
 #+begin_example
- ┌ *approve: fuzzycode/approve#1234* ─────┬ *eldoc* ───────────────────────────────────────┐
+ ┌ *approve: fuzzycode/approve#1234* ─────┬ *Approve PR details* ──────────────────────────┐
  │ #1234 Add retry logic to the Graph…    │ @bob — Bob Smith (he/him)                      │
  │                                        │ bob@example.com                                │
  │ Reviewers  ✓ @bob ← point  ✗ @carol    │                                                │
@@ -1228,7 +1231,7 @@ side window.  The echo area keeps the one-line version.
  │                                        │   Member of fuzzycode                          │
  │                                        │                                                │
  │                                        │ https://github.com/bob            o open       │
- ├─ *approve: …#1234*  Top  L3 ───────────┴─ *eldoc*  All ─────────────────────────────────┤
+ ├─ *approve: …#1234*  Top  L3 ───────────┴─ *Approve PR details*  All ────────────────────┤
  │ @bob — Bob Smith                                                                         │
  └─────────────────────────────────────────────────────────────────────────────────────────┘
 #+end_example

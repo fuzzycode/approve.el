@@ -773,8 +773,9 @@ lives in =approve-eldoc.el= ([[file:architecture.org::*Extended information (eld
  (eldoc drops the answer if point has moved on)
 #+end_example
 
-Pressing =K= also shows the eldoc buffer (=eldoc-doc-buffer=) in a side
-window; =q= there closes it.  With the buffer open, details follow point.
+Pressing =K= also shows the eldoc buffer (=eldoc-doc-buffer=), named
+=*Approve PR details*=, in a side window; =q= there closes it.  With the
+buffer open, details follow point.
 
 * F21 Review feedback in a file you edit
 The PR's threads in your own buffer of a file, in a clone with the PR's

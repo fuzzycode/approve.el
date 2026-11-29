@@ -690,6 +690,11 @@ supplies its own parts (the ✱ of F00) and nothing else:
   echo line is unaffected.
 - The eldoc buffer text uses Approve's faces, and URLs are buttons: =RET=
   opens them.
+- Eldoc names its buffer =*eldoc*= each time it fills it; a buffer-local
+  =eldoc-display-functions= entry after eldoc's renames it
+  =*Approve PR details*= (=approve-eldoc-buffer-name=) when the doc is
+  Approve's, keeping the leading space of a hidden buffer.  The buffer is
+  still eldoc's own, so eldoc-box and similar frontends work as before.
 - Needs eldoc 1.14 for =:echo= ([[file:decisions.org::*D25 Dependencies][D25]]).
 
 * Errors

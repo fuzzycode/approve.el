@@ -33,7 +33,8 @@
 ;; - the echo area: one line built from the store (and from details
 ;;   cached before), as soon as point rests on the thing;
 ;; - the eldoc buffer (K, `approve-show-details'): everything worth
-;;   knowing, with details the store lacks fetched on demand.
+;;   knowing, with details the store lacks fetched on demand.  While it
+;;   shows Approve's doc it is named `approve-eldoc-buffer-name'.
 ;;
 ;; `approve-eldoc-function' is on `eldoc-documentation-functions' in
 ;; every PR buffer and in the dashboard.  It finds the context at point
@@ -903,16 +904,34 @@ there is nothing to say, as in a PR buffer before its PR loaded."
 
 (defun approve-show-details ()
   "Show everything about the thing at point in the eldoc buffer (K).
-Details GitHub has but the buffer lacks are fetched once per session."
+Details GitHub has but the buffer lacks are fetched once per session.
+The buffer is named `approve-eldoc-buffer-name' while it shows them."
   (interactive)
   (setq approve-eldoc--wanted (approve-eldoc--identity (approve-context-at-point)))
   (eldoc-print-current-symbol-info t)
   (when (and (boundp 'eldoc--doc-buffer) (buffer-live-p eldoc--doc-buffer))
     (eldoc-doc-buffer t)))
 
+(defconst approve-eldoc-buffer-name "*Approve PR details*"
+  "The name of the eldoc buffer while it shows Approve's details.")
+
+(defun approve-eldoc--name-buffer (docs _interactive)
+  "Name the eldoc buffer `approve-eldoc-buffer-name' if DOCS are Approve's.
+On `eldoc-display-functions' after `eldoc-display-in-buffer', which
+names it *eldoc* each time it fills it.  A buffer eldoc keeps hidden
+keeps its leading space; docs from elsewhere keep eldoc's name."
+  (when (and (boundp 'eldoc--doc-buffer) (buffer-live-p eldoc--doc-buffer)
+             (seq-some (lambda (doc) (eq (car doc) (nth 2 approve-eldoc--shown)))
+                       docs))
+    (with-current-buffer eldoc--doc-buffer
+      (rename-buffer (concat (if (string-prefix-p " " (buffer-name)) " " "")
+                             approve-eldoc-buffer-name)
+                     t))))
+
 (defun approve-eldoc-setup ()
   "Turn on Approve's eldoc in the current buffer."
   (add-hook 'eldoc-documentation-functions #'approve-eldoc-function nil t)
+  (add-hook 'eldoc-display-functions #'approve-eldoc--name-buffer t t)
   (eldoc-mode 1))
 
 (add-hook 'approve-pr-mode-hook #'approve-eldoc-setup)
