@@ -92,7 +92,7 @@
         (let* ((approve-use-nerd-icons nil)
                (approve-page-width 40)
                (row (with-temp-buffer
-                      (approve-sections--meta-row "Reviewers"
+                      (approve-sections-meta-row "Reviewers"
                                                   (approve-sections--reviewers)))))
           (expect (substring-no-properties row)
                   :to-equal (concat "Reviewers   ✓ @ann   ✓ @bob   ✓ @cid\n"
@@ -114,11 +114,11 @@
                         ((number . 3) (title . "Crashes"))))))))
         (let ((approve-page-width 40))
           (with-temp-buffer
-            (expect (substring-no-properties (approve-sections--meta-value 'labels))
+            (expect (substring-no-properties (approve-sections-meta-value 'labels))
                     :to-equal " bug   parser   performance \n             lexer ")
-            (expect (substring-no-properties (approve-sections--meta-value 'assignees))
+            (expect (substring-no-properties (approve-sections-meta-value 'assignees))
                     :to-equal "@alice-example  @bob-example\n            @carol-example")
-            (expect (substring-no-properties (approve-sections--meta-value 'issues))
+            (expect (substring-no-properties (approve-sections-meta-value 'issues))
                     :to-equal "#1 Slow   #2 Wrong\n            #3 Crashes")))))
 
     (it "shows assignees, labels, milestone, closing issues and status"

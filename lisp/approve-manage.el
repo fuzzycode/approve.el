@@ -53,6 +53,9 @@
 ;; request has are chosen already, and every candidate says what it
 ;; is: a label's colour and description, a person's name, why GitHub
 ;; suggests a reviewer.  Choosing the same as before sends nothing.
+;; The pickers of labels, assignees, reviewers and the milestone read
+;; the choice apart (`approve-manage-read-labels' and the like), so a
+;; new pull request's buffer (approve-create.el) offers the same.
 ;; Evil users reach them through the dispatch menu (?).
 ;;
 ;; Layer rules: this is the actions layer.  The commands read the
@@ -149,10 +152,6 @@ Example:
   "Say that nothing changes in WHAT, such as \"the labels\"."
   (message "Approve: no change to %s" what))
 
-(defun approve-manage--ids (chosen pairs)
-  "Return the ids of CHOSEN, candidates, from PAIRS, an alist (CANDIDATE . ID)."
-  (delq nil (mapcar (lambda (candidate) (cdr (assoc candidate pairs))) chosen)))
-
 ;;; Title and description (t, d)
 
 (defun approve-manage--update-preflight ()
@@ -229,12 +228,11 @@ CURRENT is non-nil when the PR has LABEL."
             (approve-face "    " (approve-label-face .color)) " "
             (approve-manage-note .description))))
 
-(defun approve-set-labels ()
-  "Choose the labels of the pull request (flow F12).
+(defun approve-manage-read-labels ()
+  "Read the labels the pull request should have; return them, as alists.
 The repository's labels are offered, with the pull request's already
-chosen; remove one from the input to take it away."
-  (interactive)
-  (approve-manage--labels-preflight)
+chosen; remove one from the input to take it away.  The pull request
+is the store's: one on GitHub, or one to be (approve-create.el)."
   (let* ((current (approve-pr-field 'labels))
          (had (mapcar (lambda (label) (alist-get 'name label)) current))
          (labels (sort (append current
@@ -251,11 +249,26 @@ chosen; remove one from the input to take it away."
                                    (cons (alist-get 'name label)
                                          (approve-manage--label-note
                                           label (member (alist-get 'name label) had))))
-                                 labels)))
-         (ids (mapcar (lambda (label) (cons (alist-get 'name label) (alist-get 'id label)))
-                      labels))
-         (add (approve-manage--ids (seq-difference chosen had) ids))
-         (remove (approve-manage--ids (seq-difference had chosen) ids)))
+                                 labels))))
+    (delq nil (mapcar (lambda (name)
+                        (seq-find (lambda (label) (equal (alist-get 'name label) name)) labels))
+                      chosen))))
+
+(defun approve-manage--id-changes (had chosen)
+  "Return the ids to add and remove to go from HAD to CHOSEN, (ADD . REMOVE).
+Both are lists of alists with an `id'."
+  (let ((had (mapcar (lambda (thing) (alist-get 'id thing)) had))
+        (chosen (mapcar (lambda (thing) (alist-get 'id thing)) chosen)))
+    (cons (seq-difference chosen had) (seq-difference had chosen))))
+
+(defun approve-set-labels ()
+  "Choose the labels of the pull request (flow F12).
+The repository's labels are offered, with the pull request's already
+chosen; remove one from the input to take it away."
+  (interactive)
+  (approve-manage--labels-preflight)
+  (pcase-let ((`(,add . ,remove) (approve-manage--id-changes
+                                  (approve-pr-field 'labels) (approve-manage-read-labels))))
     (if (not (or add remove))
         (approve-manage--unchanged "the labels")
       (approve-action-run
@@ -284,12 +297,11 @@ Both are lists of user alists with `login'."
     (append current
             (seq-remove (lambda (user) (member (alist-get 'login user) seen)) more))))
 
-(defun approve-set-assignees ()
-  "Choose who is assigned to the pull request (flow F12).
+(defun approve-manage-read-assignees ()
+  "Read who should be assigned to the pull request; return them, as alists.
 The people who can be assigned in the repository are offered, with
-the pull request's assignees already chosen."
-  (interactive)
-  (approve-manage--assignees-preflight)
+the pull request's assignees already chosen.  The pull request is
+the store's: one on GitHub, or one to be (approve-create.el)."
   (let* ((current (approve-pr-field 'assignees))
          (people (approve-manage--people current (approve-metadata-wait 'assignable-users)))
          (had (mapcar #'approve-manage--login current))
@@ -304,11 +316,21 @@ the pull request's assignees already chosen."
                                                    " "
                                                    (approve-manage-note
                                                     (alist-get 'name user))))))
-                                 people)))
-         (ids (mapcar (lambda (user) (cons (approve-manage--login user) (alist-get 'id user)))
-                      people))
-         (add (approve-manage--ids (seq-difference chosen had) ids))
-         (remove (approve-manage--ids (seq-difference had chosen) ids)))
+                                 people))))
+    (delq nil (mapcar (lambda (login)
+                        (seq-find (lambda (user) (equal (approve-manage--login user) login))
+                                  people))
+                      chosen))))
+
+(defun approve-set-assignees ()
+  "Choose who is assigned to the pull request (flow F12).
+The people who can be assigned in the repository are offered, with
+the pull request's assignees already chosen."
+  (interactive)
+  (approve-manage--assignees-preflight)
+  (pcase-let ((`(,add . ,remove) (approve-manage--id-changes
+                                  (approve-pr-field 'assignees)
+                                  (approve-manage-read-assignees))))
     (if (not (or add remove))
         (approve-manage--unchanged "the assignees")
       (approve-action-run
@@ -331,16 +353,22 @@ review; it refuses those who may not."
 
 (put 'approve-request-reviewers 'approve-preflight #'approve-manage--reviewers-preflight)
 
-(defun approve-manage--requested ()
+(defun approve-manage--reviewer-entry (reviewer)
+  "Return REVIEWER, a user, bot or team, as (CANDIDATE KIND . ID), or nil.
+KIND is `user', `team' or `bot'; nil for another kind of reviewer."
+  (let-alist reviewer
+    (pcase .__typename
+      ("User" (cons (concat "@" .login) (cons 'user .id)))
+      ("Bot" (cons (concat "@" .login) (cons 'bot .id)))
+      ("Team" (cons (concat "@" .combinedSlug) (cons 'team .id))))))
+
+(defun approve-manage-requested ()
   "Return who is asked for a review now, as (CANDIDATE KIND . ID).
-KIND is `user', `team' or `bot'."
+KIND is `user', `team' or `bot'.  The pull request is the store's:
+one on GitHub, or one to be (approve-create.el)."
   (delq nil
         (mapcar (lambda (request)
-                  (let-alist (alist-get 'requestedReviewer request)
-                    (pcase .__typename
-                      ("User" (cons (concat "@" .login) (cons 'user .id)))
-                      ("Bot" (cons (concat "@" .login) (cons 'bot .id)))
-                      ("Team" (cons (concat "@" .combinedSlug) (cons 'team .id))))))
+                  (approve-manage--reviewer-entry (alist-get 'requestedReviewer request)))
                 (approve-pr-field 'reviewRequests))))
 
 (defun approve-manage--verdicts ()
@@ -358,40 +386,65 @@ KIND is `user', `team' or `bot'."
     ("DISMISSED" "dismissed")))
 
 (defun approve-manage--reviewer-candidates ()
-  "Return the reviewers to offer, as (CANDIDATE KIND ID NOTE), in order.
+  "Return the reviewers to offer, as (CANDIDATE KIND ID NOTE REVIEWER), in order.
 GitHub's suggestions come first, then who is asked now, then the
 people who can be assigned in the repository, then its owner's
-teams.  The PR's author is never one: GitHub refuses."
+teams.  REVIEWER is the user or team, an alist.  The PR's author is
+never one: GitHub refuses."
   (let* ((author (alist-get 'login (approve-pr-field 'author)))
-         (requested (approve-manage--requested))
+         (requested (approve-manage-requested))
          (verdicts (approve-manage--verdicts))
          (suggested (seq-remove (lambda (suggestion) (alist-get 'isAuthor suggestion))
                                 (approve-pr-field 'suggestedReviewers)))
          (found nil))
-    (cl-flet ((add (candidate kind id &rest notes)
-                (unless (or (null id) (assoc candidate found)
-                            (equal candidate (concat "@" author)))
-                  (push (list candidate kind id
-                              (concat (approve-manage-mark
-                                       (assoc candidate requested))
-                                      " "
-                                      (apply #'approve-manage-note notes)))
-                        found))))
+    (cl-flet ((add (candidate kind reviewer &rest notes)
+                (let ((id (alist-get 'id reviewer)))
+                  (unless (or (null id) (assoc candidate found)
+                              (equal candidate (concat "@" author)))
+                    (push (list candidate kind id
+                                (concat (approve-manage-mark
+                                         (assoc candidate requested))
+                                        " "
+                                        (apply #'approve-manage-note notes))
+                                reviewer)
+                          found)))))
       (dolist (suggestion suggested)
         (let-alist suggestion
-          (add (concat "@" .reviewer.login) 'user .reviewer.id .reviewer.name
+          (add (concat "@" .reviewer.login) 'user .reviewer .reviewer.name
                (if .isCommenter "suggested, commented" "suggested")
                (approve-manage--verdict-note (cdr (assoc .reviewer.login verdicts))))))
-      (dolist (request requested)
-        (add (car request) (cadr request) (cddr request)))
+      (dolist (request (approve-pr-field 'reviewRequests))
+        (let ((reviewer (alist-get 'requestedReviewer request)))
+          (when-let* ((entry (approve-manage--reviewer-entry reviewer)))
+            (add (car entry) (cadr entry) reviewer))))
       (dolist (user (approve-metadata-wait 'assignable-users))
         (let-alist user
-          (add (concat "@" .login) 'user .id .name
+          (add (concat "@" .login) 'user user .name
                (approve-manage--verdict-note (cdr (assoc .login verdicts))))))
       (dolist (team (approve-metadata-wait 'teams))
         (let-alist team
-          (add (concat "@" .combinedSlug) 'team .id .name))))
+          (add (concat "@" .combinedSlug) 'team team .name))))
     (nreverse found)))
+
+(defun approve-manage-read-reviewers ()
+  "Read who should be asked to review the pull request.
+GitHub's suggestions are offered first, then the people who can be
+assigned in the repository and the teams of its organization, with
+those asked now already chosen.  Return those chosen, each as
+\(CANDIDATE KIND ID NOTE REVIEWER) (`approve-manage--reviewer-candidates').
+The pull request is the store's: one on GitHub, or one to be
+\(approve-create.el)."
+  ;; The teams load while the people are waited for.
+  (approve-metadata-fetch 'teams)
+  (let* ((candidates (approve-manage--reviewer-candidates))
+         (had (mapcar #'car (approve-manage-requested)))
+         (chosen (approve-manage--read-many
+                  "Reviewers" (mapcar #'car candidates) had
+                  :category 'approve-user
+                  :notes (mapcar (lambda (candidate)
+                                   (cons (car candidate) (nth 3 candidate)))
+                                 candidates))))
+    (delq nil (mapcar (lambda (candidate) (assoc candidate candidates)) chosen))))
 
 (defun approve-request-reviewers ()
   "Choose who is asked to review the pull request (flow F12).
@@ -401,19 +454,9 @@ those asked now already chosen.  Remove one from the input to ask
 them no more; choosing someone who reviewed asks them again."
   (interactive)
   (approve-manage--reviewers-preflight)
-  ;; The teams load while the people are waited for.
-  (approve-metadata-fetch 'teams)
-  (let* ((candidates (approve-manage--reviewer-candidates))
-         (requested (approve-manage--requested))
-         (had (mapcar #'car requested))
-         (chosen (approve-manage--read-many
-                  "Reviewers" (mapcar #'car candidates) had
-                  :category 'approve-user
-                  :notes (mapcar (lambda (candidate)
-                                   (cons (car candidate) (nth 3 candidate)))
-                                 candidates)))
-         (picked (delq nil (mapcar (lambda (candidate) (assoc candidate candidates))
-                                   chosen)))
+  (let* ((had (mapcar #'car (approve-manage-requested)))
+         (picked (approve-manage-read-reviewers))
+         (chosen (mapcar #'car picked))
          (ids (lambda (kind)
                 (delq nil (mapcar (lambda (entry) (and (eq (nth 1 entry) kind) (nth 2 entry)))
                                   picked)))))
@@ -462,11 +505,13 @@ CURRENT is non-nil when the PR is in MILESTONE."
              (and (equal .state "CLOSED") "closed")
              .description))))
 
-(defun approve-set-milestone ()
-  "Choose the milestone of the pull request, or none (flow F12).
-The repository's open milestones are offered, those due first first."
-  (interactive)
-  (approve-manage--milestone-preflight)
+(defun approve-manage-read-milestone ()
+  "Read the milestone the pull request should be in, or none.
+The repository's open milestones are offered, those due first
+first.  Return (CHANGED . MILESTONE): MILESTONE is an alist, or nil
+for none, and CHANGED is nil when it is the one the pull request has.
+The pull request is the store's: one on GitHub, or one to be
+\(approve-create.el)."
   (let* ((current (approve-pr-field 'milestone))
          (title (alist-get 'title current))
          (milestones (approve-manage--milestones-in-order
@@ -488,19 +533,25 @@ The repository's open milestones are offered, those due first first."
                                           milestone
                                           (equal (alist-get 'title milestone) title))))
                                  milestones)
-                  :category 'approve-milestone :default title))
-         (milestone (seq-find (lambda (milestone) (equal (alist-get 'title milestone) choice))
-                              milestones)))
-    (cond
-     ((or (equal choice title) (and (null current) (string-empty-p choice)))
-      (approve-manage--unchanged "the milestone"))
-     (t
+                  :category 'approve-milestone :default title)))
+    (cons (not (or (equal choice title) (and (null current) (string-empty-p choice))))
+          (seq-find (lambda (milestone) (equal (alist-get 'title milestone) choice))
+                    milestones))))
+
+(defun approve-set-milestone ()
+  "Choose the milestone of the pull request, or none (flow F12).
+The repository's open milestones are offered, those due first first."
+  (interactive)
+  (approve-manage--milestone-preflight)
+  (pcase-let ((`(,changed . ,milestone) (approve-manage-read-milestone)))
+    (if (not changed)
+        (approve-manage--unchanged "the milestone")
       (approve-action-run
        :what (if milestone "set the milestone" "take the milestone away")
        :marks '((section approve-meta-section milestone))
        :send (lambda (_text callback errorback)
                (approve-mutation-set-milestone (alist-get 'id milestone)
-                                               :callback callback :errorback errorback)))))))
+                                               :callback callback :errorback errorback))))))
 
 ;;; Draft or ready (D)
 

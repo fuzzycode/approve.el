@@ -369,7 +369,7 @@ view (`approve-pr-update-header-line')."
     (cond
      ((approve-model-root-ref)
       (dolist (row approve-metadata-rows)
-        (approve-sections--insert-meta-row row)))
+        (approve-sections-insert-meta-row row)))
      (t
       (insert (approve-face (format "%s/%s#%s" (approve-model-meta :owner)
                                     (approve-model-meta :repo)
@@ -384,7 +384,7 @@ view (`approve-pr-update-header-line')."
 (defconst approve-sections--meta-width 12
   "Width of the names of metadata rows.")
 
-(defun approve-sections--meta-row (name value)
+(defun approve-sections-meta-row (name value)
   "Return a metadata row: NAME, then VALUE or a dim \"None\"."
   (concat (approve-face (approve-render-pad name approve-sections--meta-width)
                         'approve-secondary-heading)
@@ -392,7 +392,7 @@ view (`approve-pr-update-header-line')."
               (approve-face "None" 'approve-dim)
             value)))
 
-(defun approve-sections--meta-list (items separator)
+(defun approve-sections-meta-list (items separator)
   "Return ITEMS, strings, joined by SEPARATOR as a metadata row's value.
 The value wraps between items so that the row ends by
 `approve-render-width'; each next line starts under the first item."
@@ -421,7 +421,7 @@ The value wraps between items so that the row ends by
 
 (defun approve-sections--reviewers ()
   "Return the reviewers row's value: who reviewed, then who is asked.
-It wraps when they don't fit on one line (`approve-sections--meta-list')."
+It wraps when they don't fit on one line (`approve-sections-meta-list')."
   (let-alist (approve-pr-fields '(latestOpinionatedReviews reviewRequests))
     (let* ((reviewed (mapcar (lambda (review)
                                (let-alist review
@@ -438,7 +438,7 @@ It wraps when they don't fit on one line (`approve-sections--meta-list')."
                                               (approve-sections--reviewer
                                                .requestedReviewer)))))
                                 .reviewRequests))))
-      (approve-sections--meta-list (append reviewed asked) "   "))))
+      (approve-sections-meta-list (append reviewed asked) "   "))))
 
 (defun approve-sections--label (label)
   "Return LABEL as a coloured box."
@@ -527,7 +527,7 @@ COUNTS is (PASSED FAILED RUNNING SKIPPED); a count of 0 is left out."
                                      (if (= skipped 1) "check" "checks"))
                            (format "%d of %d checks passed" passed total))))))))))
 
-(defun approve-sections--meta-value (row)
+(defun approve-sections-meta-value (row)
   "Return the value of the metadata ROW as text, or nil when empty."
   (pcase row
     ('author (when-let* ((author (approve-pr-field 'author)))
@@ -536,9 +536,9 @@ COUNTS is (PASSED FAILED RUNNING SKIPPED); a count of 0 is left out."
     ('branch (approve-sections--branches))
     ('opened (approve-sections--dates))
     ('reviewers (approve-sections--reviewers))
-    ('assignees (approve-sections--meta-list
+    ('assignees (approve-sections-meta-list
                  (mapcar #'approve-render-user (approve-pr-field 'assignees)) "  "))
-    ('labels (approve-sections--meta-list
+    ('labels (approve-sections-meta-list
               (mapcar #'approve-sections--label (approve-pr-field 'labels)) " "))
     ('milestone (when-let* ((milestone (approve-pr-field 'milestone)))
                   (let-alist milestone
@@ -546,17 +546,17 @@ COUNTS is (PASSED FAILED RUNNING SKIPPED); a count of 0 is left out."
                                    (list :kind 'milestone :title .title :due .dueOn
                                          :progress .progressPercentage :state .state
                                          :description .description :url .url)))))
-    ('issues (approve-sections--meta-list
+    ('issues (approve-sections-meta-list
               (mapcar #'approve-sections--ref (approve-pr-field 'closingIssuesReferences))
               "   "))
     ('status (approve-sections--status))))
 
-(defun approve-sections--insert-meta-row (row)
+(defun approve-sections-insert-meta-row (row)
   "Insert the metadata ROW as a section of its own."
   (magit-insert-section (approve-meta-section row)
-    (insert (approve-sections--meta-row
+    (insert (approve-sections-meta-row
              (capitalize (symbol-name row))
-             (approve-sections--meta-value row))
+             (approve-sections-meta-value row))
             "\n")))
 
 ;;; Pending review
