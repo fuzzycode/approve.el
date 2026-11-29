@@ -1,0 +1,50 @@
+# Repository metadata (D24, D61): where a repository keeps its pull request
+# templates, on its default branch.  GitHub looks for a file named
+# pull_request_template (any case, with an extension such as .md or .txt,
+# or none) in .github/, the root and docs/, and for a directory of them of
+# the same name there.  Only the names come here; template-texts.graphql
+# brings the texts.  A repository without its own looks in its owner's
+# .github repository, which this query is sent for then: a missing one is
+# NOT_FOUND.
+query TemplatePlaces($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    __typename
+    id
+    nameWithOwner
+    github: object(expression: "HEAD:.github") {
+      __typename
+      ... on Tree {
+        id
+        entries {
+          name
+          type
+        }
+      }
+    }
+    root: object(expression: "HEAD:") {
+      __typename
+      ... on Tree {
+        id
+        entries {
+          name
+          type
+        }
+      }
+    }
+    docs: object(expression: "HEAD:docs") {
+      __typename
+      ... on Tree {
+        id
+        entries {
+          name
+          type
+        }
+      }
+    }
+  }
+  rateLimit {
+    cost
+    remaining
+    resetAt
+  }
+}

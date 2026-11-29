@@ -1,0 +1,43 @@
+# Repository metadata (D24, D61): the texts of a repository's pull request
+# templates, found by template-places.graphql.  $file is the template
+# GitHub uses by default and $directory the directory of the others, each
+# as "HEAD:PATH"; $hasFile and $hasDirectory say whether there is one, as
+# an expression must be sent even when its field is left out.
+query TemplateTexts($owner: String!, $name: String!, $file: String!, $directory: String!,
+                    $hasFile: Boolean!, $hasDirectory: Boolean!) {
+  repository(owner: $owner, name: $name) {
+    __typename
+    id
+    file: object(expression: $file) @include(if: $hasFile) {
+      __typename
+      ... on Blob {
+        id
+        text
+        isTruncated
+      }
+    }
+    directory: object(expression: $directory) @include(if: $hasDirectory) {
+      __typename
+      ... on Tree {
+        id
+        entries {
+          name
+          type
+          object {
+            __typename
+            ... on Blob {
+              id
+              text
+              isTruncated
+            }
+          }
+        }
+      }
+    }
+  }
+  rateLimit {
+    cost
+    remaining
+    resetAt
+  }
+}

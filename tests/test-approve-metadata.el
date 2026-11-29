@@ -77,6 +77,52 @@ A request with no answer fails with HTTP 502.")
                                   (text . "* @someone-else\n")
                                   (isTruncated . :json-false)))))))))
 
+(defvar test-metadata--trees nil
+  "The repositories with templates: (NAME . ((github ENTRY...) (root ...) (docs ...))).
+A repository not listed is not found.")
+
+(defun test-metadata--tree (entries)
+  "Return a tree of ENTRIES, each (NAME . TYPE), as GitHub answers it."
+  (and entries
+       `((__typename . "Tree") (id . "TR_1")
+         (entries ,@(mapcar (lambda (entry) `((name . ,(car entry)) (type . ,(cdr entry))))
+                            entries)))))
+
+(defun test-metadata--template-places (request)
+  "Answer REQUEST for the places of templates, from `test-metadata--trees'."
+  (let* ((name (alist-get 'name (plist-get request :variables)))
+         (trees (alist-get name test-metadata--trees nil nil #'equal)))
+    (if trees
+        `((data (repository (__typename . "Repository") (id . "R_1")
+                            (github . ,(test-metadata--tree (alist-get 'github trees)))
+                            (root . ,(test-metadata--tree (alist-get 'root trees)))
+                            (docs . ,(test-metadata--tree (alist-get 'docs trees))))))
+      `((data (repository))
+        (errors ((type . "NOT_FOUND") (path "repository")
+                 (message . ,(format "Could not resolve to a Repository with the name '%s'."
+                                     name))))))))
+
+(defun test-metadata--template-texts (request)
+  "Answer REQUEST for the texts of templates: each says its expression.
+GitHub leaves out a field whose @include is false."
+  (let-alist (plist-get request :variables)
+    `((data (repository
+             (__typename . "Repository") (id . "R_1")
+             ,@(and .hasFile
+                    `((file (__typename . "Blob") (id . "B_1")
+                            (text . ,(format "%s\r\n- [ ] Tests\r\n" .file)))))
+             ,@(and .hasDirectory
+                    `((directory
+                       (__typename . "Tree") (id . "TR_2")
+                       (entries ((name . "feature.md") (type . "blob")
+                                 (object (__typename . "Blob") (id . "B_2")
+                                         (text . "Feature\n")))
+                                ((name . "bug.md") (type . "blob")
+                                 (object (__typename . "Blob") (id . "B_3")
+                                         (text . "Bug\n")))
+                                ((name . "img") (type . "tree")
+                                 (object (__typename . "Tree") (id . "TR_3"))))))))))))
+
 (defun test-metadata--load-pr (branch)
   "Load a pull request into BRANCH as the current buffer's."
   (approve-model-load `((__typename . "PullRequest") (id . "PR_1") (number . 1)
@@ -130,6 +176,8 @@ A request with no answer fails with HTTP 502.")
                     (ancestors (nodes ((__typename . "Team") (id . "T_3")
                                        (combinedSlug . "acme-example/eng"))))))))
             ("queries/metadata/codeowners.graphql" . test-metadata--codeowners)
+            ("queries/metadata/template-places.graphql" . test-metadata--template-places)
+            ("queries/metadata/template-texts.graphql" . test-metadata--template-texts)
             ("queries/metadata/recent-refs.graphql"
              . ,(lambda (_)
                   '((data (search (nodes ((__typename . "Issue") (id . "I_1") (number . 12)
@@ -263,6 +311,57 @@ A request with no answer fails with HTTP 502.")
       (expect (approve-metadata-fetch 'codeowners) :to-throw 'error)
       (expect (approve-metadata-wait 'codeowners) :to-throw 'user-error)
       (expect test-metadata--sent :to-be nil)))
+
+  (it "fetches the pull request templates, the default first, then the directory's by name"
+    (test-metadata--with-repo
+      (setq test-metadata--trees
+            '(("rocket" (github ("PULL_REQUEST_TEMPLATE.md" . "blob")
+                                ("pull_request_template" . "tree") ("workflows" . "tree"))
+                        (root ("pull_request_template.md" . "blob") ("README.md" . "blob")))))
+      (let ((templates 'none))
+        (approve-metadata-fetch 'templates :callback (lambda (value) (setq templates value)))
+        (approve-test-wait-for (lambda () (not (eq templates 'none))))
+        (expect templates
+                :to-equal
+                '((:path ".github/PULL_REQUEST_TEMPLATE.md"
+                         :text "HEAD:.github/PULL_REQUEST_TEMPLATE.md\n- [ ] Tests\n"
+                         :repository "acme-example/rocket")
+                  (:path ".github/pull_request_template/bug.md" :text "Bug\n"
+                         :repository "acme-example/rocket")
+                  (:path ".github/pull_request_template/feature.md" :text "Feature\n"
+                         :repository "acme-example/rocket")))
+        (expect (plist-get (car test-metadata--sent) :variables)
+                :to-equal '((owner . "acme-example") (name . "rocket")
+                            (file . "HEAD:.github/PULL_REQUEST_TEMPLATE.md")
+                            (directory . "HEAD:.github/pull_request_template")
+                            (hasFile . t) (hasDirectory . t))))))
+
+  (it "takes the owner's .github repository's templates when the repository has none"
+    (test-metadata--with-repo
+      (setq test-metadata--trees
+            '(("rocket" (root ("README.md" . "blob")))
+              (".github" (github ("pull_request_template" . "blob")))))
+      (expect (approve-metadata-wait 'templates)
+              :to-equal '((:path ".github/pull_request_template"
+                                 :text "HEAD:.github/pull_request_template\n- [ ] Tests\n"
+                                 :repository "acme-example/.github")))
+      (expect (test-metadata--names test-metadata--sent)
+              :to-equal '("queries/metadata/template-places.graphql"
+                          "queries/metadata/template-places.graphql"
+                          "queries/metadata/template-texts.graphql"))
+      (expect (alist-get 'hasDirectory (plist-get (car test-metadata--sent) :variables))
+              :to-be nil)))
+
+  (it "has no templates when neither has any, or the owner has no .github repository"
+    (test-metadata--with-repo
+      (setq test-metadata--trees '(("rocket" (root ("README.md" . "blob")))))
+      (expect (approve-metadata-wait 'templates) :to-be nil)
+      (expect (length test-metadata--sent) :to-equal 2)
+      (approve-metadata-wait 'templates)
+      (expect (length test-metadata--sent) :to-equal 2)
+      (setq test-metadata--trees nil)
+      (approve-model-set-meta :repo "gone")
+      (expect (approve-metadata-wait 'templates) :to-throw 'user-error)))
 
   (it "fetches the issues and pull requests of the repository updated last"
     (test-metadata--with-repo

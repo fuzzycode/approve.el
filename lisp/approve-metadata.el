@@ -50,6 +50,12 @@
 ;;   refs               the 100 issues and pull requests updated last,
 ;;                      as alists of __typename, id, number, title,
 ;;                      state (and isDraft for pull requests)
+;;   templates          the pull request templates on the default
+;;                      branch, as plists (:path :text :repository), the
+;;                      one GitHub uses by default first, then those of
+;;                      its PULL_REQUEST_TEMPLATE directory by name; the
+;;                      owner's .github repository's when the
+;;                      repository has none (decision D61)
 ;;   emoji              GitHub's emoji, (NAME . GLYPH) such as
 ;;                      ("tada" . "🎉"); GLYPH is nil for GitHub's own
 ;;                      images, such as :octocat:.  The same for every
@@ -104,6 +110,7 @@ first pages hold most of those one looks for.  To fetch more:
     (viewer-teams . "your teams")
     (codeowners . "the code owners")
     (refs . "the issues and pull requests updated last")
+    (templates . "the pull request templates")
     (emoji . "GitHub's emoji"))
   "The kinds of metadata `approve-metadata-fetch' knows, and what they are.")
 
@@ -243,6 +250,106 @@ it has none; ERRORBACK with the error."
                           approve-metadata--codeowners-paths)))
    :errorback errorback))
 
+(defconst approve-metadata--template-places
+  '((github . ".github/") (root . "") (docs . "docs/"))
+  "Where GitHub looks for pull request templates, in Approve's order.
+Each is (ALIAS . PREFIX): ALIAS is template-places.graphql's name for
+the directory, PREFIX its path from the repository's root.")
+
+(defun approve-metadata--template-file-p (entry)
+  "Return non-nil if ENTRY, a tree's, is a pull request template.
+Its name is pull_request_template in any case, with an extension or
+none, such as PULL_REQUEST_TEMPLATE.md."
+  (let-alist entry
+    (and (equal .type "blob")
+         (let ((case-fold-search t))
+           (string-match-p "\\`pull_request_template\\(?:\\.[^.]+\\)?\\'" .name)))))
+
+(defun approve-metadata--template-directory-p (entry)
+  "Return non-nil if ENTRY, a tree's, is a directory of pull request templates."
+  (let-alist entry
+    (and (equal .type "tree")
+         (eq t (compare-strings .name nil nil "pull_request_template" nil nil t)))))
+
+(defun approve-metadata--template-paths (repository)
+  "Return where REPOSITORY keeps its pull request templates, or nil.
+REPOSITORY is the answer of template-places.graphql.  The value is
+\(FILE . DIRECTORY): the path of the template GitHub uses by default
+and of the directory of the others, each the first found in
+`approve-metadata--template-places', or nil."
+  (let (file directory)
+    (pcase-dolist (`(,alias . ,prefix) approve-metadata--template-places)
+      (dolist (entry (alist-get 'entries (alist-get alias repository)))
+        (cond
+         ((and (null file) (approve-metadata--template-file-p entry))
+          (setq file (concat prefix (alist-get 'name entry))))
+         ((and (null directory) (approve-metadata--template-directory-p entry))
+          (setq directory (concat prefix (alist-get 'name entry)))))))
+    (and (or file directory) (cons file directory))))
+
+(defun approve-metadata--template-text (text)
+  "Return TEXT, a template's, with Unix line ends."
+  (replace-regexp-in-string "\r\n" "\n" text))
+
+(defun approve-metadata--templates-of (repository paths name)
+  "Return the templates in REPOSITORY, the answer of template-texts.graphql.
+PATHS are where they are, (FILE . DIRECTORY), and NAME the
+repository's OWNER/NAME.  The default comes first, then those of the
+directory by name; each is (:path :text :repository)."
+  (let-alist repository
+    (append
+     (and .file.text
+          (list (list :path (car paths) :text (approve-metadata--template-text .file.text)
+                      :repository name)))
+     (mapcar (lambda (entry)
+               (let-alist entry
+                 (list :path (concat (cdr paths) "/" .name)
+                       :text (approve-metadata--template-text .object.text)
+                       :repository name)))
+             (sort (seq-filter (lambda (entry)
+                                 (and (equal (alist-get 'type entry) "blob")
+                                      (let-alist entry .object.text)))
+                               .directory.entries)
+                   (lambda (a b) (string-lessp (alist-get 'name a) (alist-get 'name b))))))))
+
+(defun approve-metadata--templates (owner repo host callback errorback)
+  "Fetch the pull request templates of OWNER/REPO, on HOST.
+They are those of the repository's default branch, else those of
+the owner's .github repository, as GitHub finds them (decision D61).
+Call CALLBACK with the list of `approve-metadata--templates-of',
+nil when there are none; ERRORBACK with the error."
+  (cl-labels
+      ((texts (name paths)
+         (approve-api-graphql
+          "queries/metadata/template-texts.graphql"
+          `((owner . ,owner) (name . ,name)
+            (file . ,(concat "HEAD:" (or (car paths) "")))
+            (directory . ,(concat "HEAD:" (or (cdr paths) "")))
+            (hasFile . ,(and (car paths) t))
+            (hasDirectory . ,(and (cdr paths) t)))
+          :buffer (approve-metadata--buffer) :host host :progress nil
+          :callback (lambda (data)
+                      (funcall callback (approve-metadata--templates-of
+                                         (alist-get 'repository data) paths
+                                         (format "%s/%s" owner name))))
+          :errorback errorback))
+       (look (name owner-default)
+         (approve-api-graphql
+          "queries/metadata/template-places.graphql" `((owner . ,owner) (name . ,name))
+          :buffer (approve-metadata--buffer) :host host :progress nil
+          :callback (lambda (data)
+                      (let ((paths (approve-metadata--template-paths
+                                    (alist-get 'repository data))))
+                        (cond (paths (texts name paths))
+                              (owner-default (look ".github" nil))
+                              (t (funcall callback nil)))))
+          :errorback (lambda (err)
+                       ;; An owner without a .github repository has none.
+                       (if (and (not owner-default) (eq (car err) 'approve-api-not-found))
+                           (funcall callback nil)
+                         (funcall errorback err))))))
+    (look repo (not (equal repo ".github")))))
+
 (defun approve-metadata--request (kind callback errorback)
   "Fetch KIND for the current buffer's repository.
 CALLBACK is called with the metadata, ERRORBACK with the error."
@@ -256,6 +363,8 @@ CALLBACK is called with the metadata, ERRORBACK with the error."
       (approve-metadata--pages (car paged) `((owner . ,owner) (name . ,repo))
                                :path (cdr paged) :host host
                                :callback callback :errorback errorback))
+     ((eq kind 'templates)
+      (approve-metadata--templates owner repo host callback errorback))
      ((eq kind 'teams)
       (approve-metadata--teams owner host callback errorback))
      ((eq kind 'viewer-teams)
