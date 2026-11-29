@@ -620,3 +620,37 @@ subgraph cluster_b { label="b — batch (evil: A)";
   b -> inb; inb -> out [@yes]; inb -> bcan [@no]; bcan -> berr [@no]; bcan -> lap [@yes];
   lap -> lerr [@yes]; lap -> add [@no];
 }
+%% F24
+subgraph cluster_start { label="M-x approve-create-pull-request (dashboard: N)";
+  cmd    [label="[user] M-x approve-create-pull-request" @user];
+  clone  [label="in a clone, no C-u?" @dec];
+  read   [label="read the repository (yours, pushed to last),\nits branch, later the base branch"];
+  here   [label="the branch checked out,\nwhere it pushes on GitHub"];
+  lacks  [label="commits its remote lacks?" @dec];
+  push   [label="y-or-n-p: push them first?\nyes: git push through Magit, waited for\nno: go on, \"2 commits not pushed\""];
+  ask    [label="NewPullRequest: the repository, the branch's ref,\nits parent, the branch's open PRs, the viewer" @api];
+  has    [label="GitHub has the branch?" @dec];
+  nopush [label="user-error: push it first" @err];
+  base   [label="base: the parent's default branch,\nelse the repository's (C-u: read)"];
+  open   [label="an open PR of the branch into it?" @dec];
+  show   [label="show it? yes ⇢ F01" @goto];
+  buf    [label="*approve-new: OWNER/NAME BRANCH*\nthe pull request to be, in its store" @ok];
+  cmp    [label="REST compare base...head\ncommits, files, patches" @api];
+  tpl    [label="templates (D24): .github/, root, docs/\nelse OWNER/.github" @api];
+  text   [label="text below: title on line 1,\nthen the template (D60's keys)"];
+  cmd -> clone; clone -> here [@yes]; clone -> read [@no]; here -> lacks; read -> ask;
+  lacks -> push [@yes]; lacks -> ask [@no]; push -> ask; ask -> has;
+  has -> nopush [@no]; has -> base [@yes]; base -> open; open -> show [@yes]; open -> buf [@no];
+  buf -> cmp; buf -> tpl; cmp -> text; tpl -> text;
+}
+subgraph cluster_create { label="C-c C-c — create";
+  cc     [label="[user] C-c C-c, in the text or the buffer" @user];
+  why    [label="nothing to merge, or an open PR?" @dec];
+  werr   [label="user-error; the text stays a draft" @err];
+  create [label="createPullRequest(repository, base,\nhead or OWNER:BRANCH, title, body, draft)" @api];
+  refused [label="GitHub's message;\nthe text stays a draft" @err];
+  give   [label="its PR buffer, unseen: labels → assignees\n→ reviewers → milestone (one refused is said)" @api];
+  load   [label="load it (F02); it takes the window;\nthe new pull request's buffer goes" @ok];
+  cc -> why; why -> werr [@yes]; why -> create [@no];
+  create -> refused [label=" refused", class="no", fontcolor="#eb6f92"]; create -> give; give -> load;
+}

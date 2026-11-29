@@ -1,0 +1,17 @@
+# F24, D61: open a pull request of $headRefName into $baseRefName of the
+# repository $repositoryId.  A fork's branch is "OWNER:BRANCH".  Only what
+# names it comes back: its own buffer loads it after.
+mutation CreatePullRequest($repositoryId: ID!, $baseRefName: String!, $headRefName: String!,
+                           $title: String!, $body: String, $draft: Boolean,
+                           $maintainerCanModify: Boolean) {
+  createPullRequest(input: {repositoryId: $repositoryId, baseRefName: $baseRefName,
+                            headRefName: $headRefName, title: $title, body: $body,
+                            draft: $draft, maintainerCanModify: $maintainerCanModify}) {
+    pullRequest {
+      __typename
+      id
+      number
+      url
+    }
+  }
+}

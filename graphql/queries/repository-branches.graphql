@@ -1,0 +1,28 @@
+# A repository's branches, the one with the newest commit first, and its
+# default branch: what a new pull request may come from or go into (F24,
+# D61).  100 are offered; another name can still be typed.
+query RepositoryBranches($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    __typename
+    id
+    nameWithOwner
+    defaultBranchRef {
+      __typename
+      id
+      name
+    }
+    refs(refPrefix: "refs/heads/", first: 100,
+         orderBy: {field: TAG_COMMIT_DATE, direction: DESC}) {
+      nodes {
+        __typename
+        id
+        name
+      }
+    }
+  }
+  rateLimit {
+    cost
+    remaining
+    resetAt
+  }
+}

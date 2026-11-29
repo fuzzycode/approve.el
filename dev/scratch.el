@@ -39,6 +39,7 @@
 (require 'approve-changes)
 (require 'approve-metadata)
 (require 'approve-suggestions)
+(require 'approve-create)
 
 (defconst approve-scratch-repository '("fuzzycode" . "test-approve")
   "The only repository this script writes to.")
@@ -860,14 +861,112 @@ each run leaves the merged pull request."
           (approve-scratch--gh "-X" "DELETE"
                                (approve-scratch--repo-resource "/git/refs/heads/" branch)))))))
 
+(defun approve-scratch--create-steps (_store)
+  "Run the checks of creating a pull request (flow F24, decision D61).
+A branch is made from main with a file.  A new pull request's buffer
+compares it with main and starts its text from a template; it is
+created as a draft, labelled bug, assigned to the viewer and in the
+milestone 0.2.0, and its own buffer loads it.  It is closed after,
+and its branch deleted: each run leaves the closed pull request."
+  (let* ((stamp (format-time-string "%s"))
+         (branch (concat "scratch/create-" stamp))
+         (path (format "scratch/create-%s.txt" stamp))
+         (main (let-alist (approve-scratch--gh (approve-scratch--repo-resource
+                                                "/git/ref/heads/main"))
+                 .object.sha))
+         (title (format "%s: create %s" approve-scratch-mark stamp))
+         (approve-create-head-functions nil)
+         (approve-create-template "## Why\n<!-- Say why. -->\n\n- [ ] Tried it\n")
+         (buffer nil)
+         (pr nil))
+    (unwind-protect
+        (progn
+          (approve-scratch--branch branch main)
+          (approve-scratch--add-file branch path "created\n")
+          (setq buffer (approve-create--start
+                        (list :host "github.com" :owner (car approve-scratch-repository)
+                              :repo (cdr approve-scratch-repository) :branch branch)
+                        nil))
+          (with-current-buffer buffer
+            (approve-scratch--wait #'approve-create--ready-p "the comparison")
+            (approve-scratch--check "GitHub compares the branch with main: one commit, one file"
+                                    (and (= (length (approve-create--commits)) 1)
+                                         (equal (mapcar (lambda (file) (alist-get 'path file))
+                                                        (approve-pr-files))
+                                                (list path)))
+                                    (format "%S" (approve-pr-fields '(comparison files))))
+            (approve-scratch--check "the text starts from the template, under the commit's title"
+                                    (equal (approve-create--initial-text
+                                            (car (approve-create--templates)))
+                                           (format "%s: add %s\n\n%s" approve-scratch-mark path
+                                                   approve-create-template)))
+            (approve-create--set 'labels (list (seq-find (lambda (label)
+                                                           (equal (alist-get 'name label) "bug"))
+                                                         (approve-metadata-wait 'labels))))
+            (approve-create--set 'assignees
+                                 (list (seq-find (lambda (user)
+                                                   (equal (alist-get 'login user)
+                                                          (car approve-scratch-repository)))
+                                                 (approve-metadata-wait 'assignable-users))))
+            (approve-create--set 'milestone
+                                 (seq-find (lambda (milestone)
+                                             (equal (alist-get 'title milestone) "0.2.0"))
+                                           (approve-metadata-wait 'milestones)))
+            (approve-create--set 'isDraft t)
+            (let ((outcome nil))
+              (approve-create--send (concat title "\n\nCreated by dev/scratch.el.\n\n- [x] Tried it")
+                                    (lambda (result) (setq outcome (cons t result)))
+                                    (lambda (err) (setq outcome (cons nil err))))
+              (approve-scratch--wait (lambda () outcome) "the new pull request")
+              (setq pr (plist-get (approve-scratch--ok "create the pull request" outcome)
+                                  :buffer))
+              (approve-scratch--check "it got every choice"
+                                      (null (plist-get (cdr outcome) :failures))
+                                      (format "%S" (plist-get (cdr outcome) :failures)))))
+          (when pr
+            (with-current-buffer pr
+              (approve-scratch--wait (lambda () (and (approve-pr-loaded-p 'core)
+                                                     (not (approve-pr-loading-p))))
+                                     "its buffer to load")
+              (approve-scratch--check
+               "GitHub has it as Approve sent it"
+               (let-alist (approve-pr-fields '(title body isDraft baseRefName headRefName
+                                                     labels assignees milestone author))
+                 (and (equal .title title)
+                      (equal .body "Created by dev/scratch.el.\n\n- [x] Tried it")
+                      (eq .isDraft t)
+                      (equal .baseRefName "main")
+                      (equal .headRefName branch)
+                      (equal (mapcar (lambda (label) (alist-get 'name label)) .labels)
+                             '("bug"))
+                      (equal (mapcar (lambda (user) (alist-get 'login user)) .assignees)
+                             (list (car approve-scratch-repository)))
+                      (equal (alist-get 'title .milestone) "0.2.0")
+                      (equal (alist-get 'login .author) (car approve-scratch-repository))))
+               (format "%S" (approve-pr-fields '(title body isDraft baseRefName headRefName
+                                                       labels assignees milestone))))
+              (approve-scratch--compare "created" pr)
+              (approve-scratch--ok "close it"
+                                   (approve-scratch--run #'approve-mutation-set-closed t)))))
+      (when (buffer-live-p buffer)
+        (with-current-buffer buffer
+          (remove-hook 'kill-buffer-hook #'approve-create--keep-draft t))
+        (kill-buffer buffer))
+      (when (buffer-live-p pr)
+        (kill-buffer pr))
+      (ignore-errors
+        (approve-scratch--gh "-X" "DELETE"
+                             (approve-scratch--repo-resource "/git/refs/heads/" branch))))))
+
 (defconst approve-scratch-step-groups
   '((review . approve-scratch--review-steps)
     (metadata . approve-scratch--metadata-steps)
     (suggestions . approve-scratch--suggestion-steps)
-    (merge . approve-scratch--merge-steps))
+    (merge . approve-scratch--merge-steps)
+    (create . approve-scratch--create-steps))
   "The groups of checks, in the order they run: (NAME . FUNCTION).
-The suggestions' run on #10, the merge's on a pull request they open,
-each in a store of their own.")
+The suggestions' run on #10, the merge's and the new pull request's
+on a pull request they open, each in a store of their own.")
 
 (defun approve-scratch-run (&optional only)
   "Run the checks on the scratch pull request; return the failures.

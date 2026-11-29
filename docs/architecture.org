@@ -15,7 +15,8 @@ callbacks it was given.
  ├──────────────────────────────────────────────────────────────────────────┤
  │ Actions                  approve-actions.el · approve-commands.el ·      │
  │                          approve-review.el · approve-manage.el ·         │
- │                          approve-suggestions.el · approve-merge.el       │
+ │                          approve-suggestions.el · approve-merge.el ·     │
+ │                          approve-create.el (a new PR's buffer)           │
  │   context at point → validate → (input) → mutation → patch → redraw      │
  ├───────────────────────────────┬──────────────────────────────────────────┤
  │ Buffers                       │ Input                                    │
@@ -62,7 +63,8 @@ Rules:
   the core never requires them: every other module works without a clone
   (D36).  =approve.el= requires them and puts their functions on the hooks
   the core offers, such as =approve-visit-commit-functions= (D37) and
-  =approve-pr-directory-functions= (D56), and the
+  =approve-pr-directory-functions= (D56) and =approve-create-head-functions=
+  (D61), and the
   core's buffer-local functions say what a clone's buffer holds
   (=approve-context-function=, =approve-diff-range-positions-function=).
   =approve-feedback.el= sits at the top, as it arranges the core's commands
@@ -129,8 +131,14 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 | =approve-merge.el=         | The merge menu's commands (F13, D42): what stands in the way of a merge, the    |     5 |
 |                            | title line, merge by a method with GitHub's message, auto-merge, the merge      |       |
 |                            | queue, update the branch, close or reopen, delete the branch                    |       |
-| =approve-menus.el=         | Transients: jump (1), submit and dispatch (2), merge (5), filter (8); metadata, |  1–10 |
-|                            | range                                                                           |       |
+| =approve-create.el=        | A new pull request (F24, D61): where it comes from (=approve-create-head-       |     8 |
+|                            | functions=, a clone's through approve.el) and goes into, the buffer of the pull |       |
+|                            | request to be (=approve-create-mode=: its store, rows, the PR's commits and     |       |
+|                            | diff), its choices through approve-manage.el's pickers, the template            |       |
+|                            | (=approve-create-template=), the text below, creating it and giving it the      |       |
+|                            | choices, the drafts kept for the session                                        |       |
+| =approve-menus.el=         | Transients: jump (1), submit and dispatch (2), merge (5), filter (8), a new     |  1–10 |
+|                            | pull request's dispatch (8); metadata, range                                    |       |
 | =approve-evil.el=          | Evil normal- and visual-state bindings (required by the modes when evil is      |     1 |
 |                            | loaded), and the dispatch menus' keys in those states (D17)                     |       |
 | =approve-list.el=          | Shared PR-list rendering for the dashboard and search                           |     3 |
@@ -214,6 +222,13 @@ The store from approve-v2 (D10), with a few additions.
   points to its PR buffer (=approve-model-store-buffer=), and every model
   function reads and writes the store and session there.  A file view
   (=approve-file.el=) points to its PR buffer the same way.
+- A new pull request's buffer (=approve-create.el=, D61) has a store of its
+  own, whose root is the pull request to be: a =PullRequest= of its
+  branches, GitHub's comparison of them loaded in the shape the PR's
+  selectors read (=files=, =commits=, =:patches=, =baseRefOid= the merge
+  base), and the user's choices (=labels=, =assignees=, =reviewRequests=,
+  =milestone=, =isDraft=), so the PR buffer's renderers draw it.  None of
+  it is GitHub's until it is created; its id is Approve's.
 - The dashboard and search lists do not normalize; they keep the raw search
   result (it is shown once and thrown away).  The pull requests opened in
   the session, newest first, are a global list in =approve-pr.el=
@@ -224,6 +239,7 @@ The store from approve-v2 (D10), with a few additions.
   buffer; =C-u g= clears them.
 - Repository metadata (D24: mentionable and assignable users, labels, open
   milestones, the owner's teams, the issues and PRs updated last, emoji,
+  the pull request templates (D61),
   and for the filters of D54 the viewer's teams and the base branch's
   CODEOWNERS, read into rules) lives in =approve-metadata.el='s global
   cache, keyed by API host, repository and kind (emoji by host only,
@@ -271,6 +287,14 @@ schema on 2026-11-08.
 | New head after commit  | the change detection query, once a second, until its =headRefOid= is the commit (D41)                        |
 |                        | (after an update of the branch: until it is another, D42)                                                    |
 | Merge message (lazy)   | =pullRequest { viewerMergeHeadlineText(mergeType) viewerMergeBodyText(mergeType) }=, when a merge needs it   |
+| New PR: where it goes  | =repository(owner, name) { id isFork defaultBranchRef ref(refs/heads/BRANCH) { target { oid } }=             |
+|                        | =pullRequests(headRefName, OPEN) parent { … the same } } viewer=, once per new pull request (D61)          |
+| New PR: what it holds  | REST =GET /repos/{o}/{r}/compare/{base}...{head}= (a fork's head as =OWNER:BRANCH=): commits, files,      |
+|                        | patches, ahead and behind, from the merge base; into the store of the pull request to be                    |
+| New PR: branches       | =repository.refs(refs/heads/, first: 100, by the newest commit) defaultBranchRef=, when one is read         |
+| New PR: repositories   | =viewer.repositories(first: 100, by PUSHED_AT, OWNER COLLABORATOR ORGANIZATION_MEMBER)=, when one is read  |
+| PR templates (lazy)    | =repository { github: object("HEAD:.github") root: … docs: … }= (the names), then the file's and the       |
+|                        | =PULL_REQUEST_TEMPLATE= directory's texts; else the owner's =.github= repository's (D24, D61)             |
 | User details (eldoc)   | =user(login) { pronouns email bio company location websiteUrl status { emoji message } }=                    |
 | Team details (eldoc)   | =organization(login).team(slug) { name description members { totalCount } }=                                 |
 | =#123= details (eldoc) | =repository.issueOrPullRequest(number) { title state author labels bodyText }=                               |
@@ -318,6 +342,9 @@ schema on 2026-11-08.
 | Update branch                   | =updatePullRequestBranch(updateMethod: MERGE or REBASE, expectedHeadOid)=   |
 | Close / reopen                  | =closePullRequest= / =reopenPullRequest=                                    |
 | Delete the head branch          | =deleteRef(refId)=, once merged or closed (=viewerCanDeleteHeadRef=)        |
+| Create a pull request (Phase 8) | =createPullRequest(repositoryId, baseRefName, headRefName, title, body,=    |
+|                                 | =draft, maintainerCanModify)=, then the choices' mutations in its own PR    |
+|                                 | buffer (labels, assignees, reviewers, milestone), each said if refused (D61)|
 | Lock / unlock                   | =lockLockable= / =unlockLockable=                                           |
 | Subscription                    | =updateSubscription=: the token needs the =notifications= scope             |
 | Apply a suggestion (Phase 5)    | =createCommitOnBranch(branch, expectedHeadOid, message, fileChanges)=: the  |
@@ -525,11 +552,14 @@ comment is about and the marks in flight.
   text is for and =:context= where it goes; both start the header line, with
   the keys at its right edge.  =:name= names the buffer, =:initial= fills
   it, =:single-line= makes RET send one line (a title), as =C-c C-c= does
-  and the header line says, =:allow-empty= lets
+  and the header line says, =:title= makes the first line a title and the
+  rest a body (a new pull request's, =approve-input-title-and-body=; an
+  empty title is not sent), =:allow-empty= lets
   an empty text be sent (a review body), =:commit-label= says what =C-c C-c=
-  does ("send", "submit").  =:on-commit= gets the text and =:on-abort=
+  does ("send", "submit"), =:display= is another =display-buffer= action.
+  =:on-commit= gets the text and =:on-abort=
   nothing, both in the buffer the input was opened from, after the input's
-  window is gone.
+  window is gone.  =approve-input-find= gives the input open for a target.
 - =approve-input-with-submit-key= wraps every minibuffer prompt of Approve
   where =RET= submits (pickers, reasons, reactions, a file, the URL of
   =M-x approve=): =C-c C-c= runs there what =RET= runs, so it applies and

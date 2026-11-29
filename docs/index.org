@@ -288,6 +288,18 @@ task only needs the files it touches.
   hints, a task's text), =C-c C-x= checks tasks, counted in the header
   line, =C-c C-d= inserts a =<details>= block; the preview moved to
   =C-c C-v=.  In evil's normal state, =]]= =[[= and =RET=.
+- Then a new pull request, the same day ([[file:decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]], [[file:flows.org::*F24 Create a pull request][F24]],
+  =approve-create.el=): =M-x approve-create-pull-request= (=N= in the
+  dashboard) takes the branch a clone has checked out, pushing first what
+  GitHub lacks when the user says so, else GitHub's lists.  As Magit
+  commits, the pull request to be shows above, GitHub's comparison drawn
+  by the PR buffer's renderers, its reviewers, assignees, labels,
+  milestone and draft chosen with the PR buffer's keys; its text below,
+  the title on the first line and the repository's template after it
+  (=approve-create-template=), templates being repository metadata (D24,
+  amended).  =C-c C-c= creates it, gives it the choices, and its own
+  buffer takes the window.  The scratch script's =create= group checks it
+  live.
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last

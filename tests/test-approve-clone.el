@@ -929,4 +929,35 @@ git's insteadOf turns into the bare repository's path."
         (approve-test-wait-for (lambda () (>= (spy-calls-count 'magit-process-sentinel) 2)) 30)
         (expect asked-in :to-be nil)))))
 
+(describe "approve-clone-new-pull-request-head"
+  (it "proposes the branch checked out, says what GitHub lacks of it, and pushes it"
+    (test-clone--with-github
+      (test-clone--git one "checkout" "-q" "-b" "feature")
+      (test-clone--git one "commit" "-q" "--allow-empty" "-m" "Feature")
+      (let* ((default-directory test-clone--root)
+             (head (approve-clone-new-pull-request-head)))
+        ;; Outside a clone, none.
+        (expect head :to-be nil))
+      (let* ((default-directory one)
+             (head (approve-clone-new-pull-request-head)))
+        (expect (seq-take head 8)
+                :to-equal '(:host "github.com" :owner "them" :repo "project"
+                                  :branch "feature"))
+        (expect (plist-get head :local-branch) :to-equal "feature")
+        (expect (plist-get head :remote) :to-equal "origin")
+        (expect (plist-get head :unpushed) :to-be t)
+        (let ((pushed 'none))
+          (spy-on 'magit-run-git-async :and-call-through)
+          (funcall (plist-get head :push) (lambda (failure) (setq pushed failure)))
+          (approve-test-wait-for (lambda () (not (eq pushed 'none))) 30)
+          (expect pushed :to-be nil)
+          (expect (spy-calls-args-for 'magit-run-git-async 0)
+                  :to-equal '("push" "-v" "origin" "refs/heads/feature:refs/heads/feature")))
+        (expect (test-clone--git one "ls-remote" "origin" "refs/heads/feature")
+                :to-match (test-clone--git one "rev-parse" "HEAD")))
+      (let ((default-directory one))
+        (expect (plist-get (approve-clone-new-pull-request-head) :unpushed) :to-be nil)
+        (test-clone--git one "commit" "-q" "--allow-empty" "-m" "More")
+        (expect (plist-get (approve-clone-new-pull-request-head) :unpushed) :to-equal 1)))))
+
 ;;; test-approve-clone.el ends here

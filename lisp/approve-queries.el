@@ -43,6 +43,13 @@
 ;; `approve-query-summary') keep what GitHub sends as it is, without a
 ;; store, as does `approve-query-viewer'.
 ;;
+;; A new pull request (docs/flows.org, F24; decision D61) asks where it
+;; goes (`approve-query-new-pull-request'), what branches there are
+;; (`approve-query-branches') and the viewer's repositories
+;; (`approve-query-viewer-repositories'), without a store, and loads
+;; GitHub's comparison of its branches into the store of its buffer,
+;; whose root is the pull request to be (`approve-query-compare').
+;;
 ;; The PR is the one in the store's meta data (`approve-model-meta').
 ;; `approve-query-plan' lists the plan, so the buffer that loads can
 ;; run it and track each query under its key.
@@ -67,6 +74,7 @@
 (require 'seq)
 (require 'subr-x)
 (require 'diff)
+(require 'url-util)
 (require 'approve-api)
 (require 'approve-api-paging)
 (require 'approve-model)
@@ -536,6 +544,149 @@ error, also when GitHub has no such thing."
              (funcall callback details)
            (funcall (or errorback #'approve-api-default-errorback)
                     (list 'approve-api-not-found "Not found"))))))))
+
+;;; New pull requests
+
+(cl-defun approve-query-new-pull-request (owner name branch &key host callback errorback)
+  "Ask GitHub where a new pull request of BRANCH in OWNER/NAME goes (F24).
+HOST is the API host, `approve-api-host' by default.  CALLBACK is
+called with the data of graphql/queries/new-pull-request.graphql: the
+repository, the branch's ref (nil when GitHub hasn't the branch), the
+parent of a fork, the open pull requests of a branch of that name in
+each, and the viewer.  It goes into no store.  ERRORBACK is called
+with the error, `approve-api-not-found' when there is no such
+repository or the token can't read it."
+  (approve-api-graphql
+   "queries/new-pull-request.graphql"
+   `((owner . ,owner) (name . ,name) (branch . ,branch)
+     (qualifiedName . ,(concat "refs/heads/" branch)))
+   :host host
+   :progress nil
+   :errorback errorback
+   :callback callback))
+
+(cl-defun approve-query-branches (owner name &key host callback errorback)
+  "Ask GitHub for the branches of OWNER/NAME, the newest commit's first.
+HOST is the API host, `approve-api-host' by default.  CALLBACK is
+called with the repository of graphql/queries/repository-branches.graphql:
+its defaultBranchRef and 100 refs.  ERRORBACK is called with the
+error."
+  (approve-api-graphql
+   "queries/repository-branches.graphql" `((owner . ,owner) (name . ,name))
+   :host host
+   :progress nil
+   :errorback errorback
+   :callback (lambda (data)
+               (if-let* ((repository (alist-get 'repository data)))
+                   (funcall callback repository)
+                 (funcall (or errorback #'approve-api-default-errorback)
+                          (list 'approve-api-not-found
+                                (format "No repository %s/%s" owner name)))))))
+
+(cl-defun approve-query-viewer-repositories (&key host callback errorback)
+  "Ask GitHub for the repositories the viewer pushed to last.
+HOST is the API host, `approve-api-host' by default.  CALLBACK is
+called with their names, OWNER/NAME, the latest first; ERRORBACK with
+the error."
+  (approve-api-graphql
+   "queries/viewer-repositories.graphql" nil
+   :host host
+   :progress nil
+   :errorback errorback
+   :callback (lambda (data)
+               (funcall callback
+                        (mapcar (lambda (repository) (alist-get 'nameWithOwner repository))
+                                (let-alist data .viewer.repositories.nodes))))))
+
+(defun approve-query--change-type (status)
+  "Return GitHub's GraphQL change type of a file whose REST STATUS is that."
+  (pcase status
+    ("added" "ADDED")
+    ("removed" "DELETED")
+    ("renamed" "RENAMED")
+    ("copied" "COPIED")
+    ("changed" "CHANGED")
+    (_ "MODIFIED")))
+
+(defun approve-query--compare-commit (commit)
+  "Return COMMIT, from REST compare, as a node of a pull request's commits.
+The commit has the fields of graphql/fragments/commit.graphql that
+REST gives, its author linked to a GitHub user when REST names one."
+  (let-alist commit
+    `((commit (__typename . "Commit")
+              (id . ,.node_id)
+              (oid . ,.sha)
+              (abbreviatedOid . ,(substring .sha 0 (min 7 (length .sha))))
+              (messageHeadline . ,(car (split-string (or .commit.message "") "\n")))
+              (message . ,.commit.message)
+              (committedDate . ,.commit.committer.date)
+              (url . ,.html_url)
+              (author (name . ,.commit.author.name)
+                      (email . ,.commit.author.email)
+                      (date . ,.commit.author.date)
+                      (user . ,(and .author.login
+                                    `((__typename . "User") (id . ,.author.node_id)
+                                      (login . ,.author.login) (url . ,.author.html_url)))))))))
+
+(defun approve-query--load-comparison (comparison)
+  "Load COMPARISON, REST's compare of two branches, into the store's root.
+The root, a pull request to be, gets what the PR's renderers read:
+files, changedFiles, additions, deletions and commits, baseRefOid
+\(the merge base) and headRefOid (the last commit, when all are
+listed), and the comparison itself: status, aheadBy, behindBy,
+totalCommits.  The patches go under :patches."
+  (let-alist comparison
+    (let ((root (approve-model-root-ref))
+          (table (make-hash-table :test #'equal)))
+      (dolist (file .files)
+        (puthash (alist-get 'filename file) (approve-query--patch-entry file) table))
+      (approve-model-set-extra :patches table)
+      (approve-model-patch
+       `((__typename . ,(approve-model-ref-type root))
+         (id . ,(approve-model-ref-id root))
+         (files (nodes ,@(mapcar (lambda (file)
+                                   (let-alist file
+                                     `((path . ,.filename) (additions . ,.additions)
+                                       (deletions . ,.deletions)
+                                       (changeType . ,(approve-query--change-type .status)))))
+                                 .files))
+                (totalCount . ,(length .files)))
+         (changedFiles . ,(length .files))
+         (additions . ,(apply #'+ (mapcar (lambda (file) (alist-get 'additions file)) .files)))
+         (deletions . ,(apply #'+ (mapcar (lambda (file) (alist-get 'deletions file)) .files)))
+         (commits (nodes ,@(mapcar #'approve-query--compare-commit .commits))
+                  (totalCount . ,.total_commits))
+         (baseRefOid . ,.merge_base_commit.sha)
+         ,@(and .commits (= (length .commits) .total_commits)
+                `((headRefOid . ,(alist-get 'sha (car (last .commits))))))
+         (comparison (status . ,.status) (aheadBy . ,.ahead_by) (behindBy . ,.behind_by)
+                     (totalCommits . ,.total_commits)))))))
+
+(defun approve-query--branch-in-path (branch)
+  "Return BRANCH, perhaps OWNER:BRANCH, as it goes in a REST path."
+  (url-hexify-string branch (append '(?/ ?:) url-unreserved-chars)))
+
+(cl-defun approve-query-compare (base head &key callback errorback)
+  "Load the comparison of the branch HEAD with BASE into the store (F24).
+BASE is a branch of the store's repository; HEAD a branch, or
+OWNER:BRANCH for a fork's.  GitHub compares them as a pull request
+would (REST compare, BASE...HEAD: from their merge base), with up
+to 250 commits and 300 files.  The store's root, a pull request to
+be, gets the files, the commits and the patches
+\(`approve-query--load-comparison').  CALLBACK is called with no
+arguments, ERRORBACK with the error, `approve-api-not-found' when a
+branch is missing."
+  (approve-api-rest
+   "GET" (format "/repos/%s/%s/compare/%s...%s" (approve-model-meta :owner)
+                 (approve-model-meta :repo) (approve-query--branch-in-path base)
+                 (approve-query--branch-in-path head))
+   :host (approve-query-host)
+   :progress nil
+   :errorback errorback
+   :callback (lambda (comparison)
+               (approve-query--load-comparison comparison)
+               (when callback
+                 (funcall callback)))))
 
 (provide 'approve-queries)
 

@@ -44,6 +44,7 @@ show only what differs.  Keys are from [[file:ui.org::*Keys][ui.org]].  Mutation
 | F21 | Review feedback in a file you edit         |     7 |
 | F22 | Find a buffer's PR, and a PR's clone       |     7 |
 | F23 | Commit a suggestion, or a batch of them     |     5 |
+| F24 | Create a pull request                      |     8 |
 
 * F00 The action pipeline
 Every command that changes something on GitHub runs this pipeline.  Code
@@ -1106,3 +1107,66 @@ for the batch, "Unable to commit due to other pending changes affecting
 this line".  =C-u b= empties the batch.  The batch lives with the buffer
 and survives =g=; a suggestion in it that can no longer be committed
 stops =x= with the reason.
+
+* F24 Create a pull request
+As Magit commits: the changes in one window, the text below ([[file:decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]).  Code
+lives in =approve-create.el=; the clone's part in =approve-clone.el=, through
+=approve-create-head-functions=; the templates in =approve-metadata.el=.
+
+#+begin_example
+ [user] M-x approve-create-pull-request   (dashboard: N)
+        │
+        ▼
+     ◇ in a clone, and no C-u? ◇──no──▶ read the repository (yours, pushed to last, offered),
+        │ yes                           its branch (newest first), later the base branch
+        ▼                                       │
+ the branch checked out, where it pushes on GitHub │
+        │                                       │
+     ◇ commits its remote lacks? ◇──yes──▶ ◇ y-or-n-p "Push the 2 commits of x
+        │ no                                  that origin lacks first?" ◇
+        │                                     │ yes: git push through Magit, waited for
+        │                                     │ no: go on; the buffer says "not pushed"
+        ◀─────────────────────────────────────┴───────────────┘
+        ▼
+ NewPullRequest(owner, name, branch): the repository, the branch's ref,
+ its parent (a fork's), the open pull requests of the branch, the viewer
+        │
+     ◇ GitHub has the branch? ◇──no──▶ user-error "push it first"
+        │ yes
+        ▼
+ base = the parent's default branch, else the repository's (C-u: read)
+        │
+     ◇ an open PR of the branch into it? ◇──yes──▶ ◇ show it? ◇──yes──▶ ⇢ F01
+        │ no                                          │ no
+        ◀─────────────────────────────────────────────┘
+        ▼
+ *approve-new: OWNER/NAME BRANCH*: the pull request to be in its store
+        │
+        ├─ REST compare base...head ──▶ commits, files, patches (the PR's renderers)
+        └─ templates (D24): .github/, root, docs/; else OWNER/.github
+        ▼
+ text below (once both are in, the buffer selected): title on line 1,
+ then the template (one commit, no template: its message)
+        │
+ [user] writes (C-c C-n places, C-c C-x tasks, C-c C-d details, D60)
+ [user] in the buffer: l a A M D b · RET on a row · g compares again
+        │
+ [user] C-c C-c (in the text or the buffer)
+        ▼
+     ◇ nothing to merge, or an open PR? ◇──yes──▶ user-error; the text stays a draft
+        │ no
+        ▼
+ createPullRequest(repository, base, head or OWNER:BRANCH, title, body, draft)
+        │
+     ◇ refused? ◇──yes──▶ GitHub's message; the text stays a draft
+        │ no
+        ▼
+ its PR buffer, unseen: labels → assignees → reviewers → milestone, in turn
+ (one refused is said; the rest still go)
+        ▼
+ load it (F02); it takes the window; the new pull request's buffer goes
+#+end_example
+
+The text stays a draft until GitHub has it, and for the session once the
+buffer is killed (=C-c C-k=): writing the same pull request again starts
+from it.

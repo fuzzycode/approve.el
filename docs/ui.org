@@ -483,9 +483,12 @@ them all, and =O= or =zp= folds the others.  =?= opens the dashboard's dispatch:
   K   Details (eldoc)       ys Short sha            + Show more of the list
                             yS Sha                  T Fold all lists
                             yd Title                O Fold other lists
-                            yr Repository
+                            yr Repository           N New pull request
                             ya Author
 #+end_example
+
+=N= starts a new pull request ([[*New pull request][below]]): from the branch of the clone the
+dashboard is in, else from GitHub's lists.
 
 =s= will open search with the section's filter, once search exists
 (Phase 9).
@@ -598,7 +601,7 @@ The header-line text names the action: "Comment on…", "Reply to @bob on…",
 "Edit comment", "Edit description", "Review body — Approve", "New title"
 (single line), "Commit the suggestion on a.go:13–14 · to feature/x" (=C-c C-c=
 commits; the text starts as GitHub's message, [[file:flows.org::*F23 Commit a suggestion, or a batch of them][F23]]), "New pull request" (its
-first line is the title).  Then, when the text has tasks, how many
+first line is the title, [[*New pull request][below]]).  Then, when the text has tasks, how many
 are done: =1/3 tasks done=.  Its right end names the keys: send and abort,
 the next place while the text has headings, hints or tasks (a template),
 then suggest while the text is on code and has no suggestion yet, else
@@ -627,6 +630,80 @@ insert state.
  │                                                                              │
  │ </details>                                                                   │
  └──────────────────────────────────────────────────────────────────────────────┘
+#+end_example
+
+* New pull request
+=M-x approve-create-pull-request= ([[file:flows.org::*F24 Create a pull request][F24]], [[file:decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]), =N= in the dashboard.  As
+Magit commits: the pull request to be above, its text below.  The commits
+and the diff are the PR buffer's sections; a file has no viewed mark.  The
+text opens by itself once GitHub's comparison and the templates are in.
+
+#+begin_example
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │ New pull request · fuzzycode/test-approve main ← feature/presets             │ header
+ │                                  C-c C-c create · e describe · ? menu        │
+ │ Repository  fuzzycode/test-approve                                           │
+ │ Branch      feature/presets → main                         RET: another base │
+ │ Changes     3 commits · 5 files · +120 −12 · main has 4 commits since       │
+ │             · 2 commits not pushed                                           │
+ │ Reviewers   ○ @bob-example   ○ @acme/web                                     │
+ │ Assignees   @fuzzycode                                                       │
+ │ Labels       enhancement                                                     │
+ │ Milestone   None                                                             │
+ │ Draft       No                                                               │
+ │ Template    .github/pull_request_template.md  1 of 3 · RET for another       │
+ │                                                                              │
+ │ Commits (3)                                                                  │
+ │   a1b2c3d  Add presets for the guide          @fuzzycode  2 hours ago        │
+ │   …                                                                          │
+ │ Diff (5)                                                                     │
+ │   ◉ src/presets.c                                                            │
+ │   …                                                                          │
+ ├──────────────────────────────────────────────────────────────────────────────┤
+ │ New pull request · into main from feature/presets · 0/2 tasks done           │
+ │            C-c C-c create · C-c C-k abort · C-c C-n next place · C-c C-v preview│
+ │ Add presets for the guide█                                                   │
+ │                                                                              │
+ │ ## Description                                                               │
+ │ <!-- What does this change, and why? -->                                     │
+ │ …                                                                            │
+ └──────────────────────────────────────────────────────────────────────────────┘
+#+end_example
+
+| Key               | Evil normal                | Does                                                             |
+|-------------------+----------------------------+------------------------------------------------------------------|
+| =C-c C-c=         | =C-c C-c=                  | Create it: send the text when it is open, else open it           |
+| =e= =d=           | =i=                        | Write the text: the title on its first line, then the            |
+|                   |                            | description                                                      |
+| =t=               | via =?=                    | The text, point on the title                                     |
+| =b=               | =gb=                       | The branch it goes into; GitHub compares again                   |
+| =A= =a= =l= =M=   | via =?= (=W= =@= =l= =M=)  | Reviewers, assignees, labels, milestone: the PR buffer's pickers |
+| =D=               | via =?= (=P=)              | A draft, or ready for review                                     |
+| =RET=             | =RET=                      | On a row, change it (the template: another of the repository's); |
+|                   |                            | elsewhere, visit (a commit in Magit, a line in the file view)    |
+| =g=               | =gr=                       | Ask GitHub again; =C-u=: the templates too                       |
+| =C-c C-k=         | =C-c C-k=                  | Close it, keeping the text as a draft for the session            |
+| =o= =y= =K= =O=   | =o= =gy= =K= =O=           | The compare page on GitHub, copy, details, fold all but this     |
+| =?=               | =?=                        | Its dispatch                                                     |
+
+Before the buffer opens, in a clone: "Push the 2 commits of feature/presets
+that origin lacks first?" (or "GitHub hasn't feature/presets; push it to
+origin first?"); an open pull request of the branch into the base: "#7 from
+feature/presets into main is open already; show it?".  After =C-c C-c=: the
+new pull request's buffer takes the window, "Approve: created #17", and
+", but could not set the labels: …" when GitHub refused a choice.
+
+Its dispatch (=?=):
+#+begin_example
+ Approve  New pull request  main ← feature/presets
+ Pull request                  With it               Buffer
+  C-c C-c Create                b Into branch         g Refresh
+  e Describe                    A Reviewers           RET Change or visit at point
+  t Title                       a Assignees           o Open on GitHub
+  C-c C-k Close, keep the text  l Labels              y Copy URL / sha
+                                M Milestone           K Details (eldoc)
+                                D Make it a draft     O Fold all but this
+                                T Template
 #+end_example
 
 * Transients
@@ -1357,6 +1434,7 @@ Keys are a draft to check in Phases 1–2.  Principles:
 | Copy a part of a PR: line,    | =y= then        | =y= then                | dashboard row; =y y= =y u= |
 | URL, sha, title, repository,  | =y u s S d r a= | =y u s S d r a=         | a search's heading (D59)   |
 | author                        |                 |                         |                            |
+| New pull request (F24)        | =N=             | via =?= (=N=)           | dashboard; =M-x= anywhere  |
 | Comment at point (DWIM)       | =c=             | =c=                     | line, region, file, PR     |
 | Suggest change                | =s=             | =s=                     | line, region (new side)    |
 | Commit suggestion (or batch)  | =x=             | =a=                     | suggestion; any (batch)    |

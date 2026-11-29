@@ -111,8 +111,11 @@ threads and comments act on them (`approve-action-target').")
 
 (defun approve-context-file-url (path &optional side line)
   "Return the URL of PATH in the PR's files, at LINE on SIDE if given.
-SIDE is \"LEFT\" or \"RIGHT\", as GitHub's anchors want."
-  (concat (approve-context--pr-url) "/files#diff-" (secure-hash 'sha256 path)
+SIDE is \"LEFT\" or \"RIGHT\", as GitHub's anchors want.  The files
+are the PR's page of files, or its `filesUrl': a pull request to be
+has its branches' comparison there (approve-create.el)."
+  (concat (or (approve-pr-field 'filesUrl) (concat (approve-context--pr-url) "/files"))
+          "#diff-" (secure-hash 'sha256 path)
           (if line (format "%s%d" (if (equal side "LEFT") "L" "R") line) "")))
 
 (defun approve-context--file (path)

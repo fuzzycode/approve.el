@@ -69,6 +69,7 @@
 (require 'approve-manage)
 (require 'approve-merge)
 (require 'approve-dashboard)
+(require 'approve-create)
 (require 'approve-clone)
 (require 'approve-feedback)
 
@@ -84,6 +85,7 @@
 (add-hook 'approve-changes-hook #'approve-feedback-follow-changes)
 (add-hook 'approve-pr-clear-cache-functions #'approve-clone-clear-cache)
 (add-hook 'approve-pr-directory-functions #'approve-clone-pull-request-directory)
+(add-hook 'approve-create-head-functions #'approve-clone-new-pull-request-head)
 
 ;;;###autoload
 (defalias 'approve-add-section-hook #'magit-add-section-hook

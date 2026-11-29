@@ -34,6 +34,13 @@ the buffer-local store ([[file:../docs/decisions.org::*D10 Normalized, buffer-lo
   branch heads (=$owner=, =$name= of its repository, =$branch=,
   =$qualifiedName=), the same rows with their head repository and head
   commit, asked once a session for each branch.
+  =new-pull-request.graphql=, =repository-branches.graphql= and
+  =viewer-repositories.graphql= are a new pull request's ([[file:../docs/decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]): where
+  a branch's pull request goes (the repository, the branch's ref, a fork's
+  parent, the branch's open pull requests, the viewer), a repository's
+  branches, newest first, and the viewer's repositories, pushed to last.
+  They never go into a store as they are; REST's compare fills the store
+  of the pull request to be.
 - =queries/details/= :: eldoc's lazy details ([[file:../docs/decisions.org::*D27 Extended information through eldoc: one line, then the eldoc buffer][D27]]); they don't go into the
   store.
 - =queries/metadata/= :: repository metadata, fetched once per session and
@@ -50,6 +57,8 @@ the buffer-local store ([[file:../docs/decisions.org::*D10 Normalized, buffer-lo
   | =viewer-teams.graphql=      | the teams =$login= is in, with their ancestors (D54)      |
   | =codeowners.graphql=        | CODEOWNERS on a branch, in the three places GitHub looks  |
   | =recent-refs.graphql=       | the 100 issues and PRs updated last (=$search=)           |
+  | =template-places.graphql=   | where the pull request templates are, by name (D61)       |
+  | =template-texts.graphql=    | their texts: the default file, the directory's            |
 - =mutations/= :: one mutation per file, named after GitHub's mutation in
   kebab case (=resolve-review-thread.graphql=); =approve-mutations.el= has
   one function per file.  Each returns the changed object through its
@@ -60,6 +69,8 @@ the buffer-local store ([[file:../docs/decisions.org::*D10 Normalized, buffer-lo
   merge state (merge, auto-merge, the merge queue, update, close, reopen)
   with =PullRequestMergeStateFields=.  Deletions select nothing: GitHub
   may still list what was deleted right after ([[file:../docs/decisions.org::*D32 Reviews are written the way GitHub's API allows (SP1)][D32]]).
+  =create-pull-request.graphql= answers with the new pull request's id,
+  number and URL alone: its own buffer loads it ([[file:../docs/decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]).
 
 * Includes
 =${include:fragments/user.graphql}= is replaced by that file, relative to

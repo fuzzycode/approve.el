@@ -403,12 +403,17 @@ Example:
   (when approve-show-hints
     (approve-render-key-hints hints)))
 
+(defvar-local approve-render-refresh-command 'approve-pr-refresh
+  "The command that loads the current buffer again, for the retry hints.
+A buffer that isn't a PR buffer, such as a new pull request's, sets
+it to its own.")
+
 (defun approve-render-retry-hint (&optional command)
   "Return the hint that says how to retry what failed to load.
-COMMAND is the command that loads it again, `approve-pr-refresh' by
-default.  The hint shows even when `approve-show-hints' is nil: it is
-the way out."
-  (let ((command (or command 'approve-pr-refresh)))
+COMMAND is the command that loads it again, the buffer's
+`approve-render-refresh-command' by default.  The hint shows even
+when `approve-show-hints' is nil: it is the way out."
+  (let ((command (or command approve-render-refresh-command)))
     (or (approve-render-key-hints `((,command "to retry")))
         (approve-face (substitute-command-keys (format "\\[%s] to retry" command))
                       'approve-hint))))
@@ -440,7 +445,7 @@ badges, as GitHub does."
 (defun approve-render-failure (what err &optional command)
   "Return a line saying WHAT could not be loaded because of ERR.
 ERR is an error from approve-api; its message is shown, with how to
-retry: COMMAND, `approve-pr-refresh' by default."
+retry: COMMAND, `approve-render-refresh-command' by default."
   (concat (approve-icon 'error 'approve-error) " "
           (approve-face (format "Could not load %s: %s" what
                                 (if (and (consp err) (stringp (cadr err)))
@@ -459,7 +464,7 @@ retry: COMMAND, `approve-pr-refresh' by default."
   "Insert the error of a whole buffer, which leaves nothing else to show.
 HEADLINE says what failed, MESSAGE is the error's text, and HINT, if
 non-nil, what to check; then how to retry with COMMAND,
-`approve-pr-refresh' by default.  The lines under HEADLINE are
+`approve-render-refresh-command' by default.  The lines under HEADLINE are
 indented."
   (insert (approve-icon 'error 'approve-error) " " (approve-face headline 'approve-error)
           "\n")

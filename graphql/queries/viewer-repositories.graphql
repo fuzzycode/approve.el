@@ -1,0 +1,22 @@
+# The repositories the viewer pushed to last, those they own, collaborate on
+# or are a member of the organization of: what a new pull request is
+# offered to start from when no clone says (F24, D61).
+query ViewerRepositories {
+  viewer {
+    __typename
+    id
+    repositories(first: 100, orderBy: {field: PUSHED_AT, direction: DESC},
+                 affiliations: [OWNER, COLLABORATOR, ORGANIZATION_MEMBER]) {
+      nodes {
+        __typename
+        id
+        nameWithOwner
+      }
+    }
+  }
+  rateLimit {
+    cost
+    remaining
+    resetAt
+  }
+}

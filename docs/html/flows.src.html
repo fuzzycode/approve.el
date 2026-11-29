@@ -65,6 +65,7 @@ flow. Write actions all run the same pipeline (<a href="#F00">F00</a>); their ow
   <li><a href="#F21">F21 Review feedback in a file you edit</a></li>
   <li><a href="#F22">F22 A buffer's PR, and a PR's clone</a></li>
   <li><a href="#F23">F23 Commit a suggestion, or a batch</a></li>
+  <li><a href="#F24">F24 Create a pull request</a></li>
 </ul>
 
 <section class="shot" id="arch">
@@ -276,6 +277,17 @@ buffer has, the suggested lines spliced in, one commit, then the threads resolve
 With a batch, <code>x</code> commits the batch wherever point is.</p>
 <div class="flow">
 <!-- svg F23 -->
+</div>
+</section>
+<section class="shot" id="F24">
+<h2>F24 Create a pull request <span class="ref">M-x approve-create-pull-request · N · D60 · D61 · Phase 8</span></h2>
+<p>As Magit commits: the changes in one window, the text below. From the branch a clone has checked out (pushed
+first when you say so), else from GitHub's lists; into the default branch of the fork's parent, else of the
+repository. GitHub compares the branches; the PR buffer's renderers draw the commits and the diff. The text
+starts from the repository's template; <code>C-c C-c</code> creates it, then gives it the reviewers, assignees,
+labels and milestone chosen, and its own buffer takes the window.</p>
+<div class="flow">
+<!-- svg F24 -->
 </div>
 </section>
 </main>

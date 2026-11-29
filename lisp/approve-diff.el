@@ -231,7 +231,8 @@ The directories both share are written once:
 
 (defun approve-diff--file-heading (file entry &optional threads width asking new)
   "Return the heading of the diff of FILE (from GraphQL) and its REST ENTRY.
-It is the viewed mark (`approve-sections-viewed-mark'), an icon of
+It is the viewed mark (`approve-sections-viewed-mark'; none for a
+file without a viewed state, a pull request's to be), an icon of
 the change (`approve-diff--change-icon') and the path; the size is
 in the file list.  THREADS, (UNRESOLVED . TOTAL) of the threads on
 the file's lines or nil, is counted at the page's right edge,
@@ -243,7 +244,9 @@ path too long for its room loses directories in the middle
 \(`approve-render-shorten-path')."
   (let-alist file
     (let* ((old (alist-get 'previous_filename entry))
-           (marks (concat (approve-sections-viewed-mark .viewerViewedState) " "
+           ;; A file of a pull request to be has no viewed state (D61).
+           (marks (concat (and .viewerViewedState
+                               (concat (approve-sections-viewed-mark .viewerViewedState) " "))
                           (approve-diff--change-icon .changeType) " "))
            (count (approve-sections-thread-count threads asking))
            (count (if (string-empty-p count) count
@@ -728,6 +731,7 @@ buffer starts with (decision D58)."
                 (and all (approve-sections-filter-note))
                 (and all (approve-sections-order-note))
                 (and files
+                     (alist-get 'viewerViewedState (car files))
                      (format "%d/%d viewed" (approve-sections-viewed-count files)
                              (if paths
                                  (length files)

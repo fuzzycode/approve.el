@@ -76,10 +76,14 @@
 ;;   clone of its repository as its directory, so the user's project
 ;;   tools (project.el, a file tree, search) work on the pull request's
 ;;   code (decision D56).
+;; - `approve-clone-new-pull-request-head' gives a new pull request the
+;;   branch checked out where it is asked for, and a way to push what
+;;   GitHub lacks of it, which `approve-clone-push' does when the user
+;;   says so (decision D61).
 ;;
 ;; Layer rules: this is the operations layer, and only the clone
 ;; modules touch a clone.  It reads clones through Magit, and changes
-;; one only by a fetch the user asked for (D36, D53); what it asks
+;; one only by a fetch or a push the user asked for (D36, D53, D61); what it asks
 ;; GitHub stays out of the store.  Its two commands, showing a commit
 ;; and picking a branch's pull request, are the clone's own.  The core
 ;; never requires it: approve.el does, and puts its functions on the
@@ -839,19 +843,19 @@ first of the clone's remotes that names REPOSITORY."
                       (cons clone (car remote))))
                   (nreverse groups)))))
 
-(defun approve-clone--fetch (clone remote refspec callback)
-  "Fetch REFSPEC from REMOTE into CLONE through Magit, then call CALLBACK.
+(defun approve-clone--git (clone args callback)
+  "Run git with ARGS in CLONE through Magit, in the background; then CALLBACK.
 CALLBACK is called with nil when git succeeded, else with git's
-error, a string.  Magit runs git as its own fetch does: it asks for
-credentials, logs to its process buffer, and refreshes the clone's
-Magit buffers after.  No buffer is saved first: a fetch changes no
-file."
+error, a string.  Magit runs git as its own commands do: it asks
+for credentials, logs to its process buffer, and refreshes the
+clone's Magit buffers after.  No buffer is saved first: a fetch or a
+push changes no file."
   (condition-case-unless-debug err
       (let ((process (with-temp-buffer
                        (setq default-directory clone)
                        (let ((magit-save-repository-buffers nil))
                          (run-hooks 'magit-credential-hook)
-                         (magit-run-git-async "fetch" remote refspec)))))
+                         (apply #'magit-run-git-async args)))))
         (set-process-sentinel
          process
          (lambda (process event)
@@ -866,6 +870,12 @@ file."
         process)
     (error (funcall callback (error-message-string err))
            nil)))
+
+(defun approve-clone--fetch (clone remote refspec callback)
+  "Fetch REFSPEC from REMOTE into CLONE through Magit, then call CALLBACK.
+CALLBACK is called with nil when git succeeded, else with git's
+error, a string (`approve-clone--git')."
+  (approve-clone--git clone (list "fetch" remote refspec) callback))
 
 (defun approve-clone-fetch-pull-request (repository number &optional callback)
   "Fetch pull request NUMBER of REPOSITORY into the user's clones of it.
@@ -906,6 +916,56 @@ Example:
                  (funcall callback (mapcar (lambda (clone) (assoc clone results)) clones))
                (error (approve-log-condition "After fetching a pull request" err))))))))
     clones))
+
+;;; A new pull request's branch
+
+(defun approve-clone--unpushed (clone branch remote target)
+  "Return how many commits of BRANCH in CLONE are not on TARGET of REMOTE.
+It is what the clone knows of REMOTE since its last fetch, as
+Magit's status says \"Unpushed to\": 0 when none, t when REMOTE has
+no branch TARGET there.  One or two git calls."
+  (let ((default-directory clone)
+        (tracking (format "refs/remotes/%s/%s" remote target)))
+    (if (magit-rev-verify tracking)
+        (string-to-number (or (magit-git-string "rev-list" "--count"
+                                                (format "%s..refs/heads/%s" tracking branch))
+                              "0"))
+      t)))
+
+(defun approve-clone-push (clone remote branch target callback)
+  "Push BRANCH of CLONE to the branch TARGET of REMOTE, then call CALLBACK.
+It is pushed through Magit, in the background, as Magit's own push
+is: credentials asked, git's output in its process buffer.  No
+upstream is set.  CALLBACK is called with nil when git succeeded,
+else with git's error, a string.  Only a command the user gave for
+it pushes (decision D61)."
+  (approve-clone--git clone (list "push" "-v" remote
+                                  (format "refs/heads/%s:refs/heads/%s" branch target))
+                      callback))
+
+(defun approve-clone-new-pull-request-head ()
+  "Return the branch checked out here, as a new pull request's head, or nil.
+The value is the branch on GitHub, as `approve-clone-branch-head'
+finds it, (:host :owner :repo :branch), and more: :clone, the clone;
+:local-branch, the branch checked out; :remote, the remote it goes
+to; :unpushed, how many of its commits that remote lacks as the
+clone knows (`approve-clone--unpushed'), t when it lacks the branch,
+nil when none; and :push, a function of a CALLBACK that pushes them
+\(`approve-clone-push').  nil outside a clone of a GitHub repository
+and on a detached HEAD.  For `approve-create-head-functions' (flow
+F24, decision D61)."
+  (when-let* ((found (approve-clone-branch-head)))
+    (let* ((clone (plist-get found :clone))
+           (local (plist-get found :branch))
+           (remote (plist-get found :remote))
+           (head (plist-get found :head))
+           (target (plist-get head :branch))
+           (unpushed (approve-clone--unpushed clone local remote target)))
+      (append head
+              (list :clone clone :local-branch local :remote remote
+                    :unpushed (and (not (eql unpushed 0)) unpushed)
+                    :push (lambda (callback)
+                            (approve-clone-push clone remote local target callback)))))))
 
 ;;; A pull request buffer's directory
 

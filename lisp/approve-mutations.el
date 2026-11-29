@@ -64,6 +64,7 @@
 ;;   `approve-mutation-update-branch'           F13  bring its branch up to date
 ;;   `approve-mutation-set-closed'              F13  close or reopen it
 ;;   `approve-mutation-delete-head-branch'      F13  delete its branch
+;;   `approve-mutation-create-pull-request'     F24  open a new pull request
 ;;
 ;; Each one queues its mutation (`approve-api-mutate': one at a time,
 ;; decision D15) for the PR of the current buffer's store.  Once GitHub
@@ -1017,6 +1018,37 @@ ERRORBACK gets the error otherwise.  (Flow F13.)"
               pr)
      :callback callback
      :errorback errorback)))
+
+;;; A new pull request
+
+(cl-defun approve-mutation-create-pull-request (&key repository-id base head title body draft
+                                                     maintainer-can-modify
+                                                     callback errorback)
+  "Open a pull request of the branch HEAD into BASE (flow F24).
+REPOSITORY-ID is the node id of the repository BASE is a branch of;
+HEAD is a branch of it, or OWNER:BRANCH of a fork.  TITLE and BODY,
+markdown, are its text; DRAFT makes it a draft.  MAINTAINER-CAN-MODIFY
+lets the base repository's maintainers push to a fork's branch.
+
+CALLBACK gets the new pull request, an alist of its id, number and
+url.  It changes no store: the pull request is new, and its own
+buffer loads it (decision D61).  ERRORBACK gets GitHub's error, such
+as \"A pull request already exists for acme:fix\".
+
+Example:
+  (approve-mutation-create-pull-request
+   :repository-id \"R_1\" :base \"main\" :head \"fix\" :title \"Fix it\"
+   :callback (lambda (pr) (message \"#%s\" (alist-get \='number pr))))"
+  (approve-mutation--send
+   "mutations/create-pull-request.graphql"
+   `((repositoryId . ,repository-id) (baseRefName . ,base) (headRefName . ,head)
+     (title . ,title) (body . ,(or body ""))
+     (draft . ,(and draft t)) (maintainerCanModify . ,(and maintainer-can-modify t)))
+   :progress "Creating the pull request"
+   :apply (lambda (data)
+            (approve-mutation--answer data 'createPullRequest 'pullRequest))
+   :callback callback
+   :errorback errorback))
 
 (provide 'approve-mutations)
 

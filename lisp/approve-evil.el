@@ -78,6 +78,7 @@
 (require 'approve-dashboard)
 (require 'approve-file)
 (require 'approve-input)
+(require 'approve-create)
 
 (declare-function evil-define-key* "evil-core" (state keymap key def &rest bindings))
 (declare-function evil-define-minor-mode-key "evil-core" (state mode key def &rest bindings))
@@ -221,6 +222,38 @@ fold as in vim: za, zo and zc the list at point (zO and zC too, as
 lists hold no folds), zM and zm every list; zR and zr unfold them.
 O and zp fold every list but the one at point, as in a PR buffer.")
 
+(defconst approve-evil-create-bindings
+  '(("j" . evil-next-visual-line)
+    ("k" . evil-previous-visual-line)
+    ("<down>" . evil-next-visual-line)
+    ("<up>" . evil-previous-visual-line)
+    ("RET" . approve-create-visit)
+    ("TAB" . approve-section-toggle)
+    ("za" . approve-section-toggle)
+    ("zo" . approve-section-show)
+    ("zc" . approve-section-hide)
+    ("O" . approve-fold-others)
+    ("zp" . approve-fold-others)
+    ("gr" . approve-create-refresh)
+    ("o" . approve-browse)
+    ("go" . approve-browse)
+    ("gy" . approve-copy)
+    ("K" . approve-show-details)
+    ("gj" . magit-section-forward)
+    ("gk" . magit-section-backward)
+    ("C-j" . magit-section-forward)
+    ("C-k" . magit-section-backward)
+    ("i" . approve-create-describe)
+    ("gb" . approve-create-set-base)
+    ("?" . approve-create-dispatch)
+    ("q" . quit-window))
+  "Keys of `approve-create-mode' in evil's normal state: (KEY . COMMAND).
+The PR buffer's keys for the same commands: i writes the text, as
+it edits there, gr refreshes, and gb changes the branch the pull
+request goes into, as b is a motion.  The choices are in the
+dispatch menu (?), with the PR buffer's evil keys: @ assignees, W
+reviewers, P draft.")
+
 (defconst approve-evil-input-bindings
   '(("]]" . approve-input-next-place)
     ("[[" . approve-input-previous-place)
@@ -237,7 +270,11 @@ D60).  The input's other keys work in every state.")
                       (approve-request-reviewers . "W")
                       (approve-toggle-draft . "P"))
     (approve-file-dispatch approve-evil-file-bindings)
-    (approve-dashboard-dispatch approve-evil-dashboard-bindings))
+    (approve-dashboard-dispatch approve-evil-dashboard-bindings)
+    (approve-create-dispatch approve-evil-create-bindings
+                             (approve-create-set-assignees . "@")
+                             (approve-create-request-reviewers . "W")
+                             (approve-create-toggle-draft . "P")))
   "The dispatch menus' keys in evil's states: (PREFIX BINDINGS . KEYS).
 In the transient PREFIX, a command has its first key in the variable
 BINDINGS, the buffer's keys in normal state.  KEYS, an alist of
@@ -315,6 +352,8 @@ state."
   (dolist (binding '(("c" . approve-comment) ("s" . approve-suggest)
                      ("?" . approve-file-dispatch)))
     (evil-define-key* 'visual approve-file-mode-map (kbd (car binding)) (cdr binding)))
+  (dolist (binding approve-evil-create-bindings)
+    (evil-define-key* 'normal approve-create-mode-map (kbd (car binding)) (cdr binding)))
   (evil-set-initial-state 'approve-input-mode 'insert)
   (dolist (binding approve-evil-input-bindings)
     (evil-define-key* 'normal approve-input-mode-map (kbd (car binding)) (cdr binding)))

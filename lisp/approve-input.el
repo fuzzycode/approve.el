@@ -349,6 +349,12 @@ tasks are done when it has some, then the keys, at the right edge."
                    (equal (buffer-local-value 'approve-input--target buffer) target))
                  (approve-input--open-from source))))
 
+(defun approve-input-find (target &optional source)
+  "Return the input buffer open for TARGET, or nil.
+It is one opened from SOURCE, the current buffer by default, and
+not sent or aborted yet."
+  (approve-input--find (or source (current-buffer)) target))
+
 ;;; Highlighting the lines
 
 (defun approve-input--unhighlight ()

@@ -513,7 +513,8 @@ On a clone of the scratch repository, find out and note in
   the newest open PR of a branch, switchable.
 
 * Phase 8 — Notifications, polish, release
-Implements F19.  Mockups: notifications, the mode-line count.
+Implements F19, and F24 (a new pull request, added 2026-11-29).
+Mockups: notifications, the mode-line count, a new pull request.
 - [ ] =approve-notifications.el= and the filter transient.
 - [ ] Dashboard unread marks ([[file:decisions.org::*Open questions][Q6]]).
 - [ ] A count of pull requests in the mode line ([[file:decisions.org::*D48 A count in the mode line, from the dashboard's lists][D48]]), added
@@ -592,7 +593,7 @@ Implements F19.  Mockups: notifications, the mode-line count.
       search's heading, =y y= and =y u= copy the search and its page on
       GitHub.  =PullRequestSummaryFields= has =headRefOid=.
       [[file:ui.org::*Dashboard][Mockup]].
-- [ ] Create a pull request, moved from [[*Ideas][Ideas]] (2026-11-29) at the
+- [X] Create a pull request, moved from [[*Ideas][Ideas]] (2026-11-29) at the
       author's request, "the last piece": the diff shown, GitHub's
       template unless the user says otherwise, and a text that is easy
       to go through, with tasks and details.  First, every input buffer
@@ -600,6 +601,20 @@ Implements F19.  Mockups: notifications, the mode-line count.
       in a template, =C-c C-x= checks tasks and the header line counts
       them, =C-c C-d= inserts a =<details>= block, the preview moved to
       =C-c C-v=, and an input may hold a title on its first line.
+      Done (2026-11-29, [[file:decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]], [[file:flows.org::*F24 Create a pull request][F24]], =approve-create.el=):
+      =M-x approve-create-pull-request= (=N= in the dashboard) takes the
+      branch a clone has checked out, pushing first what its remote
+      lacks when the user says so, else reads the repository and the
+      branches from GitHub's lists, and offers an open pull request of
+      the branch instead.  As Magit commits, the pull request to be is
+      shown above (its store's root, drawn by the PR buffer's renderers:
+      GitHub's comparison, commits and diff, and the choices the PR
+      buffer's keys make, =l a A M D b=) and its text below, the title on
+      the first line, the template after it (=approve-create-template=:
+      the repository's as GitHub finds it, or the user's).  =C-c C-c=
+      creates it, gives it the choices, and its own buffer takes the
+      window.  Checked live by the scratch script's =create= group.
+      [[file:ui.org::*New pull request][Mockup]].
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation
       are written after it, on =main=.

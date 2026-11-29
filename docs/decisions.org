@@ -1296,7 +1296,7 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
     go from heading to heading), and =RET= checks a task, else does
     what =markdown-do= does (=approve-input-dwim=).
   - An input may hold a title on its first line (=:title=, a new pull
-    request's): it is drawn as a title (=approve-input-title=), the
+    request's, [[*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]): it is drawn as a title (=approve-input-title=), the
     preview shows it above the rest, and an empty one is not sent.
 - Why :: Templates are where a pull request's text starts, and they
   are forms: headings to write under, hints to pass, boxes to check.
@@ -1305,6 +1305,87 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   =C-c C-n=, so these keys go further on the same idea, in every
   input.  The author chose them over =M-n= / =M-p= with the preview
   kept, and =TAB= between places in a template's buffer.
+** D61 Creating a pull request: a buffer of the pull request to be, its text below
+- Status :: accepted (2026-11-29, by the author, who asked for it as
+  "the last piece": the diff shown, GitHub's template unless the user
+  says otherwise, a text easy to go through.  He chose a clone's branch
+  first, else GitHub's lists; pushing first when he says so; and the
+  title on the first line of the text)
+- Decision ::
+  - =M-x approve-create-pull-request= (=N= in the dashboard and its
+    dispatch).  Run in a clone, the pull request comes from the branch
+    checked out, as it goes to GitHub ([[*D45 A branch has the PR; its threads are placed by a diff of the text (SP8)][D45]]'s =approve-clone-branch-head=),
+    into the default branch of the repository a fork was made from,
+    else of its own, as on GitHub.  With =C-u=, or outside a clone,
+    the repository (the viewer's, pushed to last, offered), the branch
+    and the branch it goes into are read from GitHub's lists.  The
+    clone's part comes through =approve-create-head-functions=, which
+    =approve.el= fills; the core never requires the clone module
+    ([[*D36 No clone needed; a local clone adds to it][D36]]).
+  - Commits the remote lacks, as the clone last knew it (Magit's
+    "Unpushed to"), or a branch it hasn't, are pushed first when the
+    user says so: =y-or-n-p=, then a push through Magit, waited for.
+    Saying no goes on with what GitHub has, and the buffer says "2
+    commits not pushed"; a branch GitHub hasn't at all is refused.
+    Approve pushes only on the user's word, as it fetches only on it
+    ([[*D53 A pull request is fetched into its clones on the user's command][D53]]).
+  - An open pull request of the branch into that base is offered
+    instead ("#7 from … into main is open already; show it?"), as
+    GitHub allows one.  A branch that would go into itself is refused.
+  - As Magit commits, the changes show in one window and the text is
+    written below it.  The new pull request's buffer
+    (=approve-create-mode=, =*approve-new: OWNER/NAME BRANCH*=) has a
+    store whose root is the pull request to be: a =PullRequest= of the
+    branches, GitHub's comparison (REST compare from the merge base:
+    commits, files, patches) and the user's choices, so the PR
+    buffer's renderers draw its rows, commits and diff.  Nothing in it
+    is GitHub's until it is created.  A file without a viewed state
+    has no viewed mark, and the diff's heading counts none.
+  - Its rows: the repository, the branches, the changes (commits,
+    files, lines, how far behind the base is, what is not pushed, an
+    open pull request), reviewers, assignees, labels, milestone,
+    draft, template.  The PR buffer's keys choose them, through the
+    same pickers (=l a A M D=, evil's dispatch =@ W P=), =b= the base
+    branch (evil =gb=), =RET= on a row; =g= compares again.
+  - The text: the title on the first line, then the description (an
+    input with =:title=, [[*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]).  As on GitHub, the title of a pull
+    request of one commit is that commit's, else the branch's name in
+    words (=feature/add-x= → =Feature/add x=); the description is the
+    template, else that one commit's message after its title.  It
+    opens by itself once the comparison and the templates are in,
+    when the buffer is in the selected window; =e= (evil =i=) opens it
+    later, point on the title.
+  - The template, =approve-create-template= (and
+    =approve-create-template-by-repository=, as D57's grouping by
+    repository): =github= by default, the repository's as GitHub finds
+    it on its default branch, =pull_request_template= in any case,
+    with an extension or none, in =.github/=, the root or =docs/=, in
+    that order, else in the owner's =.github= repository; or none, a
+    text, =(file FILE)=, a function of the pull request to be, or a
+    list of these, the first that gives one.  GitHub's are repository
+    metadata ([[*D24 Repository metadata is fetched lazily and cached per session][D24]], amended).  A =PULL_REQUEST_TEMPLATE= directory's
+    templates, which GitHub offers only through a URL's =template==,
+    are offered on the Template row, the default first; picking one
+    keeps the title and replaces the description, after asking when
+    it was written in.
+  - =C-c C-c=, in the text or in the buffer, creates it:
+    =createPullRequest= (a fork's head as =OWNER:BRANCH=, maintainers
+    allowed to edit it, as GitHub's box is checked by default), then
+    the choices one after the other in its own buffer, opened unseen,
+    which then loads and takes the new pull request's window.  A
+    choice GitHub refuses is said, the others still sent: the pull
+    request exists.  The text stays a draft until GitHub has it, and
+    for the session when the buffer is killed (=C-c C-k= closes it).
+- Why :: Writing a pull request is reading its diff: Magit's commit
+  shows the staged changes beside the message, and GitHub's page the
+  commits and files below the form.  The pull request to be in a
+  store, in the PR's shape, draws them with the PR buffer's own
+  renderers, so they look and fold the same and nothing is written
+  twice.  The title on the first line is a commit message's habit,
+  and one buffer to write in.  A clone's branch is where pull
+  requests come from; GitHub's lists keep it possible from anywhere
+  (D36).  Templates are where GitHub starts; users with their own,
+  or several repositories' conventions, need a say.
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)
 - Decision :: All network calls go through =approve-api.el=, which wraps
@@ -1424,6 +1505,10 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   places GitHub looks), and the teams of the owning organization that
   the viewer is in, with their ancestors.  Fetched when such a filter
   is turned on, and waited for, as for a picker.
+- Amended (2026-11-29) :: A new pull request ([[*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]) needs the
+  repository's pull request templates, read once a session: their
+  places in one query, their texts in a second, the owner's =.github=
+  repository's when the repository has none.
 - Why :: approve-v2 fetched them with every PR load, which made the main query
   slow and big.
 

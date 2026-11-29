@@ -34,6 +34,8 @@
 ;;                               it works on
 ;;   ?  `approve-dashboard-dispatch'  every command of the dashboard
 ;;   ?  `approve-file-dispatch'  every command of a file view
+;;   ?  `approve-create-dispatch'  every command of a new pull
+;;                               request's buffer (flow F24)
 ;;   j  `approve-jump'           the sections of the PR, the next work
 ;;                               (unviewed files, unresolved threads,
 ;;                               comments new since your review)
@@ -78,6 +80,7 @@
 (require 'approve-suggestions)
 (require 'approve-eldoc)
 (require 'approve-dashboard)
+(require 'approve-create)
 (require 'approve-file)
 (require 'approve-filter)
 (require 'approve-faces)
@@ -592,15 +595,71 @@ visual states, the keys are normal state's."
      :description (lambda () (if (approve-dashboard-lists-folded-p)
                                  "Unfold all lists"
                                "Fold all lists")))
-    ("O" "Fold other lists" approve-fold-others)]]
+    ("O" "Fold other lists" approve-fold-others)
+    ("N" "New pull request" approve-create-pull-request)]]
   (interactive)
   (approve-menus--set-keys 'approve-dashboard-dispatch)
   (transient-setup 'approve-dashboard-dispatch))
 
 (keymap-set approve-dashboard-mode-map "?" #'approve-dashboard-dispatch)
+;; A new pull request starts from the dashboard too, as GitHub's button
+;; (flow F24); evil's N searches, so its users reach it through ?.
+(keymap-set approve-dashboard-mode-map "N" #'approve-create-pull-request)
+
+;;; New pull request dispatch (?)
+
+(defun approve-menus--create-heading ()
+  "Return the heading of a new pull request's dispatch: its branches."
+  (concat (propertize "Approve" 'face 'transient-heading) "  "
+          (propertize "New pull request" 'face 'approve-title) "  "
+          (propertize (format "%s ← %s" (or (approve-pr-field 'baseRefName) "?")
+                              (approve-create--head-ref))
+                      'face 'approve-dim)))
+
+(defun approve-menus--new-draft-description ()
+  "Return the description of `approve-create-toggle-draft': what it will do."
+  (if (and (approve-model-root-ref) (approve-pr-field 'isDraft))
+      "Ready for review"
+    "Make it a draft"))
+
+;;;###autoload (autoload 'approve-create-dispatch "approve-menus" nil t)
+(transient-define-prefix approve-create-dispatch ()
+  "Show the commands of a new pull request's buffer (decision D06).
+Those that can't run now are dimmed.  In evil's normal and visual
+states, the keys are normal state's."
+  [:description approve-menus--create-heading
+   ["Pull request"
+    ("C-c C-c" "Create" approve-create-submit
+     :inapt-if (lambda () (approve-action-why-not 'approve-create-submit)))
+    ("e" "Describe" approve-create-describe
+     :inapt-if (lambda () (approve-action-why-not 'approve-create-describe)))
+    ("t" "Title" approve-create-edit-title
+     :inapt-if (lambda () (approve-action-why-not 'approve-create-edit-title)))
+    ("C-c C-k" "Close, keep the text" approve-create-abort)]
+   ["With it"
+    ("b" "Into branch" approve-create-set-base)
+    ("A" "Reviewers" approve-create-request-reviewers)
+    ("a" "Assignees" approve-create-set-assignees)
+    ("l" "Labels" approve-create-set-labels)
+    ("M" "Milestone" approve-create-set-milestone)
+    ("D" approve-create-toggle-draft :description approve-menus--new-draft-description)
+    ("T" "Template" approve-create-pick-template)]
+   ["Buffer"
+    ("g" "Refresh" approve-create-refresh)
+    ("RET" "Change or visit at point" approve-create-visit)
+    ("o" "Open on GitHub" approve-browse)
+    ("y" "Copy URL / sha" approve-copy)
+    ("K" "Details (eldoc)" approve-show-details)
+    ("O" "Fold all but this" approve-fold-others)]]
+  (interactive)
+  (approve-menus--set-keys 'approve-create-dispatch)
+  (transient-setup 'approve-create-dispatch))
+
+(keymap-set approve-create-mode-map "?" #'approve-create-dispatch)
 
 ;; Defined anew, as by a reload, the dispatches have their own keys.
-(dolist (prefix '(approve-dispatch approve-file-dispatch approve-dashboard-dispatch))
+(dolist (prefix '(approve-dispatch approve-file-dispatch approve-dashboard-dispatch
+                                   approve-create-dispatch))
   (put prefix 'approve-menus-own-keys nil))
 
 (provide 'approve-menus)

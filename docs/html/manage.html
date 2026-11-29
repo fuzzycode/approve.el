@@ -44,6 +44,7 @@ eldoc.</p>
   <li><a href="#eldoc-buffer">Eldoc: the eldoc buffer</a></li>
   <li><a href="#eldoc-outdated">Eldoc: an outdated thread</a></li>
   <li><a href="#eldoc-loading">Eldoc: details on their way</a></li>
+  <li><a href="#new-pr">New pull request</a></li>
 </ul>
 
 <!-- ================================================================== -->
@@ -574,6 +575,75 @@ leaves the echo line alone.</p>
 </div>
 </div>
 </section>
+<!-- ================================================================== -->
+<section class="shot" id="new-pr">
+<h2>New pull request <span class="ref">M-x approve-create-pull-request · N · F24 · D60 · D61</span></h2>
+<p>As Magit commits: the pull request to be above, its text below. From the branch a clone has checked out, into the
+default branch of the fork's parent, else of the repository. The commits and the diff are GitHub's comparison, drawn
+as in the PR buffer, without viewed marks. The rows are what comes with it; the PR buffer's keys choose them
+(<code>A a l M D</code>, <code>b</code> the base, <code>RET</code> on a row). The text starts from the repository's
+template, title on the first line; <code>C-c C-n</code> goes from place to place, <code>C-c C-x</code> checks a task,
+<code>C-c C-d</code> folds text in a <code>&lt;details&gt;</code> block. <code>C-c C-c</code> creates it, then gives it
+the choices; its own buffer takes the window.</p>
+<div class="emacs">
+<div class="win stack">
+<div class="win">
+<div class="hl"><span class="t">New pull request</span> <span class="d">·</span> fuzzycode/test-approve <span class="pi">main</span> <span class="d">←</span> <span class="pi">feature/presets</span>     <span class="k">C-c C-c</span> <span class="d">create ·</span> <span class="k">e</span> <span class="d">describe ·</span> <span class="k">?</span> <span class="d">menu</span></div>
+<div class="buf">
+<p><span class="m">Repository</span>  fuzzycode/test-approve</p>
+<p><span class="m">Branch</span>      <span class="pi">feature/presets</span> <span class="d">→</span> <span class="pi">main</span></p>
+<p><span class="m">Changes</span>     3 commits <span class="d">·</span> 5 files <span class="d">·</span> <span class="ok">+120</span> <span class="er">−12</span> <span class="d">· main has 4 commits since ·</span> <span class="wa">2 commits not pushed</span></p>
+<p><span class="m">Reviewers</span>   <span class="wa"><i data-i="requested">○</i></span> <span class="u">@bob</span>  <span class="wa"><i data-i="requested">○</i></span> <span class="u">@fuzzycode/core</span></p>
+<p><span class="m">Assignees</span>   <span class="u">@fuzzycode</span></p>
+<p><span class="m">Labels</span>      <span class="lbl" style="background:#a2eeef;color:#1d1b2c">enhancement</span></p>
+<p><span class="m">Milestone</span>   <span class="d">None</span></p>
+<p><span class="m">Draft</span>       No</p>
+<p><span class="m">Template</span>    .github/pull_request_template.md  <span class="d">1 of 3 ·</span> <span class="k">RET</span> <span class="d">for another</span></p>
+<p></p>
+<div class="s">
+<p class="hd"><span class="tog"></span> <span class="h">Commits (3)</span></p>
+<div class="sb">
+<p>    <span class="m">a1b2c3d</span>  Add presets for the guide   <span class="u">@fuzzycode</span>  <span class="d">2 hours ago</span></p>
+<p>    <span class="m">b2c3d4e</span>  Document the presets        <span class="u">@fuzzycode</span>  <span class="d">1 hour ago</span></p>
+<p>    <span class="m">c3d4e5f</span>  Test them                   <span class="u">@fuzzycode</span>  <span class="d">20 minutes ago</span></p>
+</div>
+</div>
+<div class="s closed">
+<p class="hd"><span class="tog"></span> <span class="h">Diff</span> (5)</p>
+</div>
+</div>
+<div class="ml off"> <span class="b">*approve-new: fuzzycode/test-approve feature/presets*</span>   Top  L3    Approve-New</div>
+</div>
+<div class="win">
+<div class="hl"><span class="b">New pull request</span> <span class="d">·</span> <span class="ir">into main from feature/presets</span> <span class="d">· 0/2 tasks done</span>  <span class="k">C-c C-c</span> <span class="d">create ·</span> <span class="k">C-c C-k</span> <span class="d">abort ·</span> <span class="k">C-c C-n</span> <span class="d">next place ·</span> <span class="k">C-c C-v</span> <span class="d">preview</span></div>
+<div class="buf">
+<p><span class="t">Add presets for the guide</span><span class="cursor"> </span></p>
+<p></p>
+<p><span class="h">## Description</span></p>
+<p><span class="d">&lt;!-- What does this change, and why? --&gt;</span></p>
+<p></p>
+<p><span class="h">## Type of change</span></p>
+<p>- [ ] Bug fix</p>
+<p>- [ ] New feature</p>
+</div>
+<div class="ml"> <span class="ir">&lt;I&gt;</span>  <span class="b">*approve-input: new pull request feature/presets*</span>   All  L1    <span class="pi">Approve-Input</span></div>
+</div>
+</div>
+<div class="echo"></div>
+</div>
+<ul>
+  <li>Before: in a clone with commits its remote lacks, “Push the 2 commits of feature/presets that origin lacks
+      first?”; with an open pull request of the branch into the base, “#7 from feature/presets into main is open
+      already; show it?”.</li>
+  <li>After <code>C-c C-c</code>: “Approve: created #17”, and “, but could not set the labels: …” when GitHub
+      refused a choice. The text stays a draft until GitHub has it, and for the session when the buffer is closed
+      (<code>C-c C-k</code>).</li>
+  <li>The template is <code>approve-create-template</code>: the repository's as GitHub finds it (<code>.github/</code>,
+      the root, <code>docs/</code>, else the owner's <code>.github</code> repository), none, a text, a file, a
+      function, or the first of a list; <code>approve-create-template-by-repository</code> for some.</li>
+</ul>
+</section>
+
 </main>
 </body>
 </html>
