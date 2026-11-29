@@ -54,9 +54,18 @@
 ;;   across its redraws, until the text is sent or aborted.  C-c C-s
 ;;   suggests a change of them: a suggestion block holding their new
 ;;   side (flow F06).
-;; - C-c C-p shows the text as GitHub will show it: GitHub renders the
+;; - C-c C-v shows the text as GitHub will show it: GitHub renders the
 ;;   markdown (REST /markdown) and approve-html draws it, in a window
 ;;   beside the input.
+;; - C-c C-n and C-c C-p go to the next and previous place to write in
+;;   a template: the text under a heading, after a <!-- hint -->, a
+;;   task's text.  C-c C-x checks or unchecks a task (- [ ]), every one
+;;   of the region, or makes a list item a task; the header line counts
+;;   the tasks done.  C-c C-d inserts a <details> block, which GitHub
+;;   shows folded, around the region if there is one (decision D60).
+;; - An input may take a title on its first line (:title, a new pull
+;;   request): it looks like one, the preview shows it as one, and an
+;;   empty title is not sent.
 ;; - Completion at point (M-TAB, or corfu and the like) offers people
 ;;   after @, issues and pull requests after #, and emoji after a
 ;;   colon; C-c @ inserts a mention.  The people the PR shows come
@@ -164,6 +173,14 @@ A suggestion block starts with them.")
 (defvar-local approve-input--preview nil
   "The buffer showing the preview of this input, or nil.")
 
+(defvar-local approve-input--title nil
+  "Non-nil if the first line of the text is a title, as a pull request's.")
+
+(defvar-local approve-input--outline nil
+  "What the text holds, as of `buffer-chars-modified-tick' TICK.
+A list (TICK DONE TOTAL TEMPLATE): how many tasks are done and how
+many there are, and whether it has headings, tasks or hints.")
+
 ;;; Modes
 
 (defvar-keymap approve-input-mode-map
@@ -171,7 +188,11 @@ A suggestion block starts with them.")
   "C-c C-c" #'approve-input-commit
   "C-c C-k" #'approve-input-abort
   "C-c C-s" #'approve-input-insert-suggestion
-  "C-c C-p" #'approve-input-preview
+  "C-c C-v" #'approve-input-preview
+  "C-c C-n" #'approve-input-next-place
+  "C-c C-p" #'approve-input-previous-place
+  "C-c C-x" #'approve-input-toggle-task
+  "C-c C-d" #'approve-input-insert-details
   "C-c @" #'approve-input-insert-mention)
 
 (define-derived-mode approve-input-mode gfm-mode "Approve-Input"
@@ -181,10 +202,15 @@ The text is GitHub-flavoured markdown.  \\[approve-input-commit] sends it,
 filled: GitHub keeps a comment's line breaks, so long lines wrap on
 screen (`visual-line-mode').
 
+In a template, \\[approve-input-next-place] and \\[approve-input-previous-place] go to the next and previous
+place to write, \\[approve-input-toggle-task] checks a task, and \\[approve-input-insert-details] folds text away
+in a <details> block.
+
 \\{approve-input-mode-map}"
   :group 'approve
   (setq-local header-line-format '(:eval (approve-input--header-line)))
   (visual-line-mode 1)
+  (font-lock-add-keywords nil '((approve-input--match-title 0 'approve-input-title t)) t)
   (add-hook 'kill-buffer-hook #'approve-input--killed nil t)
   (add-hook 'completion-at-point-functions #'approve-input-completion-at-point nil t)
   ;; Evil users start in insert state (decision D17).
@@ -270,13 +296,17 @@ instead.  Return non-nil if a draft was kept."
 
 (defun approve-input--hints ()
   "Return the key hints of the header line, or nil.
-After sending and aborting comes the suggestion, while the text is
-on code and has none yet; else the preview, unless it is one line.
-They name the keys that run the commands here, and show even when
-`approve-show-hints' is nil: an input buffer must say how to leave."
+After sending and aborting comes the next place to write, in a
+template (`approve-input-next-place'); then the suggestion, while the
+text is on code and has none yet, else the preview, unless it is one
+line.  They name the keys that run the commands here, and show even
+when `approve-show-hints' is nil: an input buffer must say how to
+leave."
   (approve-render-key-hints
    (list (list #'approve-input-commit approve-input--commit-label)
          (list #'approve-input-abort "abort")
+         (and (approve-input--template-p)
+              (list #'approve-input-next-place "next place"))
          (cond
           ((and approve-input--code (not (approve-input--suggestion-p)))
            (list #'approve-input-insert-suggestion "suggest"))
@@ -285,13 +315,14 @@ They name the keys that run the commands here, and show even when
 
 (defun approve-input--header-line ()
   "Return the header line of an input buffer.
-It says what the text is for and where it goes, then the keys, at
-the right edge."
+It says what the text is for and where it goes, how many of its
+tasks are done when it has some, then the keys, at the right edge."
   (let ((left (approve-render-join
                (list (approve-face (or approve-input--prompt "Text") 'approve-input-prompt)
                      (and approve-input--context
                           (approve-face-add approve-input--context
-                                            'approve-input-context)))))
+                                            'approve-input-context))
+                     (approve-input--tasks-text))))
         (hints (approve-input--hints)))
     (concat " " left
             (and hints
@@ -349,8 +380,8 @@ A redraw draws the lines anew, so it runs after each one."
       (approve-input--highlight))))
 
 (cl-defun approve-input-read (&key prompt context target name initial lines suggest
-                                   single-line allow-empty (commit-label "send")
-                                   on-commit on-abort)
+                                   single-line title allow-empty (commit-label "send")
+                                   display on-commit on-abort)
   "Open a buffer to write text in, and return it.
 PROMPT says what the text is for, such as \"Comment on a.el:41–42\";
 CONTEXT where it goes, such as \"pending review\".  Both start the
@@ -374,9 +405,13 @@ the buffer); it signals a `user-error' when LINES have no new side
 to change.
 
 SINGLE-LINE asks for one line (a title): RET sends it, and only its
-first line counts.  ALLOW-EMPTY lets an empty text be sent (a review
-body).  COMMIT-LABEL says what sending does, for the header line:
-\"send\" by default.
+first line counts.  TITLE makes the first line a title, the rest a
+body, as a pull request's (`approve-input-title-and-body'): it is
+drawn as one, previewed as one, and must not be empty.  ALLOW-EMPTY
+lets an empty text be sent (a review body).  COMMIT-LABEL says what
+sending does, for the header line: \"send\" by default.  DISPLAY is
+the `display-buffer' action that shows the buffer,
+`approve-input-display-action' by default.
 
 ON-COMMIT is called with the text when it is sent; ON-ABORT with no
 arguments when it is aborted.  Both run in the current buffer (the
@@ -387,9 +422,10 @@ Example:
   (approve-input-read :prompt \"Edit comment\" :target \\='(edit \"IC_1\")
                       :name \"edit IC_1\" :initial \"Old text\"
                       :on-commit (lambda (text) (message \"%s\" text)))"
-  (let ((source (current-buffer)))
+  (let ((source (current-buffer))
+        (display (or display approve-input-display-action)))
     (if-let* ((open (approve-input--find source target)))
-        (progn (pop-to-buffer open approve-input-display-action) open)
+        (progn (pop-to-buffer open display) open)
       (let* ((draft (and target (approve-input-draft target)))
              (suggest (and suggest (not draft)))
              (code (if suggest
@@ -412,7 +448,8 @@ Example:
                 approve-input--on-commit on-commit
                 approve-input--on-abort on-abort
                 approve-input--lines lines
-                approve-input--code code)
+                approve-input--code code
+                approve-input--title title)
           (when single-line
             (approve-input-single-line-mode 1))
           (insert (or draft initial ""))
@@ -423,7 +460,7 @@ Example:
         (add-hook 'approve-pr-redraw-hook #'approve-input--rehighlight nil t)
         (unless single-line
           (approve-input--prefetch))
-        (pop-to-buffer buffer approve-input-display-action)
+        (pop-to-buffer buffer display)
         (when draft
           (message "Approve: your draft is back"))
         buffer))))
@@ -479,6 +516,270 @@ lines goes in; point ends after the last of them."
     (setq end (point))
     (insert "\n" fence "\n")
     (goto-char end)))
+
+;;; Templates: places to write, tasks, details
+
+;; A template, such as a pull request's (decision D60), is markdown
+;; with headings to write under, hints in HTML comments that GitHub
+;; doesn't show, and tasks to check.  The text is read again for each
+;; command: an input holds a few kilobytes.
+
+(defconst approve-input--task-regexp
+  (rx bol (* blank) (or (in "-*+") (seq (+ digit) (in ".)"))) (+ blank)
+      "[" (group (in " xX")) "]" (or (+ blank) eol))
+  "Regexp matching a task, a list item with a box: \"- [ ] Tests pass\".
+Group 1 is the box's mark; the match ends where the task's text starts.")
+
+(defconst approve-input--item-regexp
+  (rx bol (* blank) (or (in "-*+") (seq (+ digit) (in ".)"))) (+ blank))
+  "Regexp matching a list item up to where its text starts.")
+
+(defconst approve-input--heading-regexp
+  (rx bol (** 1 6 "#") (+ blank) (not blank))
+  "Regexp matching a heading, such as \"## Description\".")
+
+(defconst approve-input--fence-regexp
+  (rx bol (* blank) (or "```" "~~~"))
+  "Regexp matching the line that starts or ends a block of code.")
+
+(defun approve-input--hint-p ()
+  "Return non-nil if the line at point starts with a hint, an HTML comment.
+GitHub doesn't show those: templates say there what to write."
+  (looking-at-p (rx (* blank) "<!--")))
+
+(defun approve-input--skip-hint ()
+  "Move from the start of a hint to the line after its end."
+  (if (search-forward "-->" nil t)
+      (forward-line 1)
+    (goto-char (point-max))))
+
+(defun approve-input--text-start ()
+  "Return where the text of the line at point starts.
+That is after a task's box or a list item's marker, else after the
+indentation."
+  (save-excursion
+    (cond ((looking-at approve-input--task-regexp) (match-end 0))
+          ((looking-at approve-input--item-regexp) (match-end 0))
+          (t (back-to-indentation) (point)))))
+
+(defun approve-input--place-under (position &optional heading)
+  "Return where the text goes under the line at POSITION, or nil.
+The line is a HEADING or a hint.  The place is on the first line
+after it and the hints under it: a blank line, or the start of the
+text there.  When a heading comes next, or nothing, a HEADING's place
+is the end of its own line, and a hint has none."
+  (save-excursion
+    (goto-char position)
+    (if (approve-input--hint-p)
+        (approve-input--skip-hint)
+      (forward-line 1))
+    (while (and (not (eobp)) (approve-input--hint-p))
+      (approve-input--skip-hint))
+    (if (or (and (eobp) (not (bolp)))
+            (looking-at-p approve-input--heading-regexp))
+        (and heading (progn (goto-char position) (line-end-position)))
+      (approve-input--text-start))))
+
+(defun approve-input--scan (function)
+  "Call FUNCTION with each line that holds a heading, a task or a hint.
+FUNCTION is called with `heading', `task' or `hint', point at the
+start of the line.  Lines in blocks of code and inside hints are
+passed by, and so is the first line of an input with a title."
+  (save-excursion
+    (goto-char (point-min))
+    (when approve-input--title
+      (forward-line 1))
+    (let ((code nil))
+      (while (not (eobp))
+        (cond
+         ((looking-at-p approve-input--fence-regexp)
+          (setq code (not code))
+          (forward-line 1))
+         (code (forward-line 1))
+         ((approve-input--hint-p)
+          (save-excursion (funcall function 'hint))
+          (approve-input--skip-hint))
+         (t
+          (cond ((looking-at-p approve-input--heading-regexp)
+                 (save-excursion (funcall function 'heading)))
+                ((looking-at-p approve-input--task-regexp)
+                 (save-excursion (funcall function 'task))))
+          (forward-line 1)))))))
+
+(defun approve-input--places ()
+  "Return the places to write in the text, in order.
+They are the end of a title on the first line; where the text goes
+under each heading and after each hint (`approve-input--place-under');
+and the text of each task, after its box."
+  (let ((places (and approve-input--title
+                     (list (save-excursion (goto-char (point-min)) (line-end-position))))))
+    (approve-input--scan
+     (lambda (kind)
+       (push (pcase kind
+               ('heading (approve-input--place-under (point) t))
+               ('hint (approve-input--place-under (point)))
+               ('task (approve-input--text-start)))
+             places)))
+    (sort (delete-dups (delq nil places)) #'<)))
+
+(defun approve-input-next-place ()
+  "Go to the next place to write, as a template has them.
+The places are the title on the first line, when the text has one;
+the text under each heading, past the hints under it (HTML comments,
+which GitHub doesn't show); and the text of each task (- [ ])."
+  (interactive)
+  (goto-char (or (seq-find (lambda (place) (> place (point))) (approve-input--places))
+                 (user-error "No place to write after this one"))))
+
+(defun approve-input-previous-place ()
+  "Go to the previous place to write, as `approve-input-next-place' has them."
+  (interactive)
+  (goto-char (or (car (last (seq-filter (lambda (place) (< place (point)))
+                                        (approve-input--places))))
+                 (user-error "No place to write before this one"))))
+
+(defun approve-input--task-done-p ()
+  "Return non-nil if the task matched by `approve-input--task-regexp' is done."
+  (not (equal (match-string 1) " ")))
+
+(defun approve-input--set-task (done)
+  "Check the task just matched when DONE, else uncheck it.
+The match is of `approve-input--task-regexp'."
+  (save-excursion
+    (replace-match (if done "x" " ") t t nil 1)))
+
+(defun approve-input--outline ()
+  "Return what the text holds: (DONE TOTAL TEMPLATE).
+DONE and TOTAL count its tasks; TEMPLATE is non-nil when it has
+headings, tasks or hints.  It is kept until the text changes, as the
+header line asks for it at each redisplay."
+  (let ((tick (buffer-chars-modified-tick)))
+    (unless (eql (car approve-input--outline) tick)
+      (let ((done 0) (total 0) (template nil))
+        (approve-input--scan
+         (lambda (kind)
+           (setq template t)
+           (when (and (eq kind 'task) (looking-at approve-input--task-regexp))
+             (cl-incf total)
+             (when (approve-input--task-done-p)
+               (cl-incf done)))))
+        (setq approve-input--outline (list tick done total template))))
+    (cdr approve-input--outline)))
+
+(defun approve-input--template-p ()
+  "Return non-nil if the text has headings, tasks or hints, as a template."
+  (nth 2 (approve-input--outline)))
+
+(defun approve-input--tasks-text ()
+  "Return how many of the text's tasks are done, for the header line, or nil."
+  (pcase-let ((`(,done ,total) (approve-input--outline)))
+    (when (> total 0)
+      (approve-face (format "%d/%d task%s done" done total (if (= total 1) "" "s"))
+                    (if (= done total) 'approve-approved 'approve-dim)))))
+
+(defun approve-input--toggle-tasks (start end)
+  "Check every task from START to END, or uncheck them when all are done."
+  (let ((tasks nil))
+    (save-excursion
+      (goto-char start)
+      (beginning-of-line)
+      (while (< (point) end)
+        (when (looking-at approve-input--task-regexp)
+          (push (cons (copy-marker (point)) (approve-input--task-done-p)) tasks))
+        (forward-line 1))
+      (unless tasks
+        (user-error "No tasks in the region"))
+      (let ((done (not (seq-every-p #'cdr tasks))))
+        (dolist (task tasks)
+          (goto-char (car task))
+          (looking-at approve-input--task-regexp)
+          (approve-input--set-task done)
+          (set-marker (car task) nil))
+        (message "%s %d task%s" (if done "Checked" "Unchecked")
+                 (length tasks) (if (cdr tasks) "s" ""))))))
+
+(defun approve-input-toggle-task (&optional start end)
+  "Check the task at point, or uncheck it.
+A task is a list item with a box, \"- [ ] Tests pass\": GitHub shows
+it as a checkbox, and counts the tasks done.  With a region from
+START to END, check every task in it, or uncheck them all when they
+are done.  On a list item without a box, give it one; on an empty
+line, start a task."
+  (interactive (and (use-region-p) (list (region-beginning) (region-end))))
+  (cond
+   (start (approve-input--toggle-tasks start end))
+   ((save-excursion (beginning-of-line) (looking-at approve-input--task-regexp))
+    (approve-input--set-task (not (approve-input--task-done-p))))
+   ((save-excursion (beginning-of-line) (looking-at approve-input--item-regexp))
+    (save-excursion
+      (goto-char (match-end 0))
+      (insert "[ ] ")))
+   ((save-excursion (beginning-of-line) (looking-at-p (rx (* blank) eol)))
+    (back-to-indentation)
+    (delete-region (point) (line-end-position))
+    (insert "- [ ] "))
+   (t (user-error "%s" (substitute-command-keys
+                        "Not a task or a list item; \\[approve-input-toggle-task] on an empty line starts a task")))))
+
+(defun approve-input-dwim ()
+  "Check or uncheck the task at point; elsewhere, what `markdown-do' does.
+That follows a link or a footnote.  Evil's normal state has it on
+\\`RET' in input buffers."
+  (interactive)
+  (if (save-excursion (beginning-of-line) (looking-at-p approve-input--task-regexp))
+      (approve-input-toggle-task)
+    (markdown-do)))
+
+(defun approve-input-insert-details (&optional start end)
+  "Insert a <details> block: text that GitHub shows folded, under a summary.
+With a region from START to END, the block holds its lines.  Point
+ends in the summary, to name it.  The blank lines around the text
+let GitHub render the markdown in it."
+  (interactive (and (use-region-p) (list (region-beginning) (region-end))))
+  (let ((text "")
+        summary)
+    (if start
+        (let* ((from (save-excursion (goto-char start) (line-beginning-position)))
+               (to (save-excursion (goto-char end)
+                                   (when (and (bolp) (> (point) from))
+                                     (backward-char))
+                                   (line-end-position))))
+          (setq text (buffer-substring-no-properties from to))
+          (delete-region from to)
+          (goto-char from)
+          (deactivate-mark))
+      (unless (save-excursion (beginning-of-line) (looking-at-p (rx (* blank) eol)))
+        (end-of-line)
+        (insert "\n"))
+      (delete-region (line-beginning-position) (line-end-position)))
+    (insert "<details>\n<summary>")
+    (setq summary (point))
+    (insert "</summary>\n\n" text "\n\n</details>")
+    (goto-char summary)))
+
+;;; Titles
+
+(defun approve-input-title-and-body (text)
+  "Return TEXT, a title on its first line and a body, as (TITLE . BODY).
+TITLE is the first line, trimmed; BODY the rest, without the blank
+lines before it and the whitespace after it.
+
+Example:
+  (approve-input-title-and-body \"Fix it\\n\\nBecause.\")
+  => (\"Fix it\" . \"Because.\")"
+  (let ((lines (split-string text "\n")))
+    (cons (string-trim (car lines))
+          (string-trim (string-join (cdr lines) "\n")
+                       "\\(?:[ \t]*\n\\)+" "[ \t\n]+"))))
+
+(defun approve-input--match-title (limit)
+  "Match the first line of an input with a title, for font-lock, up to LIMIT."
+  (when approve-input--title
+    (let ((end (save-excursion (goto-char (point-min)) (line-end-position))))
+      (when (and (< (point) end) (< (point) limit))
+        (set-match-data (list (max (point) (point-min)) end))
+        (goto-char end)
+        t))))
 
 ;;; Completion
 
@@ -631,8 +932,9 @@ those who can be mentioned in its repository."
   (add-function :filter-return (local 'filter-buffer-substring-function)
                 #'approve-render-strip-decorations '((depth . 90))))
 
-(defun approve-input--show-preview (html)
-  "Show HTML, the text of this input as GitHub renders it, in its preview."
+(defun approve-input--show-preview (html &optional title)
+  "Show HTML, the text of this input as GitHub renders it, in its preview.
+TITLE, when non-nil, is shown above it, as a pull request's."
   (let ((buffer (if (buffer-live-p approve-input--preview)
                     approve-input--preview
                   (setq approve-input--preview
@@ -643,6 +945,8 @@ those who can be mentioned in its repository."
       (approve-input-preview-mode)
       (let ((inhibit-read-only t))
         (erase-buffer)
+        (when title
+          (insert (approve-face title 'approve-title) "\n\n"))
         (approve-html-insert html)
         (goto-char (point-min))))
     (display-buffer buffer approve-input-preview-display-action)))
@@ -650,31 +954,39 @@ those who can be mentioned in its repository."
 (defun approve-input-preview ()
   "Show the text as GitHub will show it, in a window beside it.
 GitHub renders the markdown, mentions and references included; the
-preview changes nothing there.  Ask again after a change."
+preview changes nothing there.  Ask again after a change.  A title on
+the first line shows above the rest, as GitHub shows a pull request's."
   (interactive)
-  (let ((text (approve-input-text))
-        (input (current-buffer)))
+  (let* ((text (approve-input-text))
+         (parts (and approve-input--title (approve-input-title-and-body text)))
+         (markdown (if parts (cdr parts) text))
+         (input (current-buffer)))
     (when (string-empty-p text)
       (user-error "There is nothing to preview yet"))
     (unless (buffer-live-p approve-input--source)
       (user-error "The buffer this text was for is gone"))
-    (with-current-buffer approve-input--source
-      (approve-query-markdown
-       text
-       :callback (lambda (html)
-                   (when (buffer-live-p input)
-                     (with-current-buffer input
-                       (approve-input--show-preview html))))))))
+    (if (string-empty-p markdown)
+        (approve-input--show-preview "" (car parts))
+      (with-current-buffer approve-input--source
+        (approve-query-markdown
+         markdown
+         :callback (lambda (html)
+                     (when (buffer-live-p input)
+                       (with-current-buffer input
+                         (approve-input--show-preview html (car parts))))))))))
 
 ;;; Sending and aborting
 
 (defun approve-input--clean (text)
   "Return TEXT as it would be sent from the current input buffer.
 That is without leading blank lines and trailing whitespace; in a
-single-line input, the first line, trimmed."
-  (if approve-input-single-line-mode
-      (string-trim (car (split-string text "\n")))
-    (string-trim-right (replace-regexp-in-string "\\`\\(?:[ \t]*\n\\)+" "" text))))
+single-line input, the first line, trimmed.  An input with a title
+keeps its first line, even blank: it is the title."
+  (cond
+   (approve-input-single-line-mode
+    (string-trim (car (split-string text "\n"))))
+   (approve-input--title (string-trim-right text))
+   (t (string-trim-right (replace-regexp-in-string "\\`\\(?:[ \t]*\n\\)+" "" text)))))
 
 (defun approve-input-text ()
   "Return the text of the current input buffer as it would be sent.
@@ -707,6 +1019,9 @@ The text stays the draft of its target until GitHub has it."
     (when (and (string-empty-p text) (not approve-input--allow-empty))
       (user-error "There is nothing to send; %s aborts"
                   (or (approve-input--key #'approve-input-abort) "approve-input-abort")))
+    (when (and approve-input--title
+               (string-empty-p (car (approve-input-title-and-body text))))
+      (user-error "The first line is the title: write one"))
     (unless (buffer-live-p source)
       (user-error "The buffer this text was for is gone; copy the text from here"))
     (approve-input--keep-draft text)

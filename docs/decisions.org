@@ -1264,6 +1264,47 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   title, and each part is one key away.  Magit's evil users already
   know =y= as a prefix, and a list of pull requests has no text worth
   yanking by motions; visual state keeps that.
+** D60 Input buffers: places to write, tasks and details; the preview on C-c C-v
+- Status :: accepted (2026-11-29, by the author, who asked for easy
+  navigation, tasks and details in the text of a new pull request, and
+  chose these keys among three sets)
+- Decision ::
+  - Every input buffer knows a template's shape: headings, hints
+    (HTML comments, which GitHub doesn't show) and tasks (=- [ ]=,
+    =- [x]=).  Blocks of code and the inside of hints are passed by.
+  - =C-c C-n= and =C-c C-p= go to the next and previous place to
+    write (=approve-input-next-place=): the end of a title on the
+    first line; under a heading, the first line after it and the hints
+    under it, a blank line or the start of its text (the end of the
+    heading itself when another heading follows); after a hint that
+    isn't under a heading, the same; and a task's text, after its box.
+    They are markdown-mode's keys for its next and previous heading or
+    list item, which these extend.  The header line names =C-c C-n=
+    while the text has a template's shape.
+  - =C-c C-x= checks or unchecks the task at point; with a region,
+    it checks every task in it, or unchecks them when all are done.
+    On a list item without a box it gives it one, and on an empty line
+    it starts a task.  It shadows markdown-mode's =C-c C-x= prefix of
+    list commands, whose =C-c C-x C-x= did the same.  The header line
+    counts the tasks done, =1/3 tasks done=.
+  - =C-c C-d= inserts a =<details>= block, which GitHub shows folded
+    under its summary, around the region's lines if there is one,
+    with blank lines around the text so GitHub renders its markdown;
+    point ends in the summary.  It shadows =markdown-do=.
+  - The preview moves from =C-c C-p= to =C-c C-v=.
+  - In evil's normal state, =]]= and =[[= go to the places (evil's own
+    go from heading to heading), and =RET= checks a task, else does
+    what =markdown-do= does (=approve-input-dwim=).
+  - An input may hold a title on its first line (=:title=, a new pull
+    request's): it is drawn as a title (=approve-input-title=), the
+    preview shows it above the rest, and an empty one is not sent.
+- Why :: Templates are where a pull request's text starts, and they
+  are forms: headings to write under, hints to pass, boxes to check.
+  Going from place to place, as snippets do, is the way through a
+  form; markdown-mode already moves by headings and list items on
+  =C-c C-n=, so these keys go further on the same idea, in every
+  input.  The author chose them over =M-n= / =M-p= with the preview
+  kept, and =TAB= between places in a template's buffer.
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)
 - Decision :: All network calls go through =approve-api.el=, which wraps

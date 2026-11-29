@@ -282,6 +282,12 @@ task only needs the files it touches.
   Magit: =y y= a line (=approve-dashboard-copy-line-format=), =y u= its
   URL, =y s= =y S= its sha, =y d= its title, =y r= its repository, =y a=
   its author.  On a search's heading, =y y= and =y u= copy the search.
+- Asked for by the author on 2026-11-29, for the text of a new pull
+  request ([[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]): every input buffer knows a template's shape.
+  =C-c C-n= / =C-c C-p= go from place to place (under a heading past its
+  hints, a task's text), =C-c C-x= checks tasks, counted in the header
+  line, =C-c C-d= inserts a =<details>= block; the preview moved to
+  =C-c C-v=.  In evil's normal state, =]]= =[[= and =RET=.
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last

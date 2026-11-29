@@ -576,22 +576,58 @@ buffer until the input is committed or aborted.
  └──────────────────────────────────────────────────────────────────────────────┘
 #+end_example
 
-| Key       | Does                                                           |
-|-----------+----------------------------------------------------------------|
-| =C-c C-c= | Send (commit)                                                  |
-| =C-c C-k= | Abort; the text is kept as a draft for this target             |
-| =C-c C-s= | Insert a suggestion block prefilled with the target lines      |
-| =C-c C-p= | Preview rendered markdown (GitHub renders it) in a side window |
-| =C-c @=   | Insert a mention (completing-read over the people, PR's first) |
-| =M-TAB=   | Complete =@user=, =#123=, =:emoji:= at point                   |
+| Key       | Does                                                                   |
+|-----------+------------------------------------------------------------------------|
+| =C-c C-c= | Send (commit)                                                          |
+| =C-c C-k= | Abort; the text is kept as a draft for this target                     |
+| =C-c C-s= | Insert a suggestion block prefilled with the target lines              |
+| =C-c C-v= | Preview rendered markdown (GitHub renders it) in a side window         |
+| =C-c C-n= | Next place to write: under a heading past its hints, a task's text     |
+| =C-c C-p= | Previous place to write                                                |
+| =C-c C-x= | Check or uncheck the task at point (in the region: all); make an item  |
+|           | a task; on an empty line, start one                                    |
+| =C-c C-d= | Insert a =<details>= block, around the region's lines; point in its    |
+|           | summary                                                                |
+| =C-c @=   | Insert a mention (completing-read over the people, PR's first)         |
+| =M-TAB=   | Complete =@user=, =#123=, =:emoji:= at point                           |
+
+In evil's normal state, =]]= and =[[= go to the next and previous place, and
+=RET= checks the task at point, else does what =markdown-do= does ([[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]).
 
 The header-line text names the action: "Comment on…", "Reply to @bob on…",
 "Edit comment", "Edit description", "Review body — Approve", "New title"
 (single line), "Commit the suggestion on a.go:13–14 · to feature/x" (=C-c C-c=
-commits; the text starts as GitHub's message, [[file:flows.org::*F23 Commit a suggestion, or a batch of them][F23]]).  Its right end names the keys: send and abort, then suggest
-while the text is on code and has no suggestion yet, else preview (not for
-a single line).  They are the keys bound in the input buffer, shown even
-when =approve-show-hints= is nil.  Evil users start in insert state.
+commits; the text starts as GitHub's message, [[file:flows.org::*F23 Commit a suggestion, or a batch of them][F23]]), "New pull request" (its
+first line is the title).  Then, when the text has tasks, how many
+are done: =1/3 tasks done=.  Its right end names the keys: send and abort,
+the next place while the text has headings, hints or tasks (a template),
+then suggest while the text is on code and has no suggestion yet, else
+preview (not for a single line).  They are the keys bound in the input
+buffer, shown even when =approve-show-hints= is nil.  Evil users start in
+insert state.
+
+#+begin_example
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │ New pull request · into main from feature/presets · 0/2 tasks done           │
+ │            C-c C-c create · C-c C-k abort · C-c C-n next place · C-c C-v preview│
+ │ Add presets for the guide                                       ← the title  │
+ │                                                                              │
+ │ ## Description                                                               │
+ │ <!-- What does this change, and why? -->                                     │
+ │ █                                                 ← C-c C-n stops here first │
+ │                                                                              │
+ │ ## Type of change                                                            │
+ │ - [ ] Bug fix                                     ← then on each task's text │
+ │ - [ ] New feature                                   (C-c C-x checks it)      │
+ │                                                                              │
+ │ <details>                                                                    │
+ │ <summary>Log</summary>                            ← C-c C-d                  │
+ │                                                                              │
+ │ …                                                                            │
+ │                                                                              │
+ │ </details>                                                                   │
+ └──────────────────────────────────────────────────────────────────────────────┘
+#+end_example
 
 * Transients
 ** Dispatch (=?=)
@@ -1374,8 +1410,10 @@ the top-level sections (pending review, description, checks, commits,
 conversation, files, diff), and in the diff every file but the one at
 point.  In the dashboard it folds every list but the one at point.
 
-Input buffers: =C-c C-c= send, =C-c C-k= abort, =C-c C-s= suggestion, =C-c C-p=
-preview, =C-c @= mention (same in every state).  A one-line input (a title)
+Input buffers: =C-c C-c= send, =C-c C-k= abort, =C-c C-s= suggestion, =C-c C-v=
+preview, =C-c C-n= / =C-c C-p= next and previous place to write, =C-c C-x= check
+a task, =C-c C-d= a =<details>= block, =C-c @= mention (same in every state;
+in normal state =]]= =[[= and =RET= too, [[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]).  A one-line input (a title)
 sends with =RET= too.  In Approve's minibuffer prompts (the pickers, reasons,
 reactions, a file, a URL), =C-c C-c= does what =RET= does: it is the key that
 applies and sends everywhere ([[file:decisions.org::*D40 C-c C-c applies and sends, everywhere][D40]]).

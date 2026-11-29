@@ -77,7 +77,11 @@ highlighted above until you send (<code>C-c C-c</code>) or abort (<code>C-c C-k<
 <ul>
   <li>The header line names the action and the target, and says where the comment goes: <em>pending review</em>,
       or <em>single comment</em> with <code>C-u c</code> when no review is pending.</li>
-  <li><code>M-TAB</code> completes <code>@user</code>, <code>#123</code> and <code>:emoji:</code>; <code>C-c C-p</code> previews the rendered markdown.</li>
+  <li><code>M-TAB</code> completes <code>@user</code>, <code>#123</code> and <code>:emoji:</code>; <code>C-c C-v</code> previews the rendered markdown.</li>
+  <li>In every input, <code>C-c C-n</code> and <code>C-c C-p</code> go to the next and previous place to write in a
+      template (under a heading past its <code>&lt;!-- hints --&gt;</code>, a task's text), <code>C-c C-x</code> checks a
+      task (all of the region's), and <code>C-c C-d</code> folds text away in a <code>&lt;details&gt;</code> block (D60). The
+      header line counts the tasks done.</li>
   <li>Evil users start in insert state.</li>
 </ul>
 </section>
@@ -89,7 +93,7 @@ highlighted above until you send (<code>C-c C-c</code>) or abort (<code>C-c C-k<
 Edit them into what they should be.</p>
 <div class="emacs">
 <div class="win">
-<div class="hl"><span class="b">Suggest on approve-api.el:41–42</span> <span class="d">·</span> <span class="ir">pending review</span>             <span class="k">C-c C-c</span> <span class="d">send ·</span> <span class="k">C-c C-k</span> <span class="d">abort ·</span> <span class="k">C-c C-p</span> <span class="d">preview</span></div>
+<div class="hl"><span class="b">Suggest on approve-api.el:41–42</span> <span class="d">·</span> <span class="ir">pending review</span>             <span class="k">C-c C-c</span> <span class="d">send ·</span> <span class="k">C-c C-k</span> <span class="d">abort ·</span> <span class="k">C-c C-v</span> <span class="d">preview</span></div>
 <div class="buf">
 <p>Let callers override it:</p>
 <p></p>
@@ -135,7 +139,7 @@ thread appears under the last line of the range, marked <span class="wa"><i data
 pending, the reply joins it.</p>
 <div class="emacs">
 <div class="win">
-<div class="hl"><span class="b">Reply to @bob on approve-api.el:42</span> <span class="d">·</span> <span class="ir">pending review</span>  <span class="k">C-c C-c</span> <span class="d">send ·</span> <span class="k">C-c C-k</span> <span class="d">abort ·</span> <span class="k">C-c C-p</span> <span class="d">preview</span></div>
+<div class="hl"><span class="b">Reply to @bob on approve-api.el:42</span> <span class="d">·</span> <span class="ir">pending review</span>  <span class="k">C-c C-c</span> <span class="d">send ·</span> <span class="k">C-c C-k</span> <span class="d">abort ·</span> <span class="k">C-c C-v</span> <span class="d">preview</span></div>
 <div class="buf">
 <p><span class="m">&gt;</span> <span class="it m">Should this be configurable per call?</span></p>
 <p></p>
@@ -256,7 +260,7 @@ Approve and Request changes are dimmed: GitHub refuses them (D32).</p>
 <p>The body is optional for an approval. <em>Request changes</em> and <em>Comment</em> need one when there are no comments (D32).</p>
 <div class="emacs">
 <div class="win">
-<div class="hl"><span class="b">Review body — </span><span class="ok b">Approve</span> <span class="d">· #1234 · 2 comments, 1 reply will be published</span> <span class="k">C-c C-c</span> <span class="d">submit ·</span> <span class="k">C-c C-k</span> <span class="d">abort ·</span> <span class="k">C-c C-p</span> <span class="d">preview</span></div>
+<div class="hl"><span class="b">Review body — </span><span class="ok b">Approve</span> <span class="d">· #1234 · 2 comments, 1 reply will be published</span> <span class="k">C-c C-c</span> <span class="d">submit ·</span> <span class="k">C-c C-k</span> <span class="d">abort ·</span> <span class="k">C-c C-v</span> <span class="d">preview</span></div>
 <div class="buf">
 <p>Thanks! Two nits inline, nothing blocking.<span class="cursor"> </span></p>
 <p></p>

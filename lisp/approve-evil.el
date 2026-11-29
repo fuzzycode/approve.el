@@ -59,7 +59,9 @@
 ;; heading stops at the start of its hidden body, and magit's
 ;; intangible text then puts point back at the end of the heading.
 ;;
-;; Input buffers start in insert state, to write at once.
+;; Input buffers start in insert state, to write at once.  In normal
+;; state, ]] and [[ go to the next and previous place to write, and RET
+;; checks a task or does what `markdown-do' does (decision D60).
 ;;
 ;; In a file's buffer in a clone, the feedback mode binds ]t and [t,
 ;; and the fold keys za, zo, zO, zc, zC, zR and zM, which fold its
@@ -75,6 +77,7 @@
 (require 'approve-pr)
 (require 'approve-dashboard)
 (require 'approve-file)
+(require 'approve-input)
 
 (declare-function evil-define-key* "evil-core" (state keymap key def &rest bindings))
 (declare-function evil-define-minor-mode-key "evil-core" (state mode key def &rest bindings))
@@ -218,6 +221,16 @@ fold as in vim: za, zo and zc the list at point (zO and zC too, as
 lists hold no folds), zM and zm every list; zR and zr unfold them.
 O and zp fold every list but the one at point, as in a PR buffer.")
 
+(defconst approve-evil-input-bindings
+  '(("]]" . approve-input-next-place)
+    ("[[" . approve-input-previous-place)
+    ("RET" . approve-input-dwim))
+  "Keys of `approve-input-mode' in evil's normal state: (KEY . COMMAND).
+The next and previous place to write in a template, where evil's
+own ]] and [[ go from heading to heading, and RET, which checks or
+unchecks a task, else follows a link as `markdown-do' does (decision
+D60).  The input's other keys work in every state.")
+
 (defconst approve-evil-menus
   '((approve-dispatch approve-evil-pr-bindings
                       (approve-set-assignees . "@")
@@ -303,6 +316,8 @@ state."
                      ("?" . approve-file-dispatch)))
     (evil-define-key* 'visual approve-file-mode-map (kbd (car binding)) (cdr binding)))
   (evil-set-initial-state 'approve-input-mode 'insert)
+  (dolist (binding approve-evil-input-bindings)
+    (evil-define-key* 'normal approve-input-mode-map (kbd (car binding)) (cdr binding)))
   ;; A thread picked anywhere is a jump: C-o comes back (decision D52).
   (evil-add-command-properties #'approve-jump-thread :jump t))
 

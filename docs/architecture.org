@@ -560,11 +560,18 @@ comment is about and the marks in flight.
   =approve-metadata.el=): opening an input buffer (not a single line)
   fetches them in the background unless they are cached, as a completion
   function can't wait for the network.
-- =C-c C-p= shows the text as GitHub will: =approve-query-markdown= sends
+- =C-c C-v= shows the text as GitHub will: =approve-query-markdown= sends
   it to REST =/markdown= (=gfm=, in the PR's repository, read as text), and
   =approve-html= draws the answer in a window beside the input
   (=approve-input-preview-display-action=, a side window).  It is asked for,
-  not live; the preview closes with its input.
+  not live; the preview closes with its input.  A title on the first line
+  (=:title=) shows above the rest, which alone is rendered.
+- A template's shape is read anew for each command ([[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]): headings,
+  hints (HTML comments) and tasks, outside blocks of code and hints.
+  =C-c C-n= / =C-c C-p= go from place to place (=approve-input--places=),
+  =C-c C-x= checks tasks, =C-c C-d= inserts a =<details>= block.  The
+  header line's count of tasks done is kept until the text changes
+  (=buffer-chars-modified-tick=), as it is asked for at each redisplay.
 - =C-c C-s= inserts a ```suggestion``` block holding the new side of
   =:lines= (their added and context lines, from the patch), with point at
   the end of its last line; =:suggest= starts the text with it (F06).  On

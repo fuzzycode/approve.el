@@ -66,7 +66,7 @@ header line's form."
                    (test-input--open :prompt "Comment on a.el:42"
                                      :context "pending review"))))
       (expect header :to-match "\\` Comment on a\\.el:42 · pending review ")
-      (expect header :to-match "C-c C-c send · C-c C-k abort · C-c C-p preview\\'"))
+      (expect header :to-match "C-c C-c send · C-c C-k abort · C-c C-v preview\\'"))
     (expect (test-input--header (test-input--open :prompt "Review body"
                                                   :commit-label "submit"))
             :to-match "C-c C-c submit")
@@ -326,7 +326,7 @@ header line's form."
                    (approve-input-read :name "comment a.el:42"))))
       (with-current-buffer input
         (insert "Ask **@bob-example**")
-        (expect (key-binding (kbd "C-c C-p")) :to-be #'approve-input-preview)
+        (expect (key-binding (kbd "C-c C-v")) :to-be #'approve-input-preview)
         (approve-input-preview))
       (expect (plist-get (car sent) :resource) :to-equal "/markdown")
       (expect (plist-get (car sent) :reader) :to-be 'text)
@@ -345,7 +345,29 @@ header line's form."
 
   (it "has nothing to show for an empty text"
     (with-current-buffer (with-current-buffer pr (approve-input-read))
-      (expect (approve-input-preview) :to-throw 'user-error))))
+      (expect (approve-input-preview) :to-throw 'user-error)))
+
+  (it "shows a title on the first line above the rest, which alone GitHub renders"
+    (let ((approve-api-transport
+           (lambda (request)
+             (push request sent)
+             (run-at-time 0 nil (plist-get request :on-success) "<p>Why.</p>" nil)
+             nil))
+          (approve-api-timeout nil)
+          (inhibit-message t)
+          (input (with-current-buffer pr
+                   (approve-input-read :name "new" :title t))))
+      (with-current-buffer input
+        (insert "Fix the parser\n\nWhy.")
+        (approve-input-preview))
+      (expect (alist-get 'text (plist-get (car sent) :payload)) :to-equal "Why.")
+      (let ((preview (approve-test-wait-for
+                      (lambda () (get-buffer "*approve-preview: new*")))))
+        (approve-test-wait-for (lambda () (with-current-buffer preview
+                                            (> (buffer-size) 0))))
+        (with-current-buffer preview
+          (expect (buffer-string) :to-equal "Fix the parser\n\nWhy.\n")
+          (expect (get-text-property 1 'face) :to-be 'approve-title))))))
 
 (defconst test-input--metadata
   '(("queries/metadata/mentionable-users.graphql"
@@ -466,5 +488,154 @@ The value is (CANDIDATES NOTES EXIT), or nil when nothing completes."
             (expect (test-input--complete input ":ta") :to-be nil))
         (test-input--kill-inputs)
         (kill-buffer pr)))))
+
+(defconst test-input--template
+  (concat "Fix the parser\n"
+          "\n"
+          "<!-- Thanks for the change! -->\n"
+          "## Description\n"
+          "<!-- What does it change,\n"
+          "     and why? -->\n"
+          "\n"
+          "## Type of change\n"
+          "- [ ] Bug fix\n"
+          "- [x] New feature\n"
+          "\n"
+          "```\n"
+          "## not a heading\n"
+          "- [ ] not a task\n"
+          "```\n"
+          "<!-- - [ ] nor this -->\n"
+          "## Checklist\n"
+          "## Notes\n")
+  "A pull request's text: a title, then a template.")
+
+(defun test-input--line-at (position)
+  "Return the line at POSITION and the column of POSITION in it."
+  (save-excursion
+    (goto-char position)
+    (list (buffer-substring-no-properties (line-beginning-position) (line-end-position))
+          (current-column))))
+
+(describe "Templates in an input"
+  :var (input)
+  (before-each
+    (setq test-input--source (generate-new-buffer "*test-input source*"))
+    (switch-to-buffer test-input--source)
+    (delete-other-windows)
+    (setq input (test-input--open :prompt "New pull request" :title t
+                                  :initial test-input--template))
+    (set-buffer input))
+  (after-each
+    (test-input--kill-inputs)
+    (kill-buffer test-input--source))
+
+  (it "go from place to place: the title, under headings past their hints, tasks"
+    (goto-char (point-min))
+    (expect (key-binding (kbd "C-c C-n")) :to-be #'approve-input-next-place)
+    (expect (key-binding (kbd "C-c C-p")) :to-be #'approve-input-previous-place)
+    (let ((visited nil))
+      (while (condition-case nil (progn (approve-input-next-place) t) (user-error nil))
+        (push (test-input--line-at (point)) visited))
+      (expect (nreverse visited)
+              :to-equal '(("Fix the parser" 14)
+                          ("" 0)                     ; under Description
+                          ("- [ ] Bug fix" 6)        ; under Type of change
+                          ("- [x] New feature" 6)
+                          ("## Checklist" 12)        ; a heading with none
+                          ("" 0))))                  ; under Notes, at the end
+    (approve-input-previous-place)
+    (expect (test-input--line-at (point)) :to-equal '("## Checklist" 12))
+    (goto-char (point-min))
+    (expect (approve-input-previous-place) :to-throw 'user-error))
+
+  (it "name the next place in the header line, in a template only"
+    (expect (test-input--header input) :to-match "C-c C-n next place · C-c C-v preview\\'")
+    (erase-buffer)
+    (insert "Just text")
+    (expect (test-input--header input) :not :to-match "next place"))
+
+  (it "count the tasks done in the header line, as they are checked"
+    (expect (test-input--header input) :to-match "New pull request · 1/2 tasks done ")
+    (goto-char (point-min))
+    (search-forward "Bug fix")
+    (expect (key-binding (kbd "C-c C-x")) :to-be #'approve-input-toggle-task)
+    (approve-input-toggle-task)
+    (expect (test-input--line-at (line-beginning-position)) :to-equal '("- [x] Bug fix" 0))
+    (expect (test-input--header input) :to-match "2/2 tasks done")
+    (approve-input-toggle-task)
+    (expect (test-input--header input) :to-match "1/2 tasks done"))
+
+  (it "check every task of a region, or uncheck them when all are done"
+    (let ((inhibit-message t)
+          (start (progn (goto-char (point-min)) (search-forward "- [ ] Bug")
+                        (line-beginning-position)))
+          (end (progn (search-forward "New feature") (point))))
+      (approve-input-toggle-task start end)
+      (expect (buffer-substring-no-properties start end)
+              :to-equal "- [x] Bug fix\n- [x] New feature")
+      (approve-input-toggle-task start end)
+      (expect (buffer-substring-no-properties start end)
+              :to-equal "- [ ] Bug fix\n- [ ] New feature")
+      (expect (approve-input-toggle-task (point-min) (save-excursion
+                                                       (goto-char (point-min))
+                                                       (line-end-position)))
+              :to-throw 'user-error)))
+
+  (it "make a list item a task, start one on an empty line, and say where they can't"
+    (erase-buffer)
+    (insert "Title\n\n* item\n  \nText")
+    (goto-char (point-min))
+    (forward-line 2)
+    (approve-input-toggle-task)
+    (forward-line 1)
+    (approve-input-toggle-task)
+    (insert "tests")
+    (expect (buffer-string) :to-equal "Title\n\n* [ ] item\n  - [ ] tests\nText")
+    (forward-line 1)
+    (expect (approve-input-toggle-task) :to-throw 'user-error))
+
+  (it "insert a <details> block, point in its summary, around the region if any"
+    (erase-buffer)
+    (insert "Title\n\nLog:")
+    (expect (key-binding (kbd "C-c C-d")) :to-be #'approve-input-insert-details)
+    (approve-input-insert-details)
+    (insert "Output")
+    (expect (buffer-string) :to-equal
+            "Title\n\nLog:\n<details>\n<summary>Output</summary>\n\n\n\n</details>")
+    (erase-buffer)
+    (insert "Title\n\none\ntwo\nthree")
+    (approve-input-insert-details (progn (goto-char (point-min)) (forward-line 3) (point))
+                                  (point-max))
+    (insert "Lines")
+    (expect (buffer-string) :to-equal
+            "Title\n\none\n<details>\n<summary>Lines</summary>\n\ntwo\nthree\n\n</details>"))
+
+  (it "check a task with RET in evil's normal state, else do what markdown-do does"
+    (goto-char (point-min))
+    (search-forward "Bug fix")
+    (approve-input-dwim)
+    (expect (test-input--line-at (line-beginning-position)) :to-equal '("- [x] Bug fix" 0))
+    (spy-on 'markdown-do)
+    (goto-char (point-min))
+    (approve-input-dwim)
+    (expect 'markdown-do :to-have-been-called))
+
+  (it "draw the title as one, and refuse to send none"
+    (font-lock-ensure)
+    (expect (get-text-property 1 'face) :to-be 'approve-input-title)
+    (expect (memq 'approve-input-title (ensure-list (get-text-property
+                                                     (progn (goto-char (point-min))
+                                                            (forward-line 3) (point))
+                                                     'face)))
+            :to-be nil)
+    (goto-char (point-min))
+    (delete-region (point) (line-end-position))
+    (expect (approve-input-commit) :to-throw 'user-error '("The first line is the title: write one")))
+
+  (it "split a title from its body"
+    (expect (approve-input-title-and-body "  Fix it \n\n \nBecause.\n\n")
+            :to-equal '("Fix it" . "Because."))
+    (expect (approve-input-title-and-body "Fix it") :to-equal '("Fix it" . ""))))
 
 ;;; test-approve-input.el ends here

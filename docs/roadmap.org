@@ -592,6 +592,14 @@ Implements F19.  Mockups: notifications, the mode-line count.
       search's heading, =y y= and =y u= copy the search and its page on
       GitHub.  =PullRequestSummaryFields= has =headRefOid=.
       [[file:ui.org::*Dashboard][Mockup]].
+- [ ] Create a pull request, moved from [[*Ideas][Ideas]] (2026-11-29) at the
+      author's request, "the last piece": the diff shown, GitHub's
+      template unless the user says otherwise, and a text that is easy
+      to go through, with tasks and details.  First, every input buffer
+      (2026-11-29, [[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]): =C-c C-n= / =C-c C-p= go from place to place
+      in a template, =C-c C-x= checks tasks and the header line counts
+      them, =C-c C-d= inserts a =<details>= block, the preview moved to
+      =C-c C-v=, and an input may hold a title on its first line.
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation
       are written after it, on =main=.
@@ -766,7 +774,7 @@ Not planned yet.  Each needs a decision before it enters a phase.
   or every change of state; whether the poll runs more often than five
   minutes while checks run; whether a finish also says so in the echo
   area when the PR buffer isn't showing.
-- Create a PR from Magit (=createPullRequest=), with a template.
+- Create a PR: moved to [[*Phase 8 — Notifications, polish, release][Phase 8]] (2026-11-29), at the author's request.
 - Org links to PRs, threads and comments (=approve:owner/repo#123=).
 - A "review queue" mode: walk unviewed files one by one, full-screen, with
   =v= advancing to the next.
