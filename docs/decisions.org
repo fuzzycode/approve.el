@@ -551,6 +551,10 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   whose e-mail GitHub links to no account has no login: it is the name Git
   wrote, without an =@=, and eldoc says why (=git-actor=).  Copying a person
   copies the login alone.
+- Amended (2026-12-01) :: Mention completion finds a person by name as
+  well as by login.  One the text matches by name only is listed under
+  the name, with =@login= beside it, so the list shows why it matched;
+  what completion writes is the login.
 - Why :: The =@= says at once that this is a GitHub account and nothing
   else, and it is how people are used to seeing them.  Before it, an
   unlinked commit author ("Björn Larsson pushed 1 commit") and an account

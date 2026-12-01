@@ -801,27 +801,49 @@ repository fetches nothing."
       (approve-metadata-fetch kind))))
 
 (defun approve-input--people ()
-  "Return the people one can mention, as (LOGIN . NOTE), in order.
+  "Return the people one can mention, as (LOGIN NAME . NOTE), in order.
 The people the PR shows come first, its author ahead, then the
-others who can be mentioned in the repository.  NOTE is their name,
-and says who wrote the PR and who is a bot.  The viewer is left out.
-Run it in the buffer the input is for."
+others who can be mentioned in the repository.  NAME is their name,
+or nil; NOTE says who wrote the PR and who is a bot.  The viewer is
+left out.  Run it in the buffer the input is for."
   (let ((author (alist-get 'login (approve-pr-field 'author)))
         (viewer (approve-model-meta :viewer))
         (seen (make-hash-table :test #'equal))
         (people nil))
     (dolist (person (append (approve-pr-people) (approve-metadata 'mentionable-users)))
-      (let ((login (alist-get 'login person)))
+      (let ((login (alist-get 'login person))
+            (name (alist-get 'name person)))
         (unless (or (null login) (equal login viewer) (gethash login seen))
           (puthash login t seen)
           (push (cons login
-                      (approve-render-join
-                       (list (alist-get 'name person)
-                             (and (equal login author) "author")
-                             (and (equal (alist-get '__typename person) "Bot") "bot"))
-                       " · "))
+                      (cons (and name (not (string-empty-p name)) name)
+                            (approve-render-join
+                             (list (and (equal login author) "author")
+                                   (and (equal (alist-get '__typename person) "Bot") "bot"))
+                             " · ")))
                 people))))
     (nreverse people)))
+
+(defun approve-input--mentions (people)
+  "Return the completion of a mention of PEOPLE, as (CANDIDATES . ALIASES).
+PEOPLE is as `approve-input--people' gives them.  CANDIDATES and
+ALIASES are as `approve-input--completion' takes them: the logins,
+annotated with the names, and the names, which stand for the logins
+they are annotated with.  A name that is a login too, or someone
+else's name already, is left out."
+  (let ((taken (make-hash-table :test #'equal)))
+    (dolist (person people)
+      (puthash (car person) t taken))
+    (cons (mapcar (pcase-lambda (`(,login ,name . ,note))
+                    (cons login (approve-render-join (list name note) " · ")))
+                  people)
+          (seq-keep (pcase-lambda (`(,login ,name . ,note))
+                      (when (and name (not (gethash name taken)))
+                        (puthash name t taken)
+                        (cons name (cons login (approve-render-join
+                                                (list (concat "@" login) note)
+                                                " · ")))))
+                    people))))
 
 (defun approve-input--ref-state (ref)
   "Return the state of REF, an issue or pull request, in words."
@@ -851,33 +873,105 @@ in the buffer the input is for."
                 refs))))
     (nreverse refs)))
 
-(defun approve-input--table (candidates category)
+(defun approve-input--table (candidates category &optional aliases)
   "Return a completion table of CANDIDATES, strings kept in their order.
-CATEGORY is the completion category, such as `approve-person'."
-  (lambda (string predicate action)
-    (if (eq action 'metadata)
-        `(metadata (category . ,category)
-                   (display-sort-function . identity)
-                   (cycle-sort-function . identity))
-      (complete-with-action action candidates string predicate))))
+CATEGORY is the completion category, such as `approve-person'.
+ALIASES is a list of (ALIAS STRING . NOTE): ALIAS stands for STRING,
+one of CANDIDATES, as a person's name stands for their login.  A
+candidate the text doesn't match is offered as an alias of it that
+the text does match, so each comes once, under what was typed;
+`approve-input--unalias' gives the candidate back.  Matching is what
+`all-completions' does, the patterns of `completion-regexp-list'
+included, so the styles that leave matching to the table find a
+candidate by its alias: basic, partial-completion, substring and
+orderless do.  Those that score every candidate themselves, such as
+flex since Emacs 31, find it by itself only."
+  (let ((metadata `(metadata (category . ,category)
+                             (display-sort-function . identity)
+                             (cycle-sort-function . identity))))
+    (if (null aliases)
+        (lambda (string predicate action)
+          (if (eq action 'metadata)
+              metadata
+            (complete-with-action action candidates string predicate)))
+      (let ((by-candidate (make-hash-table :test #'equal))
+            (strings (append candidates (mapcar #'car aliases))))
+        (dolist (alias (reverse aliases))
+          (push (car alias) (gethash (cadr alias) by-candidate)))
+        (lambda (string predicate action)
+          (pcase action
+            ('metadata metadata)
+            ((or 't 'nil)
+             (let ((matches
+                    (delq nil
+                          (mapcar (lambda (candidate)
+                                    (seq-some (lambda (text)
+                                                (car (all-completions
+                                                      string (list text) predicate)))
+                                              (cons candidate
+                                                    (gethash candidate by-candidate))))
+                                  candidates))))
+               (if action matches (approve-input--try string matches))))
+            (_ (complete-with-action action strings string predicate))))))))
 
-(defun approve-input--completion (start end candidates category &optional exit)
+(defun approve-input--try (string matches)
+  "Return what STRING completes to among MATCHES, as `try-completion' does.
+The part several share stops before a space it would add, as a
+mention ends at a space: half a name could no longer be completed."
+  (let ((common (try-completion string matches)))
+    (if (and (stringp common)
+             (cdr matches)
+             (string-match "[[:space:]]" common (min (length string) (length common))))
+        (substring common 0 (match-beginning 0))
+      common)))
+
+(defun approve-input--unalias (string aliases)
+  "Return the string STRING stands for in ALIASES, or STRING itself.
+ALIASES is as `approve-input--table' takes them.  Case matters, as
+STRING is what completion chose: a login is never taken for a name."
+  (or (cadr (assoc string aliases)) string))
+
+(defun approve-input--annotation (candidates &optional aliases)
+  "Return the annotation function of CANDIDATES and ALIASES.
+They are as `approve-input--completion' takes them: it gives the
+note of a string after two spaces, or nil."
+  (let ((notes (make-hash-table :test #'equal)))
+    (dolist (candidate candidates)
+      (puthash (car candidate) (cdr candidate) notes))
+    (dolist (alias aliases)
+      (puthash (car alias) (cddr alias) notes))
+    (lambda (string)
+      (let ((note (gethash string notes)))
+        (and note (not (string-empty-p note)) (concat "  " note))))))
+
+(defun approve-input--completion (start end candidates category
+                                        &optional exit aliases)
   "Return the completion of the text from START to END from CANDIDATES.
 CANDIDATES is a list of (STRING . NOTE); NOTE annotates STRING.
-CATEGORY is as for `approve-input--table'; EXIT is the function run
-after a completion, or nil.  Return nil without CANDIDATES."
+ALIASES is a list of (ALIAS STRING . NOTE), as `approve-input--table'
+takes them: a completed alias is replaced by its STRING.  CATEGORY is
+as for `approve-input--table'; EXIT is the function run after a
+completion, or nil.  Return nil without CANDIDATES."
   (when candidates
-    (let ((notes (make-hash-table :test #'equal)))
-      (dolist (candidate candidates)
-        (puthash (car candidate) (cdr candidate) notes))
-      (append
-       (list start end (approve-input--table (mapcar #'car candidates) category)
-             :annotation-function
-             (lambda (string)
-               (let ((note (gethash string notes)))
-                 (and note (not (string-empty-p note)) (concat "  " note))))
-             :exclusive 'no)
-       (and exit (list :exit-function exit))))))
+    (append
+     (list start end (approve-input--table (mapcar #'car candidates) category aliases)
+           :annotation-function (approve-input--annotation candidates aliases)
+           :exclusive 'no)
+     (cond (aliases
+            (list :exit-function
+                  (lambda (string status)
+                    (let ((for (approve-input--unalias string aliases))
+                          (from (- (point) (length string))))
+                      (when (and (not (equal for string))
+                                 (memq status '(finished exact sole))
+                                 (>= from (point-min))
+                                 (equal (buffer-substring-no-properties from (point))
+                                        string))
+                        (delete-region from (point))
+                        (insert for))
+                      (when exit
+                        (funcall exit for status))))))
+           (exit (list :exit-function exit))))))
 
 (defun approve-input--close-emoji (_string status)
   "Close a completed emoji with a colon, unless one follows; STATUS says."
@@ -886,19 +980,22 @@ after a completion, or nil.  Return nil without CANDIDATES."
 
 (defun approve-input-completion-at-point ()
   "Complete a mention, a reference or an emoji before point.
-After @ come people (the PR's first), after # issues and pull
-requests by number, after a colon emoji by name.  None of them
-completes after a letter or digit, so e-mail addresses and URLs are
-left alone.  For `completion-at-point-functions'."
+After @ come people (the PR's first), by login or by name: one found
+by name is listed under it, and completes to the login.  After # come
+issues and pull requests by number, after a colon emoji by name.
+None of them completes after a letter or digit, so e-mail addresses
+and URLs are left alone.  For `completion-at-point-functions'."
   (when (buffer-live-p approve-input--source)
     (let ((source approve-input--source)
           (bol (line-beginning-position))
           (end (point)))
       (cond
        ((looking-back "\\(?:^\\|[^[:alnum:]_`/@]\\)@\\([[:alnum:]-]*\\)" bol)
-        (approve-input--completion (match-beginning 1) end
-                                   (with-current-buffer source (approve-input--people))
-                                   'approve-person))
+        (pcase-let ((`(,candidates . ,aliases)
+                     (approve-input--mentions
+                      (with-current-buffer source (approve-input--people)))))
+          (approve-input--completion (match-beginning 1) end candidates
+                                     'approve-person nil aliases)))
        ((looking-back "\\(?:^\\|[^[:alnum:]_&/#]\\)#\\([0-9]*\\)" bol)
         (approve-input--completion (match-beginning 1) end
                                    (with-current-buffer source (approve-input--refs))
@@ -913,19 +1010,22 @@ left alone.  For `completion-at-point-functions'."
 (defun approve-input-insert-mention (login)
   "Insert a mention of LOGIN, such as @octocat.
 Interactively, choose among the people the PR shows (first) and
-those who can be mentioned in its repository."
+those who can be mentioned in its repository, by login or by name."
   (interactive
-   (let* ((people (if (buffer-live-p approve-input--source)
+   (pcase-let* ((`(,candidates . ,aliases)
+                 (approve-input--mentions
+                  (if (buffer-live-p approve-input--source)
                       (with-current-buffer approve-input--source (approve-input--people))
-                    (user-error "The buffer this text was for is gone")))
-          (completion-extra-properties
-           (list :annotation-function
-                 (lambda (login)
-                   (let ((note (cdr (assoc login people))))
-                     (and note (not (string-empty-p note)) (concat "  " note)))))))
-     (list (approve-input-with-submit-key
-             (completing-read "Mention: " (approve-input--table (mapcar #'car people)
-                                                                 'approve-person))))))
+                    (user-error "The buffer this text was for is gone"))))
+                (completion-extra-properties
+                 (list :annotation-function
+                       (approve-input--annotation candidates aliases))))
+     (list (approve-input--unalias
+            (approve-input-with-submit-key
+              (completing-read "Mention: " (approve-input--table (mapcar #'car candidates)
+                                                                  'approve-person
+                                                                  aliases)))
+            aliases))))
   (unless (eq (char-before) ?@)
     (insert "@"))
   (insert login " "))

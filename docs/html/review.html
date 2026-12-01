@@ -77,7 +77,7 @@ highlighted above until you send (<code>C-c C-c</code>) or abort (<code>C-c C-k<
 <ul>
   <li>The header line names the action and the target, and says where the comment goes: <em>pending review</em>,
       or <em>single comment</em> with <code>C-u c</code> when no review is pending.</li>
-  <li><code>M-TAB</code> completes <code>@user</code>, <code>#123</code> and <code>:emoji:</code>; <code>C-c C-v</code> previews the rendered markdown.</li>
+  <li><code>M-TAB</code> completes <code>@user</code> (by login or name), <code>#123</code> and <code>:emoji:</code>; <code>C-c C-v</code> previews the rendered markdown.</li>
   <li>In every input, <code>C-c C-n</code> and <code>C-c C-p</code> go to the next and previous place to write in a
       template (under a heading past its <code>&lt;!-- hints --&gt;</code>, a task's text), <code>C-c C-x</code> checks a
       task (all of the region's), and <code>C-c C-d</code> folds text away in a <code>&lt;details&gt;</code> block (D60). The
@@ -144,7 +144,7 @@ pending, the reply joins it.</p>
 <div class="buf">
 <p><span class="m">&gt;</span> <span class="it m">Should this be configurable per call?</span></p>
 <p></p>
-<p class="anchor">Yes, see the suggestion below. <span class="u">@al</span><span class="cursor"> </span><span class="corfu" style="left:calc(10px + 31ch)"><span class="sel"><span class="u">@alice</span>     <span class="m">Alice Andersson · author</span></span><span><span class="u">@alex-bot</span>  <span class="m">bot</span></span><span><span class="u">@alan</span>      <span class="m">Alan Turing</span></span></span></p>
+<p class="anchor">Yes, see the suggestion below. <span class="u">@al</span><span class="cursor"> </span><span class="corfu" style="left:calc(10px + 31ch)"><span class="sel"><span class="u">@alice</span>       <span class="m">Alice Andersson · author</span></span><span><span class="u">@alex-bot</span>    <span class="m">bot</span></span><span><span class="u">@alan</span>        <span class="m">Alan Turing</span></span><span>Alva Myrdal  <span class="m">@myrdal</span></span></span></p>
 <p></p>
 <p></p>
 <p></p>
@@ -152,7 +152,7 @@ pending, the reply joins it.</p>
 <div class="ml"> <span class="ir">&lt;I&gt;</span>  <span class="b">*approve-input: reply PRRT_kwDO…*</span>   All  L3    <span class="pi">Approve-Input</span></div>
 </div>
 </div>
-<p>Typing <code>@al</code>: corfu shows the mentionable users from the completion-at-point function, the PR's participants first.</p>
+<p>Typing <code>@al</code>: corfu shows the mentionable users from the completion-at-point function, the PR's participants first.  A person is found by login or by name; one found by name only is listed under it, with the login beside it, and completes to <code>@myrdal</code>.</p>
 </section>
 
 <!-- ================================================================== -->

@@ -584,8 +584,16 @@ comment is about and the marks in flight.
   mentionable users; never the viewer), =#123= (the issues the PR closes,
   then the 100 issues and PRs updated last, annotated with title and
   state), =:emoji:= (GitHub's, with their glyphs; the colon is closed).
+  A person is found by login or by name: =@fuz= and =@Bjö= both find
+  =@fuzzycode=.  One the text matches by name only is listed under the
+  name, annotated with the login, and the name completed is replaced by
+  the login (D33).  The names match in the completion styles that leave
+  matching to the table (basic, partial-completion, substring,
+  orderless); those that score every candidate themselves (flex since
+  Emacs 31) see the logins only.
   Nothing completes right after a letter or digit, so e-mail addresses and
-  URLs are left alone.  =C-c @= inserts a mention through =completing-read=.
+  URLs are left alone.  =C-c @= inserts a mention through =completing-read=,
+  by login or name the same way.
   The lists other than the store's are repository metadata (D24,
   =approve-metadata.el=): opening an input buffer (not a single line)
   fetches them in the background unless they are cached, as a completion

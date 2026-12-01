@@ -591,8 +591,8 @@ buffer until the input is committed or aborted.
 |           | a task; on an empty line, start one                                    |
 | =C-c C-d= | Insert a =<details>= block, around the region's lines; point in its    |
 |           | summary                                                                |
-| =C-c @=   | Insert a mention (completing-read over the people, PR's first)         |
-| =M-TAB=   | Complete =@user=, =#123=, =:emoji:= at point                           |
+| =C-c @=   | Insert a mention (completing-read, by login or name, PR's first)       |
+| =M-TAB=   | Complete =@user= (by login or name), =#123=, =:emoji:= at point        |
 
 In evil's normal state, =]]= and =[[= go to the next and previous place, and
 =RET= checks the task at point, else does what =markdown-do= does ([[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]).

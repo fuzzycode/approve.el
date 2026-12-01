@@ -443,6 +443,45 @@ The value is (CANDIDATES NOTES EXIT), or nil when nothing completes."
       (expect people :not :to-contain "vera-example"))
     (expect (car (test-input--complete input "@bo")) :to-equal '("bob-example")))
 
+  (it "finds people by name too, listed under it, and completes to the login"
+    (pcase-let ((`(,people ,notes ,exit) (test-input--complete input "Thanks @Al")))
+      (expect people :to-equal '("Alice Example"))
+      (expect notes :to-equal '("  @alice-example · author"))
+      (with-current-buffer input
+        (insert "ice Example")
+        (funcall exit "Alice Example" 'finished)
+        (expect (buffer-string) :to-equal "Thanks @alice-example")))
+    (expect (car (test-input--complete input "@zed")) :to-equal '("zed-example"))
+    (expect (car (test-input--complete input "@Zed")) :to-equal '("Zed Example")))
+
+  (it "finds people by name with the completion styles that leave matching to the table"
+    (pcase-let ((`(,_ ,_ ,table . ,_)
+                 (with-current-buffer input
+                   (erase-buffer)
+                   (insert "@")
+                   (approve-input-completion-at-point))))
+      (let ((completion-category-defaults nil)
+            (completion-category-overrides nil))
+        (dolist (style '(basic partial-completion substring emacs22))
+          (let ((completion-styles (list style)))
+            (expect (car (completion-all-completions "Zed" table nil 3))
+                    :to-equal "Zed Example")
+            (expect (completion-try-completion "Zed" table nil 3)
+                    :to-equal '("Zed Example" . 11)))))
+      ;; Orderless sends its patterns in `completion-regexp-list'.
+      (let ((completion-regexp-list '("Exa" "Ze")))
+        (expect (all-completions "" table) :to-equal '("Zed Example")))))
+
+  (it "completes what names share up to a space, which would end the mention"
+    (let ((table (approve-input--table '("fuzzycode" "borg") 'approve-person
+                                       '(("Björn Larsson" "fuzzycode")
+                                         ("Björn Borg" "borg")))))
+      (expect (try-completion "Bj" table) :to-equal "Björn")
+      (expect (all-completions "Bj" table) :to-equal '("Björn Larsson" "Björn Borg"))
+      (expect (try-completion "Björn L" table) :to-equal "Björn Larsson")
+      (expect (try-completion "fu" table) :to-equal "fuzzycode")
+      (expect (test-completion "Björn Borg" table) :to-be-truthy)))
+
   (it "offers issues and pull requests after #, by number"
     (pcase-let ((`(,refs ,notes) (test-input--complete input "Fixes #")))
       (expect refs :to-contain "9")
@@ -472,7 +511,17 @@ The value is (CANDIDATES NOTES EXIT), or nil when nothing completes."
       (approve-input-insert-mention "bob-example")
       (insert "or @")
       (approve-input-insert-mention "carol-example")
-      (expect (buffer-string) :to-equal "Ask @bob-example or @carol-example "))))
+      (expect (buffer-string) :to-equal "Ask @bob-example or @carol-example ")))
+
+  (it "inserts the login of a person chosen by name with C-c @"
+    (with-current-buffer input
+      (erase-buffer)
+      (insert "Ask ")
+      (cl-letf (((symbol-function 'completing-read)
+                 (lambda (_prompt table &rest _)
+                   (car (all-completions "Zed" table)))))
+        (call-interactively #'approve-input-insert-mention))
+      (expect (buffer-string) :to-equal "Ask @zed-example "))))
 
 (describe "Completion before the metadata arrives"
   (it "offers the people the PR shows"
