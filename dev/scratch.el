@@ -958,15 +958,52 @@ and its branch deleted: each run leaves the closed pull request."
         (approve-scratch--gh "-X" "DELETE"
                              (approve-scratch--repo-resource "/git/refs/heads/" branch))))))
 
+(defconst approve-scratch-viewed-number 4
+  "The pull request of the checks of marking files viewed at once: #4.
+It has thirteen files.")
+
+(defun approve-scratch--viewed-steps (_store)
+  "Run the checks of marking several files viewed at once, on #4 (D62).
+Five of its files and one it doesn't have go in two requests of
+three: GitHub marks the five and refuses the other, and the store
+says what GitHub does.  The five are then marked not viewed again."
+  (let ((store (generate-new-buffer " *approve-scratch-viewed*")))
+    (unwind-protect
+        (with-current-buffer store
+          (approve-scratch--load store approve-scratch-viewed-number)
+          (let* ((paths (seq-take (mapcar (lambda (file) (alist-get 'path file))
+                                          (approve-pr-files))
+                                  5))
+                 (asked (append (seq-take paths 2) (list "no/such/file.txt")
+                                (nthcdr 2 paths)))
+                 (approve-mutation--files-per-request 3))
+            (let ((marked (approve-scratch--ok
+                           "mark five files viewed, and one the pull request doesn't have"
+                           (approve-scratch--run #'approve-mutation-set-files-viewed
+                                                 asked t))))
+              (approve-scratch--check "GitHub marked the five alone" (equal marked paths)
+                                      (format "%S" marked)))
+            (approve-scratch--compare "five files viewed" store)
+            (let ((marked (approve-scratch--ok
+                           "mark them not viewed"
+                           (approve-scratch--run #'approve-mutation-set-files-viewed
+                                                 paths nil))))
+              (approve-scratch--check "GitHub marked them all" (equal marked paths)
+                                      (format "%S" marked)))
+            (approve-scratch--compare "five files not viewed" store)))
+      (kill-buffer store))))
+
 (defconst approve-scratch-step-groups
   '((review . approve-scratch--review-steps)
+    (viewed . approve-scratch--viewed-steps)
     (metadata . approve-scratch--metadata-steps)
     (suggestions . approve-scratch--suggestion-steps)
     (merge . approve-scratch--merge-steps)
     (create . approve-scratch--create-steps))
   "The groups of checks, in the order they run: (NAME . FUNCTION).
-The suggestions' run on #10, the merge's and the new pull request's
-on a pull request they open, each in a store of their own.")
+The viewed files' run on #4, the suggestions' on #10, the merge's
+and the new pull request's on a pull request they open, each in a
+store of their own.")
 
 (defun approve-scratch-run (&optional only)
   "Run the checks on the scratch pull request; return the failures.

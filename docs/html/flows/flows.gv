@@ -104,20 +104,30 @@ u -> learn [label="learn about a thing"]; u -> follow [label="follow it"];
 u -> web [label="see it on GitHub"]; u -> copy [label="copy it"];
 
 %% F04
-u      [label="[user] v on a file heading, file entry,\nor any line inside a file's diff" @user];
-st     [label="viewerViewedState?" @dec];
-unmark [label="unmarkFileAsViewed" @api];
-mark   [label="markFileAsViewed" @api];
+u      [label="[user] v on a file heading, file entry,\nor any line inside a file's diff,\nor on a region over several files\n(evil: V, ]u ]u …, x)" @user];
+reg    [label="region touches files?" @dec];
+files  [label="those files (D62)"];
+here   [label="the file at point"];
+st     [label="all VIEWED?" @dec];
+unmark [label="unmark them all"];
+mark   [label="mark those UNVIEWED /\nDISMISSED viewed"];
+one    [label="one file?" @dec];
+single [label="markFileAsViewed /\nunmarkFileAsViewed" @api];
+batch  [label="one request, a field per file\n(file0: markFileAsViewed …)\n≤ 100 files a request" @api];
 pipe   [label="via F00 (no text)" @goto, href="#F00"];
-patch  [label="patch viewerViewedState · redraw"];
+patch  [label="patch viewerViewedState · redraw\na file GitHub refuses stays, and is named"];
 adv    [label="just marked viewed?" @dec];
-next   [label="collapse the file · if v was in its diff and\napprove-viewed-advance: point to the next unviewed file" @ok];
-stay   [label="file shows · not viewed" @ok];
+next   [label="collapse the files · if v was in the diff and\napprove-viewed-advance: point to the next\nunviewed file after the last of them" @ok];
+stay   [label="files show · not viewed" @ok];
 note   [label="DISMISSED = GitHub saw new changes\nsince you viewed it (↻)" @note];
-u -> st; st -> unmark [label=" VIEWED"]; st -> mark [label=" UNVIEWED /\n DISMISSED"];
-unmark -> pipe; mark -> pipe; pipe -> patch -> adv;
+u -> reg; reg -> files [@yes]; reg -> here [@no];
+files -> st; here -> st;
+st -> unmark [@yes]; st -> mark [@no];
+unmark -> one; mark -> one;
+one -> single [@yes]; one -> batch [@no];
+single -> pipe; batch -> pipe; pipe -> patch -> adv;
 adv -> next [@yes]; adv -> stay [@no];
-note -> st [style=dotted, arrowhead=none];
+note -> mark [style=dotted, arrowhead=none];
 
 %% F05
 u      [label="[user] c   (C-u c: single comment)" @user];

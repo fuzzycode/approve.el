@@ -31,6 +31,7 @@
 ;; graphql/mutations/ (docs/architecture.org, "API map"):
 ;;
 ;;   `approve-mutation-set-file-viewed'         F04  viewed, or not
+;;   `approve-mutation-set-files-viewed'        F04  several files at once (D62)
 ;;   `approve-mutation-add-thread'              F05  comment on lines or a file
 ;;   `approve-mutation-add-reply'               F07  reply to a thread
 ;;   `approve-mutation-resolve-thread'          F07  resolve a thread
@@ -274,6 +275,21 @@ GitHub deletes it (decision D35)."
 
 ;;; Files
 
+(defun approve-mutation--set-viewed-states (paths state)
+  "Set the `viewerViewedState' of the files PATHS to STATE in the store."
+  (let ((table (make-hash-table :test #'equal)))
+    (dolist (path paths)
+      (puthash path t table))
+    (approve-model-edit-list
+     (approve-model-root-ref) 'files
+     (lambda (files)
+       (mapcar (lambda (file)
+                 (if (gethash (alist-get 'path file) table)
+                     (cons (cons 'viewerViewedState state)
+                           (approve-mutation--without file 'viewerViewedState))
+                   file))
+               files)))))
+
 (cl-defun approve-mutation-set-file-viewed (path viewed &key callback errorback)
   "Mark the changed file PATH viewed, or not viewed when VIEWED is nil.
 Once GitHub has, the file's `viewerViewedState' in the store is
@@ -290,17 +306,95 @@ Example:
      `((pullRequestId . ,(approve-mutation--pull-request-id)) (path . ,path))
      :progress (format "Marking %s %s" path (if viewed "viewed" "not viewed"))
      :apply (lambda (_data)
-              (approve-model-edit-list
-               (approve-model-root-ref) 'files
-               (lambda (files)
-                 (mapcar (lambda (file)
-                           (if (equal (alist-get 'path file) path)
-                               (cons (cons 'viewerViewedState state)
-                                     (approve-mutation--without file 'viewerViewedState))
-                             file))
-                         files)))
+              (approve-mutation--set-viewed-states (list path) state)
               state)
      :callback callback :errorback errorback)))
+
+(defconst approve-mutation--files-per-request 100
+  "How many files one request of `approve-mutation-set-files-viewed' marks.
+GitHub took 250 in one request in a trial, in two seconds.")
+
+(defun approve-mutation--files-viewed-query (viewed count)
+  "Return the text of a mutation that marks COUNT files viewed.
+Or not viewed, when VIEWED is nil.  GitHub's mutation takes one
+file, so the text holds COUNT of them, aliased file0, file1…, the
+Nth on the path $pathN of $pullRequestId, each selecting what
+mutations/mark-file-as-viewed.graphql does.  GraphQL can't repeat
+a field for a list, so the text is made here, not in a file
+\(decision D62)."
+  (let ((field (if viewed "markFileAsViewed" "unmarkFileAsViewed"))
+        (indices (number-sequence 0 (1- count))))
+    (concat (format "mutation %s($pullRequestId: ID!%s) {\n"
+                    (if viewed "MarkFilesAsViewed" "UnmarkFilesAsViewed")
+                    (mapconcat (lambda (i) (format ", $path%d: String!" i)) indices ""))
+            (mapconcat (lambda (i)
+                         (format (concat "  file%d: %s(input: {pullRequestId: $pullRequestId,"
+                                         " path: $path%d}) {\n"
+                                         "    pullRequest {\n      __typename\n      id\n    }\n"
+                                         "  }\n")
+                                 i field i))
+                       indices "")
+            "}\n")))
+
+(cl-defun approve-mutation-set-files-viewed (paths viewed &key callback errorback)
+  "Mark the changed files PATHS viewed, or not viewed when VIEWED is nil.
+GitHub's mutation takes one file: one request holds one for each
+file, up to `approve-mutation--files-per-request' of them, and more
+files go in more requests, one after the other (decision D62).  As
+GitHub answers each, the files it marked have their
+`viewerViewedState' in the store, \"VIEWED\" or \"UNVIEWED\".
+
+Once it has answered them all, CALLBACK gets the paths it marked, in
+the order of PATHS.  A file it refuses, one no longer in the pull
+request, is left out, as are those of a request that failed; their
+errors are logged.  When it marked none, ERRORBACK gets the error.
+
+Example:
+  (approve-mutation-set-files-viewed \='(\"a.el\" \"b.el\") t :callback #\\='ignore)"
+  (let* ((state (if viewed "VIEWED" "UNVIEWED"))
+         (pull-request (approve-mutation--pull-request-id))
+         (chunks (seq-partition paths approve-mutation--files-per-request))
+         (left (length chunks))
+         (marked (make-hash-table :test #'equal))
+         (failure nil)
+         (settle (lambda ()
+                   (when (zerop (cl-decf left))
+                     (cond ((zerop (hash-table-count marked))
+                            (funcall (or errorback #'approve-api-default-errorback)
+                                     (or failure
+                                         (list 'approve-mutation-refused
+                                               "GitHub marked no file"))))
+                           (callback
+                            (funcall callback (seq-filter (lambda (path) (gethash path marked))
+                                                          paths))))))))
+    (unless paths
+      (error "No file to mark"))
+    (dolist (chunk chunks)
+      (approve-mutation--send
+       (approve-mutation--files-viewed-query viewed (length chunk))
+       (cons (cons 'pullRequestId pull-request)
+             (seq-map-indexed (lambda (path i) (cons (intern (format "path%d" i)) path))
+                              chunk))
+       :progress (format "Marking %d files %s" (length paths)
+                         (if viewed "viewed" "not viewed"))
+       :apply (lambda (data)
+                (let ((done (delq nil (seq-map-indexed
+                                       (lambda (path i)
+                                         (and (alist-get (intern (format "file%d" i)) data)
+                                              path))
+                                       chunk))))
+                  (approve-mutation--set-viewed-states done state)
+                  done))
+       :callback (lambda (done)
+                   (dolist (path done)
+                     (puthash path t marked))
+                   (funcall settle))
+       :errorback (lambda (err)
+                    (approve-log 'warn "Marking %d files %s failed: %s" (length chunk)
+                                 (if viewed "viewed" "not viewed")
+                                 (approve-api-error-message err))
+                    (setq failure (or failure err))
+                    (funcall settle))))))
 
 ;;; Threads
 

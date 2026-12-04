@@ -42,7 +42,7 @@
 ;; that would edit text in a file buffer (c s r R x D C S X i a A)
 ;; are free in a read-only buffer, so the
 ;; commands that change the pull request take them; in visual state,
-;; c s r C act on the selection, and ? opens the dispatch menu on it.
+;; x c s r C act on the selection, and ? opens the dispatch menu on it.
 ;; So are o and O, which open a line: they are Emacs's o and O there,
 ;; open in the browser and fold all but this (go and zp too).  And =,
 ;; the operator that indents, opens the filter menu as in Emacs
@@ -138,16 +138,22 @@
 The first key of a command is the one its dispatch menu shows.")
 
 (defconst approve-evil-visual-bindings
-  '(("c" . approve-comment)
+  '(("x" . approve-toggle-viewed)
+    ("c" . approve-comment)
     ("s" . approve-suggest)
     ("r" . approve-reply)
     ("C" . approve-comment-on-pr)
+    ("]u" . approve-next-unviewed-file)
+    ("[u" . approve-previous-unviewed-file)
     ("?" . approve-dispatch))
   "Keys of `approve-pr-mode' in evil's visual state: (KEY . COMMAND).
-They act on the selection: a comment or suggestion on the selected
-lines of the diff (\\`V' picks them), or a reply or conversation
-comment quoting the selected text.  The dispatch menu keeps the
-selection for the command picked in it.")
+They act on the selection: the files it touches are marked viewed
+\(\\`V' on a file's heading, ]u to the next unviewed one, then x;
+decision D62), a comment or suggestion on the selected lines of the
+diff (\\`V' picks them), or a reply or conversation comment quoting
+the selected text.  ]u and [u extend it, as in normal state they
+move.  The dispatch menu keeps the selection for the command picked
+in it.")
 
 (defconst approve-evil-file-bindings
   '(("]c" . approve-file-next-change)
@@ -358,7 +364,11 @@ state."
   (dolist (binding approve-evil-input-bindings)
     (evil-define-key* 'normal approve-input-mode-map (kbd (car binding)) (cdr binding)))
   ;; A thread picked anywhere is a jump: C-o comes back (decision D52).
-  (evil-add-command-properties #'approve-jump-thread :jump t))
+  (evil-add-command-properties #'approve-jump-thread :jump t)
+  ;; ]u and [u move as motions do in visual state, extending the
+  ;; selection of files to mark viewed (decision D62).
+  (dolist (command '(approve-next-unviewed-file approve-previous-unviewed-file))
+    (evil-add-command-properties command :keep-visual t)))
 
 (approve-evil-setup)
 

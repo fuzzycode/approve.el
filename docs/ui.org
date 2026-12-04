@@ -186,7 +186,8 @@ Notes:
 Notes:
 - Diff file headings say which files are viewed:
   ✓ viewed (dim), · not viewed, ↻ viewed but changed since (GitHub's
-  =DISMISSED=, highlighted); =v= toggles it, and the Diff heading counts
+  =DISMISSED=, highlighted); =v= toggles it, on every file a region
+  touches too (evil: =V=, =]u=, =x=; [[file:decisions.org::*D62 Several files marked viewed at once: the region picks them, one request sends them][D62]]), and the Diff heading counts
   the viewed files.  Then an icon of the change (the =file-*= icons: added,
   modified, deleted, renamed, copied, mode changed), in the =approve-file-*=
   faces; eldoc says it in words.  Then the path; the size is in the file
@@ -1449,7 +1450,7 @@ Keys are a draft to check in Phases 1–2.  Principles:
 | React                         | =+=             | =+=                     | comment, description;      |
 |                               |                 |                         | ditto                      |
 | Hide / unhide a comment       | =H=             | via =?=                 | comment, review            |
-| Toggle viewed                 | =v=             | =x=                     | file                       |
+| Toggle viewed                 | =v=             | =x=                     | file; region of files      |
 | Submit review…                | =S=             | =S=                     | any                        |
 | Discard pending review        | =X=             | =X=                     | any                        |
 | Conversation comment          | =C=             | =C=                     | any                        |
@@ -1496,9 +1497,10 @@ sends with =RET= too.  In Approve's minibuffer prompts (the pickers, reasons,
 reactions, a file, a URL), =C-c C-c= does what =RET= does: it is the key that
 applies and sends everywhere ([[file:decisions.org::*D40 C-c C-c applies and sends, everywhere][D40]]).
 
-In evil's visual state, =c=, =s=, =r= and =C= act on the selection: =V= picks
-lines of the diff to comment on or suggest a change of, and selected text is
-quoted by a reply or a conversation comment.  =?= opens the dispatch there
+In evil's visual state, =x=, =c=, =s=, =r= and =C= act on the selection: =V= picks
+lines of the diff to comment on or suggest a change of, or files to mark
+viewed (=]u= and =[u= extend it to the next unviewed file, [[file:decisions.org::*D62 Several files marked viewed at once: the region picks them, one request sends them][D62]]), and selected text is
+quoted by a reply or a conversation comment.  In Emacs, =v= on a region does the same.  =?= opens the dispatch there
 too, and the command picked in it acts on the selection.  A command that doesn't apply to
 the thing at point applies to the section around it: on a comment's =@author=,
 =r= replies to the comment and =e= edits it.  A range is named as GitHub does:

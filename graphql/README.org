@@ -71,6 +71,10 @@ the buffer-local store ([[file:../docs/decisions.org::*D10 Normalized, buffer-lo
   may still list what was deleted right after ([[file:../docs/decisions.org::*D32 Reviews are written the way GitHub's API allows (SP1)][D32]]).
   =create-pull-request.graphql= answers with the new pull request's id,
   number and URL alone: its own buffer loads it ([[file:../docs/decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]).
+  One mutation has no file: several files marked viewed at once go in
+  one request, a =markFileAsViewed= (or =unmarkFileAsViewed=) aliased
+  for each, which GraphQL can't write for a list of any length, so
+  =approve-mutation-set-files-viewed= makes the text ([[file:../docs/decisions.org::*D62 Several files marked viewed at once: the region picks them, one request sends them][D62]]).
 
 * Includes
 =${include:fragments/user.graphql}= is replaced by that file, relative to

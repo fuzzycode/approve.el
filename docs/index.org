@@ -300,6 +300,13 @@ task only needs the files it touches.
   amended).  =C-c C-c= creates it, gives it the choices, and its own
   buffer takes the window.  The scratch script's =create= group checks it
   live.
+- Asked for by the author on 2026-12-04 ([[file:decisions.org::*D62 Several files marked viewed at once: the region picks them, one request sends them][D62]]): several files marked
+  viewed in one batch.  =v= (evil =x=) on a region acts on every file it
+  touches, in the diff or the file list (evil: =V=, then =]u= =[u= to
+  extend it); those not viewed are marked viewed, or all not viewed
+  when all are.  One request holds a =markFileAsViewed= per file,
+  aliased, 100 a request; a file GitHub refuses is named, the others
+  marked.  The scratch script's =viewed= group checks it live on #4.
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last

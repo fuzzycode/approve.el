@@ -30,7 +30,9 @@
 ;; The commands of a PR buffer that change the pull request on GitHub
 ;; (docs/ui.org, "Keys"), each a run of the action pipeline (F00):
 ;;
-;;   v   `approve-toggle-viewed'       F04  the file at point, viewed or not
+;;   v   `approve-toggle-viewed'       F04  the file at point, viewed or not;
+;;                                          with a region, the files it
+;;                                          touches, in one request (D62)
 ;;   c   `approve-comment'             F05  on the lines, region or file at
 ;;                                          point; elsewhere on the PR (F10)
 ;;   s   `approve-suggest'             F06  a suggested change of the lines
@@ -71,6 +73,7 @@
 (require 'seq)
 (require 'subr-x)
 (require 'magit-section)
+(require 'approve-log)
 (require 'approve-model)
 (require 'approve-context)
 (require 'approve-diff)
@@ -196,6 +199,20 @@ its visual state)."
              (seq-find (lambda (file) (equal (alist-get 'path file) path))
                        (approve-pr-list-fields 'files '(path viewerViewedState)))))
 
+(defun approve-commands--viewed-states ()
+  "Return a table of the viewed state of each changed file, by path."
+  (let ((table (make-hash-table :test #'equal)))
+    (dolist (file (approve-pr-list-fields 'files '(path viewerViewedState)))
+      (puthash (alist-get 'path file) (alist-get 'viewerViewedState file) table))
+    table))
+
+(defun approve-commands--path-table (paths)
+  "Return a table of PATHS, to tell quickly whether a path is one of them."
+  (let ((table (make-hash-table :test #'equal)))
+    (dolist (path paths)
+      (puthash path t table))
+    table))
+
 (defun approve-commands--file-section-at-point ()
   "Return the diff's file section point is in, or nil."
   (let ((section (magit-current-section)))
@@ -203,49 +220,127 @@ its visual state)."
       (setq section (oref section parent)))
     section))
 
-(defun approve-commands--fold-viewed (path move)
-  "Fold the diff of PATH, now viewed; with MOVE, move on from it.
-Moving on goes to the next unviewed file when
-`approve-viewed-advance' says so, else to the folded file's heading."
-  (when-let* ((section (approve-commands--find-section 'approve-file-section path)))
-    (magit-section-hide section)
-    (when move
-      (approve-commands--show-at section)
+(defun approve-commands--file-sections ()
+  "Return the sections of the files of the file list and the diff.
+They are in buffer order: the file list's entries, then the diff's
+files."
+  (when magit-root-section
+    (seq-filter (lambda (section)
+                  (memq (oref section type) '(approve-file-entry-section approve-file-section)))
+                (seq-mapcat (lambda (top)
+                              (and (memq (oref top type)
+                                         '(approve-files-section approve-diff-section))
+                                   (oref top children)))
+                            (oref magit-root-section children)))))
+
+(defun approve-commands--region-file-sections ()
+  "Return the sections of the files the region touches, in buffer order.
+They are the files of the file list and of the diff whose text the
+region covers, if only a part of it: from a file's heading to
+another's, or from a line of one file's diff to a line of another's.
+A region that ends at the start of a line leaves that line out, as
+evil's selection of whole lines ends there.  Return nil without an
+active region, and when it touches no file."
+  (when (use-region-p)
+    (let* ((start (region-beginning))
+           (end (save-excursion
+                  (goto-char (region-end))
+                  (if (and (bolp) (> (point) start)) (1- (point)) (point)))))
+      (seq-filter (lambda (section)
+                    (and (<= (oref section start) end) (> (oref section end) start)))
+                  (approve-commands--file-sections)))))
+
+(defun approve-commands--fold-viewed (paths move)
+  "Fold the diffs of PATHS, now viewed; with MOVE, move on from them.
+Moving on goes to the next unviewed file after the last of them when
+`approve-viewed-advance' says so, else to that last one's heading."
+  (let ((table (approve-commands--path-table paths))
+        (last nil))
+    (dolist (section (approve-commands--file-sections))
+      (when (and (eq (oref section type) 'approve-file-section)
+                 (gethash (oref section value) table))
+        (magit-section-hide section)
+        (setq last section)))
+    (when (and move last)
+      (approve-commands--show-at last)
       (when approve-viewed-advance
         (ignore-error user-error
           (approve-next-unviewed-file)
           (approve-commands--show-at (magit-current-section)))))))
 
 (defun approve-commands--viewed-preflight ()
-  "Return the context of the file `approve-toggle-viewed' acts on.
-Signal a `user-error' when point is on no file."
-  (approve-action-context (lambda (context)
-                            (and (plist-get context :path)
-                                 (memq (plist-get context :kind)
-                                       '(file line lines thread code))))
-                          "Put point on a file, in the file list or the diff"))
+  "Return the paths of the files `approve-toggle-viewed' acts on.
+They are the files the region touches in the file list or the diff
+\(decision D62), else the file at point.  Signal a `user-error' when
+there is none."
+  (if-let* ((sections (approve-commands--region-file-sections)))
+      (seq-uniq (mapcar (lambda (section) (oref section value)) sections))
+    (list (plist-get (approve-action-context
+                      (lambda (context)
+                        (and (plist-get context :path)
+                             (memq (plist-get context :kind)
+                                   '(file line lines thread code))))
+                      "Put point on a file, in the file list or the diff")
+                     :path))))
 
 (put 'approve-toggle-viewed 'approve-preflight #'approve-commands--viewed-preflight)
+
+(defun approve-commands--report-unmarked (targets marked viewed)
+  "Say which of the files TARGETS GitHub left out of MARKED, if any.
+VIEWED says whether they were to be marked viewed."
+  (let* ((table (approve-commands--path-table marked))
+         (missed (seq-remove (lambda (path) (gethash path table)) targets)))
+    (when missed
+      (message "Approve: could not mark %d of %d files %s: %s%s (see %s)"
+               (length missed) (length targets) (if viewed "viewed" "not viewed")
+               (string-join (seq-take missed 3) ", ")
+               (if (nthcdr 3 missed) ", …" "")
+               approve-log-buffer-name))))
 
 (defun approve-toggle-viewed ()
   "Mark the file at point viewed, or not viewed when it is (flow F04).
 Point may be on the file in the file list, on its heading in the
 diff, or on any line of its diff.  Marking it viewed from the diff
-folds it; see `approve-viewed-advance'."
+folds it; see `approve-viewed-advance'.
+
+With an active region, act on every file it touches in the file
+list or the diff, in one request (decision D62): from a file's
+heading to another's, or evil's selection of their lines (\\`V').
+When one of them is not viewed, mark those that are not viewed; when
+all are, mark them all not viewed."
   (interactive)
-  (let* ((context (approve-commands--viewed-preflight))
-         (path (plist-get context :path))
-         (viewed (equal (approve-commands--viewed-state path) "VIEWED"))
-         (in-diff (and (approve-commands--file-section-at-point) t)))
+  (let* ((paths (approve-commands--viewed-preflight))
+         (in-diff (and (or (seq-find (lambda (section)
+                                       (eq (oref section type) 'approve-file-section))
+                                     (approve-commands--region-file-sections))
+                           (approve-commands--file-section-at-point))
+                       t))
+         (states (approve-commands--viewed-states))
+         (viewed-p (lambda (path) (equal (gethash path states) "VIEWED")))
+         (viewed (seq-every-p viewed-p paths))
+         (targets (if viewed paths (seq-remove viewed-p paths)))
+         (several (cdr targets)))
+    (deactivate-mark)
     (approve-action-run
-     :what (format "mark %s %s" path (if viewed "not viewed" "viewed"))
-     :marks `((section approve-file-section ,path) (section approve-file-entry-section ,path))
+     :what (format "mark %s %s"
+                   (if several (format "%d files" (length targets)) (car targets))
+                   (if viewed "not viewed" "viewed"))
+     :marks (mapcan (lambda (path)
+                      `((section approve-file-section ,path)
+                        (section approve-file-entry-section ,path)))
+                    targets)
      :send (lambda (_text callback errorback)
-             (approve-mutation-set-file-viewed path (not viewed)
-                                               :callback callback :errorback errorback))
-     :done (lambda (_state)
-             (unless viewed
-               (approve-commands--fold-viewed path in-diff))))))
+             (if several
+                 (approve-mutation-set-files-viewed targets (not viewed)
+                                                    :callback callback :errorback errorback)
+               (approve-mutation-set-file-viewed (car targets) (not viewed)
+                                                 :callback callback :errorback errorback)))
+     :done (lambda (result)
+             (let ((marked (if several result targets)))
+               (when several
+                 (approve-commands--report-unmarked targets marked (not viewed)))
+               (unless viewed
+                 (approve-commands--fold-viewed marked in-diff)))))))
 
 ;;; Comments on code (c, s)
 

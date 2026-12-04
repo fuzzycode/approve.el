@@ -190,23 +190,41 @@ No network.  This is mostly magit-section plus jumps.
 #+end_example
 
 * F04 Mark a file viewed
+One file, or every file a region touches, in one request ([[file:decisions.org::*D62 Several files marked viewed at once: the region picks them, one request sends them][D62]]).
+
 #+begin_example
- [user] v on a file heading, file entry, or any line inside a file's diff
+ [user] v on a file heading, file entry, or any line inside a file's diff,
+        or on a region over several files (evil: V, ]u ]u …, x)
+        │
+        ▼
+     ◇ region touches files? ◇──yes──▶ those files ──┐
+        │ no                                          │
+        ▼                                             │
+     the file at point ◀──────────────────────────────┘
         │
         ▼
      ◇ state? ◇
-        ├─ VIEWED ──────────────▶ unmarkFileAsViewed
-        └─ UNVIEWED/DISMISSED ──▶ markFileAsViewed
+        ├─ all VIEWED ─────────────▶ unmark them all
+        └─ any UNVIEWED/DISMISSED ─▶ mark those viewed
         │
         ▼
- F00 pipeline (no text) ─▶ patch file's viewerViewedState
+     ◇ one file? ◇──yes──▶ markFileAsViewed / unmarkFileAsViewed
+        │ no
+        ▼
+     one request, a field per file (file0: markFileAsViewed …),
+     100 files a request at most, more requests queued
         │
+        ▼
+ F00 pipeline (no text) ─▶ patch the files' viewerViewedState
+        │                  (a file GitHub refuses stays, and is named;
+        │                   none marked: the action fails)
         ▼
  ┌──────────────────────────────────────────┐
- │ marking viewed collapses the file and,   │
- │ when v was pressed in its diff and       │
+ │ marking viewed collapses the files and,  │
+ │ when v was pressed in the diff and       │
  │ approve-viewed-advance is t (default),   │
  │ moves point to the next unviewed file    │
+ │ after the last of them                   │
  └──────────────────────────────────────────┘
 #+end_example
 

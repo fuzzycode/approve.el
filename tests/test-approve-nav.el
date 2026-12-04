@@ -52,6 +52,15 @@
       (approve-next-unviewed-file)
       (expect (cdr (test-nav--section-at-point)) :to-equal "README.md")))
 
+  (it "keeps the region active, so it selects files to mark viewed (D62)"
+    (test-nav--with-medium
+      (let ((deactivate-mark nil))
+        (approve-nav-goto-file "Makefile")
+        (approve-next-unviewed-file)
+        ;; Expanding the file drew its diff, a change of the buffer.
+        (expect (oref (magit-current-section) hidden) :to-be nil)
+        (expect deactivate-mark :to-be nil))))
+
   (it "goes to the next and previous unresolved thread, in diff order"
     (test-nav--with-medium
       (approve-next-thread)
@@ -434,7 +443,7 @@
       (expect (current-kill 0) :to-equal "bob-example"))))
 
 (describe "approve-evil"
-  (it "starts input buffers in insert state, and makes picking a thread a jump"
+  (it "starts input buffers in insert state, makes picking a thread a jump, and ]u a motion"
     (let ((initial nil)
           (properties nil))
       (cl-letf (((symbol-function 'evil-define-key*) #'ignore)
@@ -444,7 +453,11 @@
                  (lambda (command &rest props) (push (cons command props) properties))))
         (load "approve-evil" nil t))
       (expect initial :to-equal '((approve-input-mode . insert)))
-      (expect properties :to-equal '((approve-jump-thread :jump t)))))
+      ;; ]u and [u extend a visual selection of files to mark viewed (D62).
+      (expect (reverse properties)
+              :to-equal '((approve-jump-thread :jump t)
+                          (approve-next-unviewed-file :keep-visual t)
+                          (approve-previous-unviewed-file :keep-visual t)))))
 
   (it "binds Approve's keys in normal state without shadowing motions"
     (let ((bound nil))

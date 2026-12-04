@@ -1390,6 +1390,51 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   requests come from; GitHub's lists keep it possible from anywhere
   (D36).  Templates are where GitHub starts; users with their own,
   or several repositories' conventions, need a say.
+** D62 Several files marked viewed at once: the region picks them, one request sends them
+- Status :: accepted (2026-12-04, by the author, who asked to mark
+  several files of the diff viewed in one batch, and chose the region
+  over marks of their own, one request over one per file, and marking
+  the rest viewed when some are)
+- Decision ::
+  - =v= (evil =x=) with an active region acts on every file it
+    touches, in the diff or the file list: from a file's heading into
+    another's, or from a line of one file's diff to a line of
+    another's.  A region that ends at the start of a line leaves that
+    line out, as evil's selection of whole lines ends there.  In
+    evil, =V= selects, =x= marks; in visual state =]u= and =[u= move
+    as motions, so =V ]u ]u x= marks the file at point and the next
+    two unviewed ones.  A region inside one file is that file, as
+    before.  The region goes once the command has it.
+  - When one of the files is not viewed, those that are not are
+    marked viewed; when all are, all are marked not viewed: the
+    toggle of one file, for many.
+  - GitHub's =markFileAsViewed= takes one file, and no mutation takes
+    several.  One request holds one for each file, aliased (=file0:=,
+    =file1:= …, the paths in =$path0= …), up to 100 files a request,
+    more files in more requests through the queue ([[*D15 Mutations are serialized; queries run in parallel][D15]]).  GitHub ran
+    250 in one request in two seconds.  GraphQL can't repeat a field
+    for a list, so this text is made in =approve-mutations.el=
+    (=approve-mutation-set-files-viewed=), the one exception to
+    [[*D08 GraphQL files with fragment includes][D08]]'s files; each field selects what
+    =mark-file-as-viewed.graphql= does.  One file still goes through
+    that file.
+  - A file GitHub refuses (no longer in the pull request: =null= for
+    its field, an =UNPROCESSABLE= error) is left as it was; the
+    others are marked, the echo area names the refused ones and
+    points to the log.  When GitHub marks none, the action fails as
+    any does ([[*D14 No optimistic updates][D14]]).
+  - As for one file, the files marked viewed fold in the diff, and
+    from the diff point goes to the next unviewed file after the last
+    of them (=approve-viewed-advance=).
+  - Marks of actions in flight are found in one walk of the buffer's
+    sections, however many files wait: 200 marks took 320 ms a redraw
+    on a pull request of 4 200 files, one walk each, and take 2.5 ms.
+- Why :: The region is how Magit acts on several sections at once
+  (staging files), and evil's visual selection how its users pick
+  lines to comment on already ([[*D17 Evil is supported, never required][D17]]): no new key, no state to keep
+  or show.  One request answers in about the time of one file, where
+  one per file would take half a second each; it costs one request of
+  the rate limit, not one per file.
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)
 - Decision :: All network calls go through =approve-api.el=, which wraps

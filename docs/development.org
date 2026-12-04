@@ -211,7 +211,9 @@ repository: commands under development, spikes, recording fixtures.
   grep -E '^(PASS|FAIL|ERROR)' /tmp/scratch.log
   #+end_src
   The checks come in groups (=approve-scratch-step-groups=): =review=
-  (the review's writes, above), =metadata= (labels, assignees,
+  (the review's writes, above), =viewed= (five of #4's files and one it
+  doesn't have marked viewed in two requests, then not viewed: D62),
+  =metadata= (labels, assignees,
   milestone and review requests on #8, each undone after) and
   =suggestions= (on #10: a single comment suggests a change of line 20
   of =sp7/plain.txt=, which is committed through Approve, a second

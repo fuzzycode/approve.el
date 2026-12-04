@@ -32,6 +32,14 @@
 (defvar test-commands--answer nil
   "A function of a mutation request that returns GitHub's data.")
 
+(defun test-commands--mutation-p (request)
+  "Return non-nil if REQUEST is a mutation.
+It names a file of mutations/, or its text is one, as several files
+marked viewed at once are (decision D62)."
+  (if-let* ((name (plist-get request :name)))
+      (string-prefix-p "mutations/" name)
+    (string-prefix-p "mutation " (or (plist-get request :query) ""))))
+
 (defmacro test-commands--with-pr (&rest body)
   "Run BODY in the medium PR's buffer, GitHub faked for mutations.
 Queries are answered from the fixture, mutations by
@@ -41,7 +49,7 @@ Queries are answered from the fixture, mutations by
      (let* ((replay approve-api-transport)
             (approve-api-transport
              (lambda (request)
-               (if (string-prefix-p "mutations/" (or (plist-get request :name) ""))
+               (if (test-commands--mutation-p request)
                    (progn
                      (push request test-commands--requests)
                      (let ((timer (run-at-time 0 nil (plist-get request :on-success)
@@ -114,6 +122,27 @@ Queries are answered from the fixture, mutations by
             (forward-line 1))))
       (or found (error "No line %s %s:%s" side path number)))))
 
+(defun test-commands--select-files (type from to)
+  "Select the sections of TYPE from the one of FROM to the one of TO.
+The region goes from the start of FROM's heading into TO's, as a
+user selects files; the mark stays active (`transient-mark-mode')."
+  (let ((first (or (approve-test-find-section type from) (error "No section %s" from)))
+        (last (or (approve-test-find-section type to) (error "No section %s" to))))
+    (setq-local transient-mark-mode t)
+    (goto-char (oref first start))
+    (push-mark (point) t t)
+    (goto-char (1+ (oref last start)))))
+
+(defun test-commands--files-viewed-answer (request)
+  "Return GitHub's answer to REQUEST, which marks several files viewed.
+Each file, fileN for the variable pathN, answers with the PR."
+  (delq nil (mapcar (lambda (variable)
+                      (let ((name (symbol-name (car variable))))
+                        (and (string-prefix-p "path" name)
+                             (list (intern (concat "file" (substring name 4)))
+                                   '(pullRequest (__typename . "PullRequest") (id . "x"))))))
+                    (plist-get request :variables))))
+
 (defun test-commands--goto-section (type value)
   "Move point to the heading of the section of TYPE with VALUE.
 The threads of parser.go are drawn once its diff is expanded."
@@ -178,7 +207,97 @@ The threads of parser.go are drawn once its diff is expanded."
     (it "says what the command needs elsewhere"
       (test-commands--with-pr
         (goto-char (point-min))
-        (expect (call-interactively #'approve-toggle-viewed) :to-throw 'user-error))))
+        (expect (call-interactively #'approve-toggle-viewed) :to-throw 'user-error)))
+
+    (describe "with a region over several files (D62)"
+      (it "marks those not viewed viewed, in one request, folds them and moves on"
+        (test-commands--with-pr
+          (setq test-commands--answer #'test-commands--files-viewed-answer)
+          ;; engine.go to scheduler.go: legacy.go between them is viewed.
+          (test-commands--select-files 'approve-file-section "internal/engine/engine.go"
+                                       "internal/engine/scheduler.go")
+          (call-interactively #'approve-toggle-viewed)
+          (expect (region-active-p) :to-be nil)
+          (test-commands--wait)
+          (expect (length test-commands--requests) :to-equal 1)
+          (expect (test-commands--sent)
+                  :to-equal `(nil ((path0 . "internal/engine/engine.go")
+                                   (path1 . "internal/engine/engine_test.go")
+                                   (path2 . "internal/engine/scheduler.go")
+                                   (pullRequestId . ,(approve-model-ref-id
+                                                      (approve-model-root-ref))))))
+          (expect (plist-get (car test-commands--requests) :query)
+                  :to-match "file2: markFileAsViewed")
+          (dolist (path '("internal/engine/engine.go" "internal/engine/engine_test.go"
+                          "internal/engine/legacy.go" "internal/engine/scheduler.go"))
+            (expect (approve-commands--viewed-state path) :to-equal "VIEWED")
+            (expect (oref (approve-test-find-section 'approve-file-section path) hidden)
+                    :to-be t))
+          (expect (oref (magit-current-section) value) :to-equal "internal/parser/lexer.go")))
+
+      (it "marks them all not viewed when all are viewed"
+        (test-commands--with-pr
+          (setq test-commands--answer #'test-commands--files-viewed-answer)
+          (test-commands--select-files 'approve-file-section "go.mod" "go.sum")
+          (call-interactively #'approve-toggle-viewed)
+          (test-commands--wait)
+          (expect (plist-get (car test-commands--requests) :query)
+                  :to-match "file1: unmarkFileAsViewed")
+          (expect (approve-commands--viewed-state "go.mod") :to-equal "UNVIEWED")
+          (expect (approve-commands--viewed-state "go.sum") :to-equal "UNVIEWED")))
+
+      (it "marks the files of the file list the region covers, and stays there"
+        (test-commands--with-pr
+          (approve-test-show-file-list)
+          (setq test-commands--answer #'test-commands--files-viewed-answer)
+          (test-commands--select-files 'approve-file-entry-section "README.md" "docs/usage.md")
+          (call-interactively #'approve-toggle-viewed)
+          (test-commands--wait)
+          ;; README.md, assets/logo.png and docs/usage.md; main.go is viewed.
+          (expect (mapcar #'cdr (seq-filter (lambda (variable)
+                                              (string-prefix-p "path" (symbol-name
+                                                                      (car variable))))
+                                            (cadr (test-commands--sent))))
+                  :to-equal '("README.md" "assets/logo.png" "docs/usage.md"))
+          (expect (approve-commands--viewed-state "assets/logo.png") :to-equal "VIEWED")
+          (expect (oref (magit-current-section) type) :to-be 'approve-file-entry-section)))
+
+      (it "says which files GitHub did not mark, and marks the others"
+        (test-commands--with-pr
+          (setq test-commands--answer
+                (lambda (request)
+                  (let ((answer (test-commands--files-viewed-answer request)))
+                    (setcdr (assq 'file1 answer) nil)
+                    answer)))
+          (test-commands--select-files 'approve-file-section "internal/render/render.go"
+                                       "internal/render/templates/page.tmpl")
+          (call-interactively #'approve-toggle-viewed)
+          (test-commands--wait)
+          (expect (approve-commands--viewed-state "internal/render/render.go")
+                  :to-equal "VIEWED")
+          (expect (approve-commands--viewed-state "internal/render/render_test.go")
+                  :to-equal "UNVIEWED")
+          (expect (approve-commands--viewed-state "internal/render/templates/page.tmpl")
+                  :to-equal "VIEWED")
+          (expect 'message :to-have-been-called-with
+                  "Approve: could not mark %d of %d files %s: %s%s (see %s)"
+                  1 3 "viewed" "internal/render/render_test.go" "" "*approve-log*")))
+
+      (it "acts on the file at point alone when the region stays in it"
+        (test-commands--with-pr
+          (setq test-commands--answer
+                (lambda (_) '((markFileAsViewed
+                               (pullRequest (__typename . "PullRequest") (id . "x"))))))
+          (let ((transient-mark-mode t))
+            (push-mark (test-commands--goto-line "RIGHT" 14) t t)
+            (forward-line 1)
+            (call-interactively #'approve-toggle-viewed))
+          (test-commands--wait)
+          (expect (test-commands--sent)
+                  :to-equal `("mutations/mark-file-as-viewed.graphql"
+                              ((path . ,test-commands--path)
+                               (pullRequestId . ,(approve-model-ref-id
+                                                  (approve-model-root-ref))))))))))
 
   (describe "c (approve-comment)"
     (it "comments on a line, in the pending review, and shows the thread under it"
@@ -681,8 +800,10 @@ The threads of parser.go are drawn once its diff is expanded."
                          ("C" . approve-comment-on-pr) ("S" . approve-submit-review)
                          ("X" . approve-discard-review) ("+" . approve-react)))
         (expect (member (list 'normal (car binding) (cdr binding)) bound) :to-be-truthy))
-      (dolist (binding '(("c" . approve-comment) ("s" . approve-suggest)
-                         ("r" . approve-reply) ("C" . approve-comment-on-pr)))
+      (dolist (binding '(("x" . approve-toggle-viewed) ("c" . approve-comment)
+                         ("s" . approve-suggest) ("r" . approve-reply)
+                         ("C" . approve-comment-on-pr) ("] u" . approve-next-unviewed-file)
+                         ("[ u" . approve-previous-unviewed-file)))
         (expect (member (list 'visual (car binding) (cdr binding)) bound) :to-be-truthy)))))
 
 (provide 'test-approve-commands)

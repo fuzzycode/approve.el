@@ -122,7 +122,9 @@ Signal a `user-error' when the buffer has no such section."
 (defun approve-nav-goto-file (path)
   "Move to the diff of PATH and expand it.  Return its section.
 Signal a `user-error' when the diff doesn't show PATH, as when its
-filters hide it (decision D54)."
+filters hide it (decision D54).  An active region stays: moving to
+a file extends it, as a motion does, so the next unviewed file (]u)
+joins a selection of files to mark viewed (decision D62)."
   (let ((section (or (seq-find (lambda (section) (equal (oref section value) path))
                                (approve-nav--file-sections))
                      (if (and (approve-sections-filtered-p) (approve-pr-file path))
@@ -132,6 +134,8 @@ filters hide it (decision D54)."
                        (user-error "No diff of %s here" path)))))
     (approve-nav--goto section)
     (magit-section-show section)
+    ;; Drawing the diff changed the buffer, which would deactivate the mark.
+    (setq deactivate-mark nil)
     section))
 
 (defun approve-nav--shown-paths ()

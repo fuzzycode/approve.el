@@ -328,6 +328,7 @@ schema on 2026-11-08.
 | Edit / delete it                | =updateIssueComment= / =deleteIssueComment=                                 |
 | Hide (minimize) a comment       | =minimizeComment= / =unminimizeComment=                                     |
 | Viewed                          | =markFileAsViewed= / =unmarkFileAsViewed=                                   |
+| Viewed, several files           | the same, aliased in one request, one field per file (D62)                  |
 | Title, description, base        | =updatePullRequest=                                                         |
 | Labels                          | =addLabelsToLabelable= / =removeLabelsFromLabelable=                        |
 | Assignees                       | =addAssigneesToAssignable= / =removeAssigneesFromAssignable=                |

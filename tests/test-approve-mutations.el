@@ -149,6 +149,75 @@ without, there is none."
               :to-equal "UNVIEWED")
       (expect (length (approve-pr-files)) :to-equal 30)))
 
+  (describe "approve-mutation-set-files-viewed (D62)"
+    (it "marks several files in one request, a markFileAsViewed for each"
+      (test-mutations--with-pr
+        (setq test-mutations--answer
+              (lambda (_request)
+                `((data (file0 (pullRequest (__typename . "PullRequest") (id . ,test-mutations--pr)))
+                        (file1 (pullRequest (__typename . "PullRequest") (id . ,test-mutations--pr)))))))
+        (expect (test-mutations--run #'approve-mutation-set-files-viewed
+                                     '("README.md" "docs/usage.md") t)
+                :to-equal '(t "README.md" "docs/usage.md"))
+        (expect (test-mutations--sent)
+                :to-equal `(nil ((path0 . "README.md") (path1 . "docs/usage.md")
+                                 (pullRequestId . ,test-mutations--pr))))
+        (expect (plist-get (car test-mutations--requests) :query)
+                :to-equal (concat
+                           "mutation MarkFilesAsViewed($pullRequestId: ID!, $path0: String!,"
+                           " $path1: String!) {\n"
+                           "  file0: markFileAsViewed(input: {pullRequestId: $pullRequestId,"
+                           " path: $path0}) {\n"
+                           "    pullRequest {\n      __typename\n      id\n    }\n  }\n"
+                           "  file1: markFileAsViewed(input: {pullRequestId: $pullRequestId,"
+                           " path: $path1}) {\n"
+                           "    pullRequest {\n      __typename\n      id\n    }\n  }\n"
+                           "}\n"))
+        (dolist (path '("README.md" "docs/usage.md"))
+          (expect (alist-get 'viewerViewedState
+                             (seq-find (lambda (file) (equal (alist-get 'path file) path))
+                                       (approve-pr-files)))
+                  :to-equal "VIEWED"))))
+
+    (it "sends more files in more requests, and leaves out those GitHub refuses"
+      (test-mutations--with-pr
+        (setq test-mutations--answer
+              (lambda (request)
+                ;; GitHub refuses docs/usage.md, the second of the first request.
+                (let ((first (equal (alist-get 'path0 (plist-get request :variables))
+                                    "go.mod")))
+                  `((data (file0 (pullRequest (__typename . "PullRequest") (id . "x")))
+                          ,@(and first '((file1))))
+                    ,@(and first '((errors ((type . "UNPROCESSABLE") (path "file1")
+                                            (message . "Filepath must be part of pull request")))))))))
+        (let ((approve-mutation--files-per-request 2))
+          (expect (test-mutations--run #'approve-mutation-set-files-viewed
+                                       '("go.mod" "docs/usage.md" "Makefile") nil)
+                  :to-equal '(t "go.mod" "Makefile")))
+        (expect (length test-mutations--requests) :to-equal 2)
+        (expect (plist-get (car test-mutations--requests) :query)
+                :to-match "\\`mutation UnmarkFilesAsViewed(\\$pullRequestId: ID!, \\$path0: String!) {")
+        (let ((states (mapcar (lambda (file)
+                                (cons (alist-get 'path file) (alist-get 'viewerViewedState file)))
+                              (approve-pr-files))))
+          (expect (alist-get "go.mod" states nil nil #'equal) :to-equal "UNVIEWED")
+          (expect (alist-get "Makefile" states nil nil #'equal) :to-equal "UNVIEWED")
+          (expect (alist-get "docs/usage.md" states nil nil #'equal) :to-equal "UNVIEWED")
+          (expect (alist-get "go.sum" states nil nil #'equal) :to-equal "VIEWED"))))
+
+    (it "fails when GitHub marks none of them"
+      (test-mutations--with-pr
+        (setq test-mutations--answer
+              (lambda (_request)
+                '((data (file0) (file1))
+                  (errors ((type . "UNPROCESSABLE") (path "file0")
+                           (message . "Filepath must be part of pull request"))))))
+        (let ((outcome (test-mutations--run #'approve-mutation-set-files-viewed
+                                            '("a.go" "b.go") t)))
+          (expect (car outcome) :to-be nil)
+          (expect (approve-api-error-message (cdr outcome))
+                  :to-match "Filepath must be part of pull request")))))
+
   (it "refuse before sending when no pull request has loaded"
     (let ((approve-api-transport #'test-mutations--transport)
           (test-mutations--requests nil))
