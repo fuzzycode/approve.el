@@ -267,26 +267,39 @@ They are its owner (the PR buffer) and the buffers that use its store."
                       (eq (buffer-local-value 'approve-model-store-buffer buffer) owner)))
                 (buffer-list))))
 
-(defun approve-action--sections (type value)
-  "Return the sections of TYPE whose value is VALUE, in buffer order."
-  (let ((found nil))
-    (when magit-root-section
-      (magit-map-sections (lambda (section)
-                            (when (and (eq (oref section type) type)
-                                       (equal (oref section value) value))
-                              (push section found)))
-                          magit-root-section))
-    (nreverse found)))
+(defun approve-action--section-table (marks)
+  "Return the sections MARKS name, in a table keyed by (TYPE . VALUE).
+MARKS are the marks of the actions in flight; their (section TYPE
+VALUE) are looked for in one walk of the buffer's sections, however
+many there are, as when many files are marked viewed at once.  Each
+value is a list of sections, in buffer order."
+  (let ((wanted (make-hash-table :test #'equal))
+        (table (make-hash-table :test #'equal)))
+    (dolist (mark marks)
+      (pcase mark
+        (`(section ,type ,value) (puthash (cons type value) t wanted))))
+    (when (and magit-root-section (> (hash-table-count wanted) 0))
+      (let ((types (delete-dups (mapcar #'car (hash-table-keys wanted)))))
+        (magit-map-sections (lambda (section)
+                              (when (memq (oref section type) types)
+                                (let ((key (cons (oref section type) (oref section value))))
+                                  (when (gethash key wanted)
+                                    (push section (gethash key table))))))
+                            magit-root-section))
+      (maphash (lambda (key sections) (puthash key (nreverse sections) table)) table))
+    table))
 
-(defun approve-action--mark-groups (mark)
+(defun approve-action--mark-groups (mark sections)
   "Return the lines MARK covers in the current buffer, in groups.
 Each group is a list of the positions where its lines start: the
 heading of one section, or the lines of a range.  MARK is
-\(section TYPE VALUE) or (lines RANGE); see `approve-action-run'."
+\(section TYPE VALUE) or (lines RANGE); see `approve-action-run'.
+SECTIONS is the table of the sections marks name, from
+`approve-action--section-table'."
   (pcase mark
     (`(section ,type ,value)
      (mapcar (lambda (section) (list (oref section start)))
-             (approve-action--sections type value)))
+             (gethash (cons type value) sections)))
     (`(lines ,range)
      (and-let* ((starts (approve-diff-range-positions range)))
        (list starts)))))
@@ -309,13 +322,17 @@ With ICON, the loading icon follows the line."
 A redraw draws the text anew, so it runs after each one."
   (mapc #'delete-overlay approve-action--overlays)
   (setq approve-action--overlays nil)
-  (dolist (entry (approve-session-get :inflight))
-    (dolist (mark (cdr entry))
-      (dolist (group (approve-action--mark-groups mark))
-        (let ((last (car (last group))))
-          (dolist (start group)
-            (push (approve-action--mark-line start (eql start last))
-                  approve-action--overlays)))))))
+  (let* ((entries (approve-session-get :inflight))
+         (sections (approve-action--section-table (mapcan (lambda (entry)
+                                                            (copy-sequence (cdr entry)))
+                                                          entries))))
+    (dolist (entry entries)
+      (dolist (mark (cdr entry))
+        (dolist (group (approve-action--mark-groups mark sections))
+          (let ((last (car (last group))))
+            (dolist (start group)
+              (push (approve-action--mark-line start (eql start last))
+                    approve-action--overlays))))))))
 
 (defun approve-action--decorate-all ()
   "Mark what waits for GitHub in every buffer of the current PR."
