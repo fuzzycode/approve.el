@@ -281,12 +281,15 @@ With a batch, <code>x</code> commits the batch wherever point is.</p>
 </div>
 </section>
 <section class="shot" id="F24">
-<h2>F24 Create a pull request <span class="ref">M-x approve-create-pull-request · N · D60 · D61 · Phase 8</span></h2>
-<p>As Magit commits: the changes in one window, the text below. From the branch a clone has checked out (pushed
-first when you say so), else from GitHub's lists; into the default branch of the fork's parent, else of the
-repository. GitHub compares the branches; the PR buffer's renderers draw the commits and the diff. The text
-starts from the repository's template; <code>C-c C-c</code> creates it, then gives it the reviewers, assignees,
-labels and milestone chosen, and its own buffer takes the window.</p>
+<h2>F24 Create a pull request <span class="ref">M-x approve-create-pull-request · N · D60 · D61 · D63 · Phase 8</span></h2>
+<p>The buffer of the pull request to be is its control center: it opens alone, each part is written from it, and
+<code>C-c C-c</code> there creates it. From the branch a clone has checked out (pushed first when you say so), else
+from GitHub's lists; into the default branch of the fork's parent, else of the repository. GitHub compares the
+branches; the PR buffer's renderers draw the commits and the diff. The title starts as the one commit's, else the
+branch's; the description as the repository's template, which GitHub renders in its section. <code>t</code> and
+<code>d</code> write them in an input, where <code>C-c C-c</code> saves them in the buffer. <code>C-c C-c</code> in
+the buffer saves a part still open, creates the pull request, then gives it the reviewers, assignees, labels and
+milestone chosen, and its own buffer takes the window.</p>
 <div class="flow">
 <!-- svg F24 -->
 </div>

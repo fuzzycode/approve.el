@@ -27,8 +27,9 @@
 
 ;;; Commentary:
 
-;; Creating a pull request (docs/flows.org, F24; decision D61), as
-;; Magit commits: the changes in one window, the text below.
+;; Creating a pull request (docs/flows.org, F24; decisions D61 and
+;; D63).  Its buffer is the control center: it shows the pull request
+;; to be, each part is written from it, and it creates it.
 ;;
 ;;   M-x approve-create-pull-request
 ;;
@@ -40,21 +41,25 @@
 ;;   first when the user says so.  With C-u, or outside a clone, the
 ;;   repository and the branches are read from GitHub's lists.
 ;; - The new pull request's buffer (`approve-create-mode') shows where
-;;   it goes, what it holds and what will come with it: the branches,
-;;   the commits and the diff GitHub compares (REST compare), drawn by
-;;   the PR buffer's renderers, and the reviewers, assignees, labels,
-;;   milestone and draft state, which the PR buffer's keys choose
-;;   (l a A M D), and the template.  Its store's root is the pull
-;;   request to be: nothing in it is GitHub's until it is created.
-;; - Its text is written below, in an input buffer: the title on the
-;;   first line, then the description, which starts from the
+;;   it goes, what it holds and what will come with it: its title, the
+;;   branches, the commits and the diff GitHub compares (REST compare),
+;;   drawn by the PR buffer's renderers, the reviewers, assignees,
+;;   labels, milestone and draft state, which the PR buffer's keys
+;;   choose (l a A M D), the template, and the description as GitHub
+;;   renders it.  Its store's root is the pull request to be: nothing
+;;   in it is GitHub's until it is created.
+;; - The title and the description start as GitHub would have them:
+;;   the one commit's title, else the branch's name in words; the
 ;;   repository's template as GitHub finds it, or the user's
-;;   (`approve-create-template').  C-c C-n goes from place to place in
-;;   it, C-c C-x checks a task, C-c C-d inserts a <details> block
-;;   (approve-input.el, decision D60).
-;; - C-c C-c creates it (createPullRequest), then gives it the
-;;   choices, and shows its own buffer.  The text stays a draft until
-;;   GitHub has it, for the session, even when the buffer is killed.
+;;   (`approve-create-template').  t writes the title on one line, d
+;;   the description below (C-c C-n goes from place to place in it,
+;;   C-c C-x checks a task, C-c C-d inserts a <details> block:
+;;   approve-input.el, decision D60).  C-c C-c there saves the part
+;;   here, and nothing goes to GitHub.
+;; - C-c C-c in the buffer creates it (createPullRequest), with what a
+;;   part still open says, then gives it the choices, and shows its own
+;;   buffer.  The title and the description are kept for the session
+;;   when the buffer is killed, until GitHub has them.
 ;;
 ;; Layer rules: this is the actions layer, with the buffer of a pull
 ;; request to be.  It reads the store, asks through the operations and
@@ -143,9 +148,10 @@ others.  To have none in one repository:
 (defcustom approve-create-input-display-action
   '((display-buffer-reuse-window display-buffer-below-selected)
     (window-height . 0.5))
-  "How the text of a new pull request is shown: a `display-buffer' action.
-The default shows it below its buffer, half as high, as a template
-is longer than a comment.  To write in the same window:
+  "How the description of a new pull request is shown while it is written.
+A `display-buffer' action.  The default shows it below its buffer,
+half as high, as a template is longer than a comment.  To write in
+the same window:
 
   (setq approve-create-input-display-action
         \\='((display-buffer-same-window)))"
@@ -154,6 +160,7 @@ is longer than a comment.  To write in the same window:
 
 (defcustom approve-create-sections-hook
   '(approve-create-insert-header-section
+    approve-create-insert-description-section
     approve-insert-commits-section
     approve-insert-diff-section)
   "The sections of a new pull request's buffer, in order.
@@ -184,14 +191,29 @@ Its :repository is GitHub's, from graphql/queries/new-pull-request.graphql.")
 (defvar-local approve-create--template nil
   "The template the description started from, a plist (:path :text), or nil.")
 
-(defvar-local approve-create--described nil
-  "Non-nil once the description was opened by itself, after loading.")
+(defvar-local approve-create--initial nil
+  "The title and description GitHub would give the pull request: (TITLE . BODY).
+Nil until its comparison and templates are in.  The pull request's
+own, its `title' and `body', start as these and follow them until
+they are written (`approve-create--fill').")
+
+(defvar-local approve-create--rendered-body nil
+  "The description whose rendering is shown, or asked of GitHub.")
+
+(defvar-local approve-create--render-error nil
+  "Why GitHub could not render the description, an error, or nil.")
+
+(defvar-local approve-create--created nil
+  "Non-nil once GitHub has the pull request: nothing is kept then.")
 
 (defvar-local approve-create--header-line nil
   "The header line of the buffer, computed at each redraw.")
 
 (defvar approve-create--drafts (make-hash-table :test #'equal)
-  "The texts of new pull requests whose buffer was killed, by target.
+  "What was written for new pull requests whose buffer was killed.
+By `approve-create--key'; each is a plist (:title :body :template
+:drafts): the title and description, the template the description
+started from, and the drafts of their inputs, ((TARGET . TEXT) ...).
 They are kept for the session, so writing one again starts from it.")
 
 ;;; The pull request to be
@@ -217,14 +239,19 @@ That is its branch, or OWNER:BRANCH for a fork's."
   "Return the OWNER/NAME of REPOSITORY, GitHub's."
   (alist-get 'nameWithOwner repository))
 
-(defun approve-create--target ()
-  "Return the key of the text of the pull request: its draft's target.
+(defun approve-create--key ()
+  "Return the key of the pull request to be, which its kept text is under.
 It doesn't name the base branch, which may change while it is
 written."
-  (list 'new-pull-request (approve-model-meta :host)
+  (list (approve-model-meta :host)
         (approve-create--name approve-create--base)
         (approve-create--name (plist-get approve-create--head :repository))
         (plist-get approve-create--head :branch)))
+
+(defun approve-create--target (part)
+  "Return the target of the input of PART, `title' or `description'.
+It is the key of its draft (`approve-input-read')."
+  (cons 'new-pull-request (cons part (approve-create--key))))
 
 (defun approve-create--compare-url (base-repository base head &optional files)
   "Return GitHub's page that opens a pull request of HEAD into BASE.
@@ -267,11 +294,15 @@ lines).  Its id is not GitHub's: it names the branches."
       (milestone)
       ,@(approve-create--urls base-branch))))
 
-(defun approve-create--set (field value)
-  "Make VALUE the FIELD of the pull request to be, and redraw."
+(defun approve-create--patch (field value)
+  "Make VALUE the FIELD of the pull request to be, without redrawing."
   (approve-model-patch `((__typename . "PullRequest")
                          (id . ,(approve-model-ref-id (approve-model-root-ref)))
-                         (,field . ,value)))
+                         (,field . ,value))))
+
+(defun approve-create--set (field value)
+  "Make VALUE the FIELD of the pull request to be, and redraw."
+  (approve-create--patch field value)
   (approve-create-redraw))
 
 (defun approve-create--commits ()
@@ -353,7 +384,7 @@ gives any."
             (and from (not (equal from (approve-create--name approve-create--base)))
                  (concat " from " from)))))
 
-;;; The text
+;;; The title and the description
 
 (defun approve-create--humanize (branch)
   "Return BRANCH as GitHub makes a title of it: words, the first capitalized.
@@ -368,24 +399,80 @@ Example: \"feature/add-presets\" => \"Feature/add presets\"."
   (string-trim (string-join (cdr (split-string (or (alist-get 'message commit) "") "\n"))
                             "\n")))
 
-(defun approve-create--initial-text (template)
-  "Return the text a new pull request starts as, from TEMPLATE or nil.
-As on GitHub, the title is the commit's of a pull request of one
-commit, else its branch's name in words; the description is the
-template, else that one commit's message after its title."
+(defun approve-create--initial-parts (template)
+  "Return the title and description a new pull request starts as: (TITLE . BODY).
+TEMPLATE is a plist (:path :text), or nil.  As on GitHub, the title
+is the commit's of a pull request of one commit, else its branch's
+name in words; the description is the template, else that one
+commit's message after its title."
   (let* ((commits (approve-create--commits))
-         (one (and (= (length commits) 1) (car commits)))
-         (title (if one
-                    (alist-get 'messageHeadline one)
-                  (approve-create--humanize (plist-get approve-create--head :branch))))
-         (body (cond (template (plist-get template :text))
-                     (one (approve-create--commit-body one))
-                     (t ""))))
-    (concat title "\n\n" (string-trim-right body) "\n")))
+         (one (and (= (length commits) 1) (car commits))))
+    (cons (if one
+              (alist-get 'messageHeadline one)
+            (approve-create--humanize (plist-get approve-create--head :branch)))
+          (string-trim-right (cond (template (plist-get template :text))
+                                   (one (approve-create--commit-body one))
+                                   (t ""))))))
 
-(defun approve-create--input ()
-  "Return the open input buffer of the pull request's text, or nil."
-  (approve-input-find (approve-create--target)))
+(defun approve-create--fill ()
+  "Give the pull request the title and description GitHub would.
+A part written here, or kept from an earlier buffer, stays; the
+others follow what GitHub would give, as the branch it goes into or
+the templates change.  GitHub renders the description."
+  (let* ((template (or approve-create--template (car (approve-create--templates))))
+         (parts (approve-create--initial-parts template))
+         (old approve-create--initial)
+         (title (approve-pr-field 'title))
+         (body (approve-pr-field 'body)))
+    (setq approve-create--initial parts
+          approve-create--template template)
+    (when (or (null title) (equal title (car old)))
+      (approve-create--patch 'title (car parts)))
+    (when (or (null body) (equal body (cdr old)))
+      (approve-create--patch 'body (cdr parts)))
+    (approve-create--render-body)))
+
+(defun approve-create--render-body ()
+  "Ask GitHub to render the description, as the pull request will show it.
+Its section shows the HTML once it is in.  A description rendered
+already, or being rendered, is not asked for again, unless that
+failed."
+  (let ((body (approve-pr-field 'body))
+        (buffer (current-buffer)))
+    (when (and body (or approve-create--render-error
+                        (not (equal body approve-create--rendered-body))))
+      (setq approve-create--rendered-body body
+            approve-create--render-error nil)
+      (approve-create--patch 'bodyHTML nil)
+      (unless (string-blank-p body)
+        (approve-query-markdown
+         body :progress "Rendering the description"
+         :callback (lambda (html) (approve-create--rendered buffer body html nil))
+         :errorback (lambda (err) (approve-create--rendered buffer body nil err)))))))
+
+(defun approve-create--rendered (buffer body html err)
+  "Show HTML, GitHub's rendering of BODY, or why not, ERR, in BUFFER.
+The answer for a description changed since is dropped."
+  (when (buffer-live-p buffer)
+    (with-current-buffer buffer
+      (when (equal body approve-create--rendered-body)
+        (setq approve-create--render-error err)
+        (approve-create--patch 'bodyHTML html)
+        (approve-create-redraw)))))
+
+(defun approve-create--set-body (body)
+  "Make BODY the description of the pull request; GitHub renders it."
+  (approve-create--patch 'body body)
+  (approve-create--render-body)
+  (approve-create-redraw))
+
+(defun approve-create--input (part)
+  "Return the open input buffer of PART, `title' or `description', or nil."
+  (approve-input-find (approve-create--target part)))
+
+(defun approve-create--inputs ()
+  "Return the open input buffers of the title and the description."
+  (delq nil (mapcar #'approve-create--input '(title description))))
 
 ;;; Loading
 
@@ -401,8 +488,8 @@ template, else that one commit's message after its title."
   "Ask GitHub what the pull request holds, and for its templates.
 The comparison of its branches (`approve-query-compare') fills the
 commits and the diff; the templates are fetched when the setting
-wants GitHub's.  The buffer redraws as each arrives, and the text
-opens once both are in, if the buffer is shown."
+wants GitHub's.  The buffer redraws as each arrives, and the title
+and the description are filled in once both are in."
   (let ((buffer (current-buffer))
         (keys '(files commits patches)))
     (dolist (key keys)
@@ -431,6 +518,7 @@ opens once both are in, if the buffer is shown."
                       (with-current-buffer buffer
                         (approve-create--track '(templates) err)
                         (approve-create--arrived buffer))))))
+    (approve-create--render-body)
     (approve-create-redraw)))
 
 (defun approve-create--ready-p ()
@@ -439,23 +527,21 @@ opens once both are in, if the buffer is shown."
        (approve-pr-loaded-p 'commits)))
 
 (defun approve-create--arrived (buffer)
-  "Redraw BUFFER as data arrived; open its text once all of it is in.
-The text opens by itself once, when the buffer is in the selected
-window: one that went elsewhere meanwhile is not taken back."
+  "Redraw BUFFER as data arrived; once all of it is in, fill in its text.
+The title and the description are GitHub's until they are written
+\(`approve-create--fill').  Nothing opens by itself: the buffer is
+where each part is written from."
   (when (buffer-live-p buffer)
     (with-current-buffer buffer
-      (approve-create-redraw)
-      (when (and (not approve-create--described)
-                 (approve-create--ready-p)
-                 (null (approve-create--why-not)))
-        (setq approve-create--described t)
-        (when (eq (window-buffer (selected-window)) buffer)
-          (approve-create-describe))))))
+      (when (approve-create--ready-p)
+        (approve-create--fill))
+      (approve-create-redraw))))
 
 (defun approve-create-refresh (&optional clear-caches)
   "Ask GitHub again what the new pull request holds.
-The choices and the text stay.  With a prefix argument CLEAR-CACHES,
-also forget the templates and the repository's other metadata."
+The choices, the title and the description stay.  With a prefix
+argument CLEAR-CACHES, also forget the templates and the
+repository's other metadata."
   (interactive "P")
   (approve-create--check)
   (when clear-caches
@@ -465,7 +551,7 @@ also forget the templates and the repository's other metadata."
 ;;; Drawing
 
 (defconst approve-create--rows
-  '(repository branch changes reviewers assignees labels milestone draft template)
+  '(title repository branch changes reviewers assignees labels milestone draft template)
   "The rows of the header of a new pull request's buffer, in order.")
 
 (defun approve-create--changes ()
@@ -533,6 +619,9 @@ It is the one picked, else the first offered, which the text takes."
 (defun approve-create--row-value (row)
   "Return the value of ROW of the header, text or nil for none."
   (pcase row
+    ('title (if-let* ((title (approve-pr-field 'title)))
+                (approve-face title 'approve-title)
+              (and (approve-pr-loading-p) (approve-face "Loading…" 'approve-loading))))
     ('repository (let ((name (approve-create--name approve-create--base)))
                    (propertize name 'approve-url (alist-get 'url approve-create--base))))
     ('changes (approve-create--changes))
@@ -543,11 +632,11 @@ It is the one picked, else the first offered, which the text takes."
     (_ (approve-sections-meta-value row))))
 
 (defun approve-create-insert-header-section ()
-  "Insert the header of a new pull request: where it goes, what it holds.
-Its rows are the repository, the branches, the changes, the
-reviewers, assignees, labels and milestone it will have, whether it
-is a draft, and the template its text started from.  RET on a row
-changes it."
+  "Insert the header of a new pull request: what it is, where it goes.
+Its rows are the title, the repository, the branches, the changes,
+the reviewers, assignees, labels and milestone it will have,
+whether it is a draft, and the template its description started
+from.  RET on a row changes it."
   (magit-insert-section (approve-header-section)
     (dolist (row approve-create--rows)
       (magit-insert-section (approve-meta-section row)
@@ -556,8 +645,48 @@ changes it."
                 "\n")))
     (insert "\n")))
 
+(defun approve-create--description-failure (err)
+  "Return the line saying GitHub could not render the description, for ERR."
+  (concat (approve-icon 'error 'approve-error) " "
+          (approve-face (format "Could not render the description: %s"
+                                (approve-api-error-message err))
+                        'approve-error)
+          (approve-face " · " 'approve-dim)
+          (approve-render-retry-hint)
+          "\n"))
+
+(defun approve-create-insert-description-section ()
+  "Insert the description the pull request will have, as GitHub shows it.
+GitHub renders its markdown, so a template's hints don't show; its
+markdown shows instead when GitHub could not.  RET on it writes it."
+  (magit-insert-section (approve-description-section)
+    (magit-insert-heading
+      (approve-sections-heading "Description" nil
+                                (approve-render-hints '(approve-create-edit "edit"))))
+    (let ((start (point))
+          (body (approve-pr-field 'body))
+          (html (approve-pr-field 'bodyHTML)))
+      (cond
+       ((null body)
+        (insert (if (approve-pr-loading-p)
+                    (approve-render-loading)
+                  (approve-render-empty "Written once GitHub has compared the branches."))))
+       ((string-blank-p body)
+        (insert (approve-render-empty "No description provided.")))
+       (approve-create--render-error
+        (insert (approve-create--description-failure approve-create--render-error)
+                "\n" body "\n"))
+       ((null html)
+        (insert (approve-render-loading "the description")))
+       ((not (approve-html-insert html))
+        (insert (approve-render-empty "No description provided."))))
+      (approve-sections-insert-body start))
+    (insert "\n")))
+
 (defun approve-create--compute-header-line ()
-  "Return the header line: the new pull request, its branches, the keys."
+  "Return the header line: the new pull request, its branches, the keys.
+In evil's normal state, where t and d are a motion and an operator,
+the keys name the one that edits the part at point."
   (let* ((title (approve-face "New pull request" (list (list :height approve-title-height)
                                                        'approve-title)))
          (where (concat (approve-create--name approve-create--base) " "
@@ -567,8 +696,11 @@ changes it."
          (loading (and (approve-pr-loading-p)
                        (approve-face "loading…" 'approve-loading)))
          (hints (approve-render-key-hints
-                 '((approve-create-submit "create")
-                   (approve-create-describe "describe")
+                 `((approve-create-submit "create")
+                   ,@(if (approve-render-key #'approve-create-describe)
+                         '((approve-create-edit-title "title")
+                           (approve-create-describe "description"))
+                       '((approve-create-edit "edit")))
                    (approve-create-dispatch "menu")))))
     (concat " " (approve-render-justify (approve-render-join (list title where loading))
                                         hints))))
@@ -588,7 +720,7 @@ Point stays where it was, and folded sections stay folded."
   "C-c C-c" #'approve-create-submit
   "C-c C-k" #'approve-create-abort
   "g" #'approve-create-refresh
-  "e" #'approve-create-describe
+  "e" #'approve-create-edit
   "d" #'approve-create-describe
   "t" #'approve-create-edit-title
   "l" #'approve-create-set-labels
@@ -606,8 +738,10 @@ Point stays where it was, and folded sections stay folded."
 
 (define-derived-mode approve-create-mode magit-section-mode "Approve-New"
   "Major mode of the buffer of a pull request to be created (flow F24).
-It shows where the pull request goes, what it holds and what comes
-with it; its text is written below (\\[approve-create-describe]).  \\[approve-create-submit] creates it.
+It shows the pull request to be: its title, where it goes, what it
+holds, what comes with it and its description.  Each part is
+written from here (\\[approve-create-edit-title] the title, \\[approve-create-describe] the description),
+and \\[approve-create-submit] creates it.
 
 \\{approve-create-mode-map}"
   :group 'approve
@@ -631,32 +765,54 @@ with it; its text is written below (\\[approve-create-describe]).  \\[approve-cr
 
 ;;; Drafts
 
+(defun approve-create--part-drafts ()
+  "Return the drafts of the inputs of the title and description.
+Each is (TARGET . TEXT)."
+  (delq nil (mapcar (lambda (part)
+                      (let ((target (approve-create--target part)))
+                        (when-let* ((text (approve-input-draft target)))
+                          (cons target text))))
+                    '(title description))))
+
 (defun approve-create--keep-draft ()
-  "Keep the draft of the pull request's text for the session.
-Killing its buffer drops its session; the draft is kept apart, so
-writing the same pull request again starts from it."
-  (when (approve-model-root-ref)
-    (let ((target (approve-create--target)))
-      (when-let* ((input (approve-create--input)))
-        (with-current-buffer input
-          (approve-input-abort)))
-      (if-let* ((draft (approve-input-draft target)))
-          (puthash target draft approve-create--drafts)
-        (remhash target approve-create--drafts)))))
+  "Keep what was written for the pull request, for the session.
+Killing its buffer drops its session; the title and the description
+are kept apart when they were written, with the drafts of their
+inputs, so writing the same pull request again starts from them.  A
+part still open in its input keeps its text as a draft, as aborting
+it does.  Once GitHub has the pull request, nothing is kept."
+  (when (and (approve-model-root-ref) (not approve-create--created))
+    (dolist (input (approve-create--inputs))
+      (with-current-buffer input
+        (approve-input-abort)))
+    (let ((key (approve-create--key))
+          (parts (cons (approve-pr-field 'title) (approve-pr-field 'body)))
+          (drafts (approve-create--part-drafts)))
+      (if (or drafts (not (equal parts (or approve-create--initial '(nil)))))
+          (puthash key (list :title (car parts) :body (cdr parts)
+                             :template approve-create--template :drafts drafts)
+                   approve-create--drafts)
+        (remhash key approve-create--drafts)))))
 
 (defun approve-create--restore-draft ()
-  "Take back the draft kept when an earlier buffer of the pull request was killed."
-  (let ((target (approve-create--target)))
-    (when-let* ((draft (gethash target approve-create--drafts)))
-      (approve-session-map-put :drafts target draft)
-      (remhash target approve-create--drafts))))
+  "Take back what was written in an earlier buffer of the pull request."
+  (let ((key (approve-create--key)))
+    (when-let* ((kept (gethash key approve-create--drafts)))
+      (remhash key approve-create--drafts)
+      (approve-create--patch 'title (plist-get kept :title))
+      (approve-create--patch 'body (plist-get kept :body))
+      (setq approve-create--template (plist-get kept :template))
+      (pcase-dolist (`(,target . ,text) (plist-get kept :drafts))
+        (approve-session-map-put :drafts target text))
+      (message "Approve: what you wrote is back"))))
 
 ;;; Creating it
 
 (defun approve-create--why-not ()
   "Return why the pull request can't be created now, or nil."
-  (let-alist (approve-pr-fields '(comparison baseRefName))
+  (let-alist (approve-pr-fields '(comparison baseRefName title))
     (cond
+     ((approve-session-get :inflight) "The pull request is being created")
      ((approve-pr-loading-p) "Wait until the pull request has loaded")
      ((approve-pr-error 'commits)
       (substitute-command-keys
@@ -666,7 +822,11 @@ writing the same pull request again starts from it."
               .baseRefName (approve-create--head-ref)))
      ((when-let* ((open (approve-create--open-pull-request .baseRefName)))
         (format "#%s from %s into %s is open already" (alist-get 'number open)
-                (approve-create--head-ref) .baseRefName))))))
+                (approve-create--head-ref) .baseRefName)))
+     ((null .title) "Wait until the pull request has loaded")
+     ((string-blank-p .title)
+      (substitute-command-keys
+       "The pull request needs a title: \\<approve-create-mode-map>\\[approve-create-edit-title] writes it")))))
 
 (defun approve-create--preflight ()
   "Return the root of the pull request to be, if it can be created now.
@@ -676,9 +836,22 @@ Signal a `user-error' saying why not, otherwise."
     (user-error "%s" why))
   (approve-model-root-ref))
 
-(put 'approve-create-describe 'approve-preflight #'approve-create--preflight)
-(put 'approve-create-edit-title 'approve-preflight #'approve-create--preflight)
+(defun approve-create--parts-preflight ()
+  "Return the root when the title and the description can be written.
+They can once they start as GitHub would have them, which needs its
+comparison; signal a `user-error' saying why not, otherwise."
+  (approve-create--check)
+  (unless (approve-pr-field 'title)
+    (user-error "%s" (if (and (approve-pr-error 'commits) (not (approve-pr-loading-p)))
+                         (substitute-command-keys
+                          "GitHub could not compare the branches; \\<approve-create-mode-map>\\[approve-create-refresh] tries again")
+                       "Wait until the pull request has loaded")))
+  (approve-model-root-ref))
+
 (put 'approve-create-submit 'approve-preflight #'approve-create--preflight)
+(dolist (command '(approve-create-edit approve-create-describe approve-create-edit-title
+                   approve-create-pick-template))
+  (put command 'approve-preflight #'approve-create--parts-preflight))
 
 (defun approve-create--choices ()
   "Return the choices to give the pull request once created, a plist.
@@ -754,17 +927,17 @@ choices are sent; CALLBACK gets a plist of :buffer and :failures."
              (approve-pr-load)))
          (funcall callback (list :buffer buffer :failures failures)))))))
 
-(defun approve-create--send (text callback errorback)
-  "Create the pull request with TEXT, its title and description.
-CALLBACK and ERRORBACK are the action pipeline's (F00)."
-  (approve-create--preflight)
-  (pcase-let ((`(,title . ,body) (approve-input-title-and-body text))
-              (choices (approve-create--choices)))
+(defun approve-create--send (callback errorback)
+  "Create the pull request with its title, description and choices.
+CALLBACK and ERRORBACK are the action pipeline's (F00); its
+command checked that it can be created."
+  (approve-create--check)
+  (let ((choices (approve-create--choices)))
     (approve-mutation-create-pull-request
      :repository-id (alist-get 'id approve-create--base)
      :base (approve-pr-field 'baseRefName)
      :head (approve-create--head-ref)
-     :title title :body body
+     :title (approve-pr-field 'title) :body (or (approve-pr-field 'body) "")
      :draft (approve-pr-field 'isDraft)
      :maintainer-can-modify (approve-create--cross-p)
      :callback (lambda (pr) (approve-create--created pr choices callback))
@@ -773,11 +946,12 @@ CALLBACK and ERRORBACK are the action pipeline's (F00)."
 (defun approve-create--done (result)
   "Show the pull request just created, from RESULT, in place of its buffer.
 RESULT is the plist of `approve-create--created'.  The new pull
-request's buffer goes once the action is over."
+request's buffer goes once the action is over, keeping nothing."
   (let* ((buffer (plist-get result :buffer))
          (failures (plist-get result :failures))
          (create (current-buffer))
          (window (get-buffer-window create)))
+    (setq approve-create--created t)
     (when (buffer-live-p buffer)
       (with-current-buffer buffer
         (approve-pr-remember (approve-parse-url (approve-pr-field 'url))))
@@ -791,69 +965,130 @@ request's buffer goes once the action is over."
                          (when (buffer-live-p create)
                            (kill-buffer create))))))
 
-(defun approve-create-describe ()
-  "Write the text of the pull request: its title on the first line, then more.
-It opens below, starting from the template (`approve-create-template'),
-or from the draft; \\<approve-input-mode-map>\\[approve-input-commit] there creates the pull request."
-  (interactive)
-  (approve-create--preflight)
-  (let* ((templates (approve-create--templates))
-         (template (or approve-create--template (car templates)))
-         (target (approve-create--target))
-         (fresh (not (or (approve-create--input) (approve-input-draft target)))))
-    (setq approve-create--template template)
-    (let ((input (approve-action-run
-                  :what "create the pull request"
-                  :input (list :prompt "New pull request"
-                               :context (format "into %s from %s" (approve-pr-field 'baseRefName)
-                                                (approve-create--head-ref))
-                               :target target
-                               :name (format "new pull request %s" (approve-create--head-ref))
-                               :initial (approve-create--initial-text template)
-                               :title t :commit-label "create"
-                               :display approve-create-input-display-action)
-                  :send #'approve-create--send
-                  :done #'approve-create--done)))
-      ;; A new text starts on its title, the first place to write.
-      (when (and fresh (buffer-live-p input))
-        (with-current-buffer input
-          (goto-char (point-min))
-          (end-of-line)
-          (when-let* ((window (get-buffer-window input)))
-            (set-window-point window (point)))))
-      input)))
-
-(defun approve-create-edit-title ()
-  "Write the title of the pull request, on the first line of its text."
-  (interactive)
-  (when-let* ((input (approve-create-describe)))
-    (with-current-buffer input
-      (goto-char (point-min))
-      (end-of-line)
-      (when-let* ((window (get-buffer-window input)))
-        (set-window-point window (point))))))
-
 (defun approve-create-submit ()
-  "Create the pull request: send its text, or write it first.
-When its text is open, it is sent, as \\<approve-input-mode-map>\\[approve-input-commit] does there;
-else it opens."
+  "Create the pull request, with its title, description and choices.
+A title or description still open in its input is saved first, as
+\\<approve-input-mode-map>\\[approve-input-commit] there saves it: what it shows is what is sent.  Once
+GitHub has it, its own buffer takes the window."
   (interactive)
   (approve-create--preflight)
-  (if-let* ((input (approve-create--input)))
-      (with-current-buffer input
-        (approve-input-commit))
-    (approve-create-describe)))
+  (dolist (input (approve-create--inputs))
+    (with-current-buffer input
+      (approve-input-commit)))
+  (approve-action-run
+   :what "create the pull request"
+   :send (lambda (_text callback errorback) (approve-create--send callback errorback))
+   :done #'approve-create--done))
 
 (defun approve-create-abort ()
-  "Close the new pull request's buffer and its text, creating nothing.
-The text is kept as a draft for the session: writing the same pull
-request again starts from it."
+  "Close the new pull request's buffer, creating nothing.
+The title and the description, and a part still open, are kept for
+the session: writing the same pull request again starts from them."
   (interactive)
   (approve-create--check)
-  (let ((target (approve-create--target)))
+  (let ((key (approve-create--key)))
     (kill-buffer (current-buffer))
-    (when (gethash target approve-create--drafts)
-      (message "Approve: kept your text as a draft"))))
+    (when (gethash key approve-create--drafts)
+      (message "Approve: kept what you wrote for this pull request"))))
+
+;;; Writing its parts
+
+(defun approve-create--input-context ()
+  "Return where the pull request goes, for the header line of its inputs."
+  (format "new pull request into %s from %s" (approve-pr-field 'baseRefName)
+          (approve-create--head-ref)))
+
+(defun approve-create-edit-title ()
+  "Write the title of the pull request, on one line.
+It starts as GitHub's would: the one commit's title, else the
+branch's name in words.  \\<approve-input-mode-map>\\[approve-input-commit] there saves it here; nothing
+goes to GitHub until \\<approve-create-mode-map>\\[approve-create-submit] creates the pull request."
+  (interactive)
+  (approve-create--parts-preflight)
+  (let ((target (approve-create--target 'title)))
+    (approve-input-read
+     :prompt "Title" :context (approve-create--input-context)
+     :target target :name (format "new pull request title %s" (approve-create--head-ref))
+     :initial (approve-pr-field 'title) :single-line t :commit-label "save"
+     :on-commit (lambda (text)
+                  (approve-input-clear-draft target)
+                  (approve-create--set 'title text)))))
+
+(defun approve-create-describe ()
+  "Write the description of the pull request.
+It opens below (`approve-create-input-display-action') as it is: at
+first the template (`approve-create-template'), with point on its
+first place to write.  \\<approve-input-mode-map>\\[approve-input-commit] there saves it here, where GitHub
+renders it; nothing goes to GitHub until \\<approve-create-mode-map>\\[approve-create-submit] creates the
+pull request."
+  (interactive)
+  (approve-create--parts-preflight)
+  (let* ((target (approve-create--target 'description))
+         (fresh (not (or (approve-create--input 'description) (approve-input-draft target))))
+         (input (approve-input-read
+                 :prompt "Description" :context (approve-create--input-context)
+                 :target target
+                 :name (format "new pull request description %s" (approve-create--head-ref))
+                 :initial (approve-pr-field 'body) :allow-empty t :commit-label "save"
+                 :display approve-create-input-display-action
+                 :on-commit (lambda (text)
+                              (approve-input-clear-draft target)
+                              (approve-create--set-body text)))))
+    ;; A template starts on its first place to write; other text at
+    ;; its end, to go on writing.
+    (when (and fresh (buffer-live-p input))
+      (with-current-buffer input
+        (goto-char (point-min))
+        (condition-case nil
+            (approve-input-next-place)
+          (user-error (goto-char (point-max))))
+        (when-let* ((window (get-buffer-window input)))
+          (set-window-point window (point)))))
+    input))
+
+(defun approve-create-edit ()
+  "Write the part of the pull request at point.
+On the Title row, its title (\\[approve-create-edit-title]); elsewhere, its description
+\(\\[approve-create-describe])."
+  (interactive)
+  (let ((context (approve-context-of-sections)))
+    (if (and (eq (plist-get context :kind) 'meta) (eq (plist-get context :row) 'title))
+        (approve-create-edit-title)
+      (approve-create-describe))))
+
+(defun approve-create-pick-template ()
+  "Start the description again from another of the repository's templates.
+The description is replaced, after asking when it was written in;
+the title stays.  An open description gets the template, to save."
+  (interactive)
+  (approve-create--parts-preflight)
+  (let* ((templates (or (approve-create--templates)
+                        (user-error "No template to pick from here")))
+         (names (mapcar #'approve-create--template-name templates))
+         (choice (approve-manage-read-one
+                  "Template: " names :category 'approve-template
+                  :default (and approve-create--template
+                                (approve-create--template-name approve-create--template))))
+         (template (nth (or (seq-position names choice) 0) templates))
+         (target (approve-create--target 'description))
+         (input (approve-create--input 'description))
+         (text (cond (input (with-current-buffer input (approve-input-text)))
+                     ((approve-input-draft target))
+                     (t (approve-pr-field 'body))))
+         (old (and approve-create--template
+                   (string-trim (plist-get approve-create--template :text))))
+         (new (string-trim-right (plist-get template :text))))
+    (when (or (member (string-trim (or text "")) (list "" old))
+              (y-or-n-p "Replace the description you wrote with the template? "))
+      (setq approve-create--template template)
+      (if input
+          (with-current-buffer input
+            (erase-buffer)
+            (insert new "\n")
+            (goto-char (point-min)))
+        (approve-input-clear-draft target)
+        (approve-create--set-body new))
+      (approve-create-redraw))))
 
 ;;; Choices
 
@@ -864,8 +1099,7 @@ request again starts from it."
 
 (dolist (command '(approve-create-set-labels approve-create-set-assignees
                    approve-create-request-reviewers approve-create-set-milestone
-                   approve-create-toggle-draft approve-create-set-base
-                   approve-create-pick-template))
+                   approve-create-toggle-draft approve-create-set-base))
   (put command 'approve-preflight #'approve-create--choices-preflight))
 
 (defun approve-create-set-labels ()
@@ -942,49 +1176,11 @@ GitHub compares the branches again."
                            ,@(approve-create--urls branch)))
     (approve-create-load)))
 
-(defun approve-create-pick-template ()
-  "Start the description again from another of the repository's templates.
-The title stays; the description below it is replaced, after asking
-when it was written in."
-  (interactive)
-  (approve-create--choices-preflight)
-  (let* ((templates (or (approve-create--templates)
-                        (user-error "No template to pick from here")))
-         (names (mapcar #'approve-create--template-name templates))
-         (choice (approve-manage-read-one
-                  "Template: " names :category 'approve-template
-                  :default (and approve-create--template
-                                (approve-create--template-name approve-create--template))))
-         (template (nth (or (seq-position names choice) 0) templates))
-         (target (approve-create--target))
-         (input (approve-create--input))
-         (text (if input
-                   (with-current-buffer input (approve-input-text))
-                 (approve-input-draft target)))
-         (old (and approve-create--template
-                   (string-trim (plist-get approve-create--template :text))))
-         (title (car (approve-input-title-and-body
-                      (or text (approve-create--initial-text nil)))))
-         (written (and text (not (member (cdr (approve-input-title-and-body text))
-                                         (list "" old))))))
-    (when (or (not written)
-              (y-or-n-p "Replace the description you wrote with the template? "))
-      (setq approve-create--template template)
-      (let ((new (concat title "\n\n" (string-trim-right (plist-get template :text)) "\n")))
-        (if input
-            (with-current-buffer input
-              (save-excursion
-                (goto-char (point-min))
-                (forward-line 1)
-                (delete-region (point) (point-max))
-                (insert "\n" (string-trim-right (plist-get template :text)) "\n")))
-          (approve-session-map-put :drafts target new)))
-      (approve-create-redraw))))
-
 ;;; Visiting
 
 (defconst approve-create--row-commands
-  '((branch . approve-create-set-base)
+  '((title . approve-create-edit-title)
+    (branch . approve-create-set-base)
     (reviewers . approve-create-request-reviewers)
     (assignees . approve-create-set-assignees)
     (labels . approve-create-set-labels)
@@ -994,15 +1190,20 @@ when it was written in."
   "The commands RET runs on the rows of a new pull request's header.")
 
 (defun approve-create-visit ()
-  "Change the row at point, or follow the thing at point.
-On the rows of the branches, reviewers, assignees, labels, milestone,
-draft and template, choose them; elsewhere, as \\[approve-visit]
-does: a commit shows in Magit or on GitHub, a line of the diff the
-whole file."
+  "Change the part at point, or follow the thing at point.
+On the rows of the title, the branches, reviewers, assignees,
+labels, milestone, draft and template, change them; in the
+description, write it, but on a link, follow it.  Elsewhere, as
+\\[approve-visit] does: a commit shows in Magit or on GitHub, a line
+of the diff the whole file."
   (interactive)
   (let ((context (approve-context-of-sections)))
-    (if-let* ((command (and (eq (plist-get context :kind) 'meta)
-                            (alist-get (plist-get context :row) approve-create--row-commands))))
+    (if-let* ((command (pcase (plist-get context :kind)
+                         ('meta (alist-get (plist-get context :row)
+                                           approve-create--row-commands))
+                         ('description
+                          (and (eq (plist-get (approve-context-at-point) :kind) 'description)
+                               #'approve-create-describe)))))
         (call-interactively command)
       (approve-visit))))
 
@@ -1201,11 +1402,12 @@ of the repository, or of the one it was forked from.  With a prefix
 argument ASK, or where there is no clone, it asks for the
 repository, the branch and the branch it goes into.
 
-A buffer shows the pull request to be: where it goes, its commits
-and its diff, and what comes with it (reviewers, assignees, labels,
-milestone, draft), which its keys choose.  Below, its text starts as
-the repository's template (`approve-create-template'): the title on
-the first line, then the description.  \\<approve-input-mode-map>\\[approve-input-commit] creates it."
+A buffer shows the pull request to be, and each part of it is
+written from there: its title, where it goes, its commits and its
+diff, what comes with it (reviewers, assignees, labels, milestone,
+draft), which its keys choose, and its description, which starts as
+the repository's template (`approve-create-template').
+\\<approve-create-mode-map>\\[approve-create-submit] there creates it."
   (interactive "P")
   (let ((here (approve-create--head-here)))
     (approve-create--start (if (and here (not ask)) here (approve-create--read-head here))

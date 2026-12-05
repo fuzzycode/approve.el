@@ -631,10 +631,14 @@ states, the keys are normal state's."
    ["Pull request"
     ("C-c C-c" "Create" approve-create-submit
      :inapt-if (lambda () (approve-action-why-not 'approve-create-submit)))
-    ("e" "Describe" approve-create-describe
-     :inapt-if (lambda () (approve-action-why-not 'approve-create-describe)))
     ("t" "Title" approve-create-edit-title
      :inapt-if (lambda () (approve-action-why-not 'approve-create-edit-title)))
+    ("d" "Description" approve-create-describe
+     :inapt-if (lambda () (approve-action-why-not 'approve-create-describe)))
+    ("e" "Edit at point" approve-create-edit
+     :inapt-if (lambda () (approve-action-why-not 'approve-create-edit)))
+    ("T" "Template" approve-create-pick-template
+     :inapt-if (lambda () (approve-action-why-not 'approve-create-pick-template)))
     ("C-c C-k" "Close, keep the text" approve-create-abort)]
    ["With it"
     ("b" "Into branch" approve-create-set-base)
@@ -642,8 +646,7 @@ states, the keys are normal state's."
     ("a" "Assignees" approve-create-set-assignees)
     ("l" "Labels" approve-create-set-labels)
     ("M" "Milestone" approve-create-set-milestone)
-    ("D" approve-create-toggle-draft :description approve-menus--new-draft-description)
-    ("T" "Template" approve-create-pick-template)]
+    ("D" approve-create-toggle-draft :description approve-menus--new-draft-description)]
    ["Buffer"
     ("g" "Refresh" approve-create-refresh)
     ("RET" "Change or visit at point" approve-create-visit)

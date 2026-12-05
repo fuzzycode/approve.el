@@ -615,6 +615,17 @@ Mockups: notifications, the mode-line count, a new pull request.
       creates it, gives it the choices, and its own buffer takes the
       window.  Checked live by the scratch script's =create= group.
       [[file:ui.org::*New pull request][Mockup]].
+- [X] The new pull request's buffer as its control center ([[file:decisions.org::*D63 A new pull request's buffer is its control center: each part written from it][D63]]),
+      added and done (2026-12-04) at the author's request: it opens
+      alone, without the text below.  The title is its first row, =t=
+      writes it on one line; the description is a section GitHub
+      renders, =d= writes it below; =e= (evil =i=) and =RET= write the
+      part at point.  =C-c C-c= in a part's input saves it in the
+      buffer, and in the buffer creates the pull request, saving a part
+      still open first.  A part not written follows what GitHub would
+      give; what was written is kept for the session.  The scratch
+      script's =create= group checks GitHub's rendering too.
+      [[file:ui.org::*New pull request][Mockup]].
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation
       are written after it, on =main=.

@@ -1127,9 +1127,11 @@ and survives =g=; a suggestion in it that can no longer be committed
 stops =x= with the reason.
 
 * F24 Create a pull request
-As Magit commits: the changes in one window, the text below ([[file:decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]).  Code
-lives in =approve-create.el=; the clone's part in =approve-clone.el=, through
-=approve-create-head-functions=; the templates in =approve-metadata.el=.
+The buffer of the pull request to be is its control center: it opens
+alone, each part is written from it, and =C-c C-c= there creates it
+([[file:decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]], [[file:decisions.org::*D63 A new pull request's buffer is its control center: each part written from it][D63]]).  Code lives in =approve-create.el=; the clone's
+part in =approve-clone.el=, through =approve-create-head-functions=; the
+templates in =approve-metadata.el=.
 
 #+begin_example
  [user] M-x approve-create-pull-request   (dashboard: N)
@@ -1163,20 +1165,28 @@ lives in =approve-create.el=; the clone's part in =approve-clone.el=, through
         ├─ REST compare base...head ──▶ commits, files, patches (the PR's renderers)
         └─ templates (D24): .github/, root, docs/; else OWNER/.github
         ▼
- text below (once both are in, the buffer selected): title on line 1,
- then the template (one commit, no template: its message)
+ once both are in: title = the one commit's, else the branch's in words;
+ description = the template, else the one commit's message  (D63: nothing
+ opens; a part not written follows them)
         │
- [user] writes (C-c C-n places, C-c C-x tasks, C-c C-d details, D60)
- [user] in the buffer: l a A M D b · RET on a row · g compares again
+        └─ REST /markdown ──▶ the Description section, as GitHub renders it
         │
- [user] C-c C-c (in the text or the buffer)
+ [user] t (RET on Title): the title, one line ──┐
+ [user] d (RET on Description): the description ┤ C-c C-c there: saved here,
+        below (C-c C-n places, C-c C-x tasks,   │ rendered again; nothing to
+        C-c C-d details, D60)                   ┘ GitHub.  C-c C-k: a draft
+ [user] l a A M D b · RET on a row · g compares again
+        │
+ [user] C-c C-c in the buffer
         ▼
-     ◇ nothing to merge, or an open PR? ◇──yes──▶ user-error; the text stays a draft
+     ◇ nothing to merge, an open PR, no title, or being created? ◇──yes──▶ user-error
         │ no
+        ▼
+ a title or description still open in its input is saved first
         ▼
  createPullRequest(repository, base, head or OWNER:BRANCH, title, body, draft)
         │
-     ◇ refused? ◇──yes──▶ GitHub's message; the text stays a draft
+     ◇ refused? ◇──yes──▶ GitHub's message; the buffer keeps everything
         │ no
         ▼
  its PR buffer, unseen: labels → assignees → reviewers → milestone, in turn
@@ -1185,6 +1195,6 @@ lives in =approve-create.el=; the clone's part in =approve-clone.el=, through
  load it (F02); it takes the window; the new pull request's buffer goes
 #+end_example
 
-The text stays a draft until GitHub has it, and for the session once the
-buffer is killed (=C-c C-k=): writing the same pull request again starts
-from it.
+The title and the description are kept for the session once the buffer
+is killed (=C-c C-k=) when they were written, with the drafts of their
+inputs: writing the same pull request again starts from them.

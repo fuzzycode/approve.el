@@ -131,12 +131,13 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 | =approve-merge.el=         | The merge menu's commands (F13, D42): what stands in the way of a merge, the    |     5 |
 |                            | title line, merge by a method with GitHub's message, auto-merge, the merge      |       |
 |                            | queue, update the branch, close or reopen, delete the branch                    |       |
-| =approve-create.el=        | A new pull request (F24, D61): where it comes from (=approve-create-head-       |     8 |
+| =approve-create.el=        | A new pull request (F24, D61, D63): where it comes from (=approve-create-head-  |     8 |
 |                            | functions=, a clone's through approve.el) and goes into, the buffer of the pull |       |
-|                            | request to be (=approve-create-mode=: its store, rows, the PR's commits and     |       |
-|                            | diff), its choices through approve-manage.el's pickers, the template            |       |
-|                            | (=approve-create-template=), the text below, creating it and giving it the      |       |
-|                            | choices, the drafts kept for the session                                        |       |
+|                            | request to be, its control center (=approve-create-mode=: its store, rows, its  |       |
+|                            | description as GitHub renders it, the PR's commits and diff), its choices       |       |
+|                            | through approve-manage.el's pickers, the template (=approve-create-template=),  |       |
+|                            | its title and description each written in an input, creating it and giving it   |       |
+|                            | the choices, what was written kept for the session                              |       |
 | =approve-menus.el=         | Transients: jump (1), submit and dispatch (2), merge (5), filter (8), a new     |  1–10 |
 |                            | pull request's dispatch (8); metadata, range                                    |       |
 | =approve-evil.el=          | Evil normal- and visual-state bindings (required by the modes when evil is      |     1 |
@@ -222,13 +223,14 @@ The store from approve-v2 (D10), with a few additions.
   points to its PR buffer (=approve-model-store-buffer=), and every model
   function reads and writes the store and session there.  A file view
   (=approve-file.el=) points to its PR buffer the same way.
-- A new pull request's buffer (=approve-create.el=, D61) has a store of its
-  own, whose root is the pull request to be: a =PullRequest= of its
+- A new pull request's buffer (=approve-create.el=, D61, D63) has a store of
+  its own, whose root is the pull request to be: a =PullRequest= of its
   branches, GitHub's comparison of them loaded in the shape the PR's
   selectors read (=files=, =commits=, =:patches=, =baseRefOid= the merge
   base), and the user's choices (=labels=, =assignees=, =reviewRequests=,
-  =milestone=, =isDraft=), so the PR buffer's renderers draw it.  None of
-  it is GitHub's until it is created; its id is Approve's.
+  =milestone=, =isDraft=) and text (=title=, =body=, and =bodyHTML=,
+  GitHub's rendering of it), so the PR buffer's renderers draw it.  None
+  of it is GitHub's until it is created; its id is Approve's.
 - The dashboard and search lists do not normalize; they keep the raw search
   result (it is shown once and thrown away).  The pull requests opened in
   the session, newest first, are a global list in =approve-pr.el=
@@ -305,7 +307,7 @@ schema on 2026-11-08.
 | Reactors (eldoc)       | =node(id) { ... on Reactable { reactionGroups { content reactors(first: 20) { login } } } }=                 |
 | Rate limit             | =rateLimit { cost remaining resetAt }= in every query                                                        |
 | Notifications          | REST =GET /notifications=, =PATCH /notifications/threads/{id}=                                               |
-| Markdown preview       | REST =POST /markdown= (=mode: gfm=, =context: owner/repo=)                                                   |
+| Markdown preview       | REST =POST /markdown= (=mode: gfm=, =context: owner/repo=); a new PR's description too (D63)                 |
 
 ** Writes
 | Feature                         | Mutation                                                                    |

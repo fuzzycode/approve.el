@@ -225,10 +225,12 @@ repository: commands under development, spikes, recording fixtures.
   refused, squashed with its message, its branch deleted; the base
   branch is deleted after, and each run leaves the merged pull request.
   Auto-merge and the merge queue can't be tried there, [[file:decisions.org::*D42 Merging as GitHub's merge box does, checked first (F13)][D42]]), and =create=
-  (a new pull request, [[file:decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]: a branch made from =main= with a file is
-  compared with it in a new pull request's buffer, created as a draft with
-  the label bug, the viewer assigned and the milestone 0.2.0, loaded, then
-  closed and its branch deleted; each run leaves the closed pull request).
+  (a new pull request, [[file:decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]], [[file:decisions.org::*D63 A new pull request's buffer is its control center: each part written from it][D63]]: a branch made from =main= with a
+  file is compared with it in a new pull request's buffer, which takes
+  the commit's title and the template, and GitHub renders a description;
+  created as a draft with the label bug, the viewer assigned and the
+  milestone 0.2.0, loaded, then closed and its branch deleted; each run
+  leaves the closed pull request).
   =APPROVE_SCRATCH_ONLY=metadata= runs one group alone:
   #+begin_src sh
   env APPROVE_SCRATCH_ONLY=metadata timeout 900 cask exec emacs -Q --batch \

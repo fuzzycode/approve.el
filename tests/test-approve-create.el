@@ -2,13 +2,13 @@
 
 ;;; Commentary:
 
-;; A new pull request (flow F24, decision D61), as a user makes one:
-;; where it comes from and goes into, what GitHub is asked, what the
-;; buffer of the pull request to be shows, the text it starts with,
-;; the choices, and what goes to GitHub when it is created.  A fake
-;; GitHub answers: carol-example/rocket is a fork of
-;; acme-example/rocket, whose branch feature/presets is two commits
-;; ahead of main.
+;; A new pull request (flow F24, decisions D61 and D63), as a user
+;; makes one: where it comes from and goes into, what GitHub is asked,
+;; what the buffer of the pull request to be shows, the title and
+;; description it starts with, each written from it, the choices, and
+;; what goes to GitHub when it is created.  A fake GitHub answers:
+;; carol-example/rocket is a fork of acme-example/rocket, whose branch
+;; feature/presets is two commits ahead of main.
 
 ;;; Code:
 
@@ -79,11 +79,17 @@ It is a fresh copy, which a test may change."
               ((filename . "README.md") (status . "modified") (additions . 1) (deletions . 2)
                (patch . "@@ -1,2 +1,1 @@\n-old\n-text\n+new") (sha . "f2")))))))
 
+(defun test-create--render (request)
+  "Render the markdown of REQUEST as the fake GitHub does: in a paragraph.
+A hint, an HTML comment, stays one, so it doesn't show."
+  (format "<p>%s</p>" (alist-get 'text (plist-get request :payload))))
+
 (defun test-create--answers (&rest overrides)
   "Return the fake GitHub's answers, OVERRIDES first."
   (append
    overrides
-   `(("queries/new-pull-request.graphql"
+   `(("/markdown" . test-create--render)
+     ("queries/new-pull-request.graphql"
       . ((data (repository ,@(test-create--repository nil)) (viewer ,@test-create--viewer))))
      ("/repos/acme-example/rocket/compare/main...carol-example:feature/presets"
       . ,(test-create--comparison))
@@ -151,10 +157,12 @@ It is a fresh copy, which a test may change."
   "Return the buffer of the new pull request, or nil."
   (get-buffer "*approve-new: acme-example/rocket carol-example:feature/presets*"))
 
-(defun test-create--input ()
-  "Return the input buffer of the new pull request's text, or nil."
+(defun test-create--input (&optional part)
+  "Return the open input buffer of the new pull request's PART, or nil.
+PART is `title' or `description'; without it, either."
   (seq-find (lambda (buffer)
-              (and (string-prefix-p "*approve-input: new pull request" (buffer-name buffer))
+              (and (string-prefix-p (format "*approve-input: new pull request %s" (or part ""))
+                                    (buffer-name buffer))
                    (not (buffer-local-value 'approve-input--done buffer))))
             (buffer-list)))
 
@@ -196,11 +204,30 @@ It is a fresh copy, which a test may change."
          (progn ,@body)
        (test-create--cleanup))))
 
+(defun test-create--settled-p (buffer)
+  "Return non-nil once BUFFER has loaded and its description is rendered."
+  (with-current-buffer buffer
+    (and (approve-create--ready-p)
+         (when-let* ((body (approve-pr-field 'body)))
+           (or (string-blank-p body)
+               (approve-pr-field 'bodyHTML)
+               approve-create--render-error)))))
+
 (defun test-create--open ()
-  "Start a new pull request here; wait until its text opens; return its buffer."
+  "Start a new pull request here; wait until it has loaded; return its buffer."
   (approve-create-pull-request)
-  (approve-test-wait-for #'test-create--input)
-  (test-create--buffer))
+  (let ((buffer (test-create--buffer)))
+    (approve-test-wait-for (lambda () (test-create--settled-p buffer)))
+    buffer))
+
+(defun test-create--description ()
+  "Return the text of the description section of the new pull request."
+  (with-current-buffer (test-create--buffer)
+    (approve-test-section-text (approve-test-find-section 'approve-description-section))))
+
+(defun test-create--mutations ()
+  "Return the names of the mutations sent, oldest first."
+  (seq-filter (lambda (name) (string-prefix-p "mutations/" name)) (test-create--names)))
 
 (defun test-create--row (row)
   "Return the text of the header ROW of the new pull request's buffer."
@@ -223,7 +250,9 @@ It is a fresh copy, which a test may change."
           (expect (approve-model-meta :owner) :to-equal "acme-example")
           (expect (approve-model-meta :repo) :to-equal "rocket")
           (expect approve-create--header-line
-                  :to-match "New pull request · acme-example/rocket main ← carol-example:feature/presets"))
+                  :to-match "New pull request · acme-example/rocket main ← carol-example:feature/presets")
+          (expect approve-create--header-line
+                  :to-match "C-c C-c create · t title · d description · \\? menu"))
         (expect (test-create--row 'repository) :to-equal "Repository  acme-example/rocket")
         (expect (test-create--row 'branch)
                 :to-equal "Branch      carol-example:feature/presets → main"))))
@@ -250,22 +279,24 @@ It is a fresh copy, which a test may change."
                                       "main...carol-example:feature/presets#diff-"
                                       (secure-hash 'sha256 "presets.go") "R1")))))))
 
-  (it "opens its text below: the title from the branch, then the repository's template"
+  (it "shows only itself, with the branch's title and the template as GitHub renders it"
     (test-create--with-github
-      (let ((buffer (test-create--open))
-            (input (test-create--input)))
-        (expect (window-buffer (selected-window)) :to-be input)
-        (expect (> (window-top-line (get-buffer-window input))
-                   (window-top-line (get-buffer-window buffer)))
-                :to-be-truthy)
-        (with-current-buffer input
-          (expect (buffer-string)
-                  :to-equal (concat "Feature/presets\n\n## Description\n"
-                                    "<!-- What does it change? -->\n\n## Checklist\n"
-                                    "- [ ] Tests\n"))
-          (expect (point) :to-equal (1+ (length "Feature/presets")))
-          (expect approve-input--title :to-be t)
-          (expect approve-input--context :to-equal "into main from carol-example:feature/presets"))
+      (let ((buffer (test-create--open)))
+        (expect (test-create--input) :to-be nil)
+        (expect (window-buffer (selected-window)) :to-be buffer)
+        (expect (test-create--row 'title) :to-equal "Title       Feature/presets")
+        (with-current-buffer buffer
+          (expect (approve-pr-field 'body)
+                  :to-equal (concat "## Description\n<!-- What does it change? -->\n\n"
+                                    "## Checklist\n- [ ] Tests")))
+        (expect (alist-get 'text (plist-get (seq-find (lambda (request)
+                                                        (equal (plist-get request :resource)
+                                                               "/markdown"))
+                                                      test-create--requests)
+                                            :payload))
+                :to-match "\\`## Description\n")
+        (expect (test-create--description) :to-match "\\`Description.*\n  ## Description")
+        (expect (test-create--description) :not :to-match "What does it change")
         (expect (test-create--row 'template)
                 :to-equal "Template    .github/pull_request_template.md"))))
 
@@ -277,12 +308,65 @@ It is a fresh copy, which a test may change."
                      (test-create--commit "c1c1c1c1c1c1" "Add presets\n\nThey save typing.")))
               test-create--answers)
         (test-create--open)
-        (with-current-buffer (test-create--input)
-          (expect (buffer-string) :to-equal "Add presets\n\nThey save typing.\n"))
+        (expect (test-create--row 'title) :to-equal "Title       Add presets")
+        (expect (test-create--description) :to-match "They save typing.")
         (expect (test-create--names) :not :to-contain "queries/metadata/template-places.graphql")
         (expect (test-create--row 'template) :to-equal "Template    None"))))
 
-  (it "is created with its text and choices, then its own buffer shows it"
+  (it "writes its title on one line, saved in its buffer, sending nothing"
+    (test-create--with-github
+      (let ((buffer (test-create--open)))
+        (with-current-buffer buffer
+          (approve-create-edit-title))
+        (with-current-buffer (test-create--input 'title)
+          (expect (buffer-string) :to-equal "Feature/presets")
+          (expect approve-input-single-line-mode :to-be-truthy)
+          (expect approve-input--context
+                  :to-equal "new pull request into main from carol-example:feature/presets")
+          (erase-buffer)
+          (insert "Add presets")
+          (approve-input-commit))
+        (expect (test-create--input) :to-be nil)
+        (expect (test-create--row 'title) :to-equal "Title       Add presets")
+        (expect (test-create--mutations) :to-be nil))))
+
+  (it "writes its description below, saved in its buffer and rendered by GitHub"
+    (test-create--with-github
+      (let ((buffer (test-create--open)))
+        (with-current-buffer buffer
+          (approve-create-describe))
+        (let ((input (test-create--input 'description)))
+          (expect (> (window-top-line (get-buffer-window input))
+                     (window-top-line (get-buffer-window buffer)))
+                  :to-be-truthy)
+          (with-current-buffer input
+            ;; Point is on the first place to write: under the first
+            ;; heading, past its hint.
+            (expect (line-number-at-pos) :to-equal 3)
+            (insert "Presets save typing.")
+            (approve-input-commit)))
+        (expect (test-create--input) :to-be nil)
+        (with-current-buffer buffer
+          (expect (approve-pr-field 'body) :to-match "^Presets save typing.$"))
+        (approve-test-wait-for (lambda () (test-create--settled-p buffer)))
+        (expect (test-create--description) :to-match "Presets save typing.")
+        (expect (test-create--mutations) :to-be nil))))
+
+  (it "writes the part at point on RET or e: the title on its row, else the description"
+    (test-create--with-github
+      (let ((buffer (test-create--open)))
+        (with-current-buffer buffer
+          (goto-char (oref (approve-test-find-section 'approve-meta-section 'title) start))
+          (approve-create-visit))
+        (expect (test-create--input 'title) :not :to-be nil)
+        (with-current-buffer (test-create--input 'title)
+          (approve-input-abort))
+        (with-current-buffer buffer
+          (goto-char (oref (approve-test-find-section 'approve-description-section) start))
+          (approve-create-edit))
+        (expect (test-create--input 'description) :not :to-be nil))))
+
+  (it "is created with its title, description and choices, then its own buffer shows it"
     (test-create--with-github
       (let* ((buffer (test-create--open))
              (window (get-buffer-window buffer)))
@@ -308,15 +392,17 @@ It is a fresh copy, which a test may change."
         (expect (test-create--row 'reviewers)
                 :to-match "@bob-example .*@acme-example/core")
         (expect (test-create--row 'draft) :to-equal "Draft       Yes, not ready for review")
-        (with-current-buffer (test-create--input)
-          (goto-char (point-min))
-          (insert "Add presets")
-          (delete-region (point) (line-end-position))
-          (approve-input-commit))
+        ;; A title still open in its input is saved, then sent.
+        (with-current-buffer buffer
+          (approve-create-edit-title))
+        (with-current-buffer (test-create--input 'title)
+          (erase-buffer)
+          (insert "Add presets"))
+        (with-current-buffer buffer
+          (approve-create-submit))
+        (expect (test-create--input) :to-be nil)
         (approve-test-wait-for (lambda () (not (buffer-live-p buffer))))
-        (expect (mapcar (lambda (name) (and (string-prefix-p "mutations/" name) name))
-                        (seq-filter (lambda (name) (string-prefix-p "mutations/" name))
-                                    (test-create--names)))
+        (expect (test-create--mutations)
                 :to-equal '("mutations/create-pull-request.graphql"
                             "mutations/add-labels-to-labelable.graphql"
                             "mutations/add-assignees-to-assignable.graphql"
@@ -347,7 +433,7 @@ It is a fresh copy, which a test may change."
                                     :number 42)))
         (expect (hash-table-count approve-create--drafts) :to-equal 0))))
 
-  (it "keeps its text when GitHub refuses, and says why"
+  (it "keeps its title and description when GitHub refuses, and says why"
     (test-create--with-github
       (push (cons "mutations/create-pull-request.graphql"
                   '((errors ((message . "A pull request already exists for carol-example:feature/presets.")))))
@@ -357,31 +443,57 @@ It is a fresh copy, which a test may change."
         (spy-on 'message :and-call-fake (lambda (&rest args)
                                           (when (car args)
                                             (setq message (apply #'format-message args)))))
-        (with-current-buffer (test-create--input)
-          (goto-char (point-max))
-          (insert "More.")
-          (approve-input-commit))
+        (with-current-buffer buffer
+          (approve-create--set 'title "Add presets")
+          (approve-create-submit))
         (approve-test-wait-for (lambda () (and message (string-match-p "could not" message))))
         (expect message :to-match "Approve: could not create the pull request: A pull request already exists")
         (expect (buffer-live-p buffer) :to-be-truthy)
         (with-current-buffer buffer
-          (expect (approve-input-draft (approve-create--target)) :to-match "\\`Feature/presets"))
+          (expect (approve-pr-field 'title) :to-equal "Add presets")
+          (expect (approve-action-why-not 'approve-create-submit) :to-be nil))
         (expect (test-create--sent "mutations/add-labels-to-labelable.graphql") :to-be nil))))
 
-  (it "keeps its text for the session when its buffer is killed, and starts from it again"
+  (it "can't be created twice while GitHub creates it"
     (test-create--with-github
       (let ((buffer (test-create--open)))
-        (with-current-buffer (test-create--input)
-          (goto-char (point-max))
-          (insert "Written."))
+        (with-current-buffer buffer
+          (approve-create-submit)
+          (expect (approve-action-why-not 'approve-create-submit)
+                  :to-equal "The pull request is being created")
+          (expect (approve-create-submit) :to-throw 'user-error))
+        (approve-test-wait-for (lambda () (not (buffer-live-p buffer))))
+        (expect (length (test-create--sent "mutations/create-pull-request.graphql"))
+                :to-equal 1))))
+
+  (it "keeps what was written for the session when its buffer is killed"
+    (test-create--with-github
+      (let ((buffer (test-create--open)))
+        (with-current-buffer buffer
+          (approve-create--set-body "Written.")
+          (approve-create-edit-title))
+        (with-current-buffer (test-create--input 'title)
+          (erase-buffer)
+          (insert "Not saved yet"))
         (with-current-buffer buffer
           (approve-create-abort))
         (expect (buffer-live-p buffer) :to-be nil)
         (expect (test-create--input) :to-be nil)
         (expect (hash-table-count approve-create--drafts) :to-equal 1)
-        (test-create--open)
-        (with-current-buffer (test-create--input)
-          (expect (buffer-string) :to-match "Written.\\'")))))
+        (let ((buffer (test-create--open)))
+          (expect (hash-table-count approve-create--drafts) :to-equal 0)
+          (with-current-buffer buffer
+            (expect (approve-pr-field 'body) :to-equal "Written.")
+            (expect (approve-pr-field 'title) :to-equal "Feature/presets")
+            (approve-create-edit-title))
+          (with-current-buffer (test-create--input 'title)
+            (expect (buffer-string) :to-equal "Not saved yet"))))))
+
+  (it "keeps nothing once killed unwritten"
+    (test-create--with-github
+      (with-current-buffer (test-create--open)
+        (approve-create-abort))
+      (expect (hash-table-count approve-create--drafts) :to-equal 0)))
 
   (it "pushes first what GitHub lacks of the branch, when the user says so"
     (test-create--with-github
@@ -471,38 +583,54 @@ It is a fresh copy, which a test may change."
           (expect (approve-action-why-not 'approve-create-submit)
                   :to-match "nothing to merge")))))
 
-  (it "goes into another branch, compared again, the text kept"
+  (it "goes into another branch, compared again: a title not written follows it"
     (test-create--with-github
       (push (cons "/repos/acme-example/rocket/compare/develop...carol-example:feature/presets"
                   (test-create--comparison (test-create--commit "c3c3c3c3c3c3" "One")))
             test-create--answers)
       (let ((buffer (test-create--open)))
         (with-current-buffer buffer
+          (approve-create--set-body "Mine.")
           (approve-create-set-base "develop")
           (approve-test-wait-for (lambda () (not (approve-pr-loading-p))))
           (expect (approve-pr-field 'baseRefName) :to-equal "develop")
           (expect (approve-pr-field 'url)
                   :to-equal (concat "https://github.com/acme-example/rocket/compare/"
-                                    "develop...carol-example:feature/presets?expand=1")))
-        (expect (test-create--row 'changes) :to-match "\\`Changes     1 commit · ")
-        (expect (test-create--input) :not :to-be nil))))
+                                    "develop...carol-example:feature/presets?expand=1"))
+          (expect (approve-pr-field 'title) :to-equal "One")
+          (expect (approve-pr-field 'body) :to-equal "Mine."))
+        (expect (test-create--row 'changes) :to-match "\\`Changes     1 commit · "))))
 
   (it "starts its description again from another template, the title kept"
     (test-create--with-github
       (let* ((approve-create-template '("First" "Second"))
              (buffer (test-create--open)))
-        (with-current-buffer (test-create--input)
-          (expect (buffer-string) :to-equal "Feature/presets\n\nFirst\n")
-          (goto-char (point-min))
-          (insert "My "))
         (with-current-buffer buffer
+          (expect (approve-pr-field 'body) :to-equal "First")
+          (approve-create--set 'title "My title")
           ;; A list of settings gives its first that gives one.
           (expect (length (approve-create--templates)) :to-equal 1)
+          (spy-on 'y-or-n-p :and-return-value t)
+          (spy-on 'approve-manage-read-one :and-return-value "approve-create-template")
           (let ((approve-create-template "Second"))
-            (spy-on 'approve-manage-read-one :and-return-value "approve-create-template")
-            (approve-create-pick-template)))
-        (with-current-buffer (test-create--input)
-          (expect (buffer-string) :to-equal "My Feature/presets\n\nSecond\n")))))
+            (approve-create-pick-template))
+          (expect 'y-or-n-p :not :to-have-been-called)
+          (expect (approve-pr-field 'body) :to-equal "Second")
+          (expect (approve-pr-field 'title) :to-equal "My title")
+          ;; A description written in is replaced once the user says so.
+          (approve-create--set-body "Written.")
+          (let ((approve-create-template "Third"))
+            (approve-create-pick-template))
+          (expect 'y-or-n-p :to-have-been-called)
+          (expect (approve-pr-field 'body) :to-equal "Third")
+          ;; An open description gets it, to save.
+          (approve-create-describe))
+        (with-current-buffer buffer
+          (let ((approve-create-template "Fourth"))
+            (approve-create-pick-template))
+          (expect (approve-pr-field 'body) :to-equal "Third"))
+        (with-current-buffer (test-create--input 'description)
+          (expect (buffer-string) :to-equal "Fourth\n")))))
 
   (it "is reached from its dispatch, every key of its buffer with it"
     (let ((reachable nil))

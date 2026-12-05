@@ -634,15 +634,18 @@ insert state.
 #+end_example
 
 * New pull request
-=M-x approve-create-pull-request= ([[file:flows.org::*F24 Create a pull request][F24]], [[file:decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]), =N= in the dashboard.  As
-Magit commits: the pull request to be above, its text below.  The commits
-and the diff are the PR buffer's sections; a file has no viewed mark.  The
-text opens by itself once GitHub's comparison and the templates are in.
+=M-x approve-create-pull-request= ([[file:flows.org::*F24 Create a pull request][F24]], [[file:decisions.org::*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]], [[file:decisions.org::*D63 A new pull request's buffer is its control center: each part written from it][D63]]), =N= in the
+dashboard.  The buffer of the pull request to be is its control center: it
+opens alone, shows every part, and each is written from it.  The commits and
+the diff are the PR buffer's sections; a file has no viewed mark.  The title
+and the description start as GitHub's would; GitHub renders the description,
+so the template's hints don't show.
 
 #+begin_example
  ┌──────────────────────────────────────────────────────────────────────────────┐
  │ New pull request · fuzzycode/test-approve main ← feature/presets             │ header
- │                                  C-c C-c create · e describe · ? menu        │
+ │                   C-c C-c create · t title · d description · ? menu          │
+ │ Title       Add presets for the guide                                        │
  │ Repository  fuzzycode/test-approve                                           │
  │ Branch      feature/presets → main                         RET: another base │
  │ Changes     3 commits · 5 files · +120 −12 · main has 4 commits since       │
@@ -654,38 +657,63 @@ text opens by itself once GitHub's comparison and the templates are in.
  │ Draft       No                                                               │
  │ Template    .github/pull_request_template.md  1 of 3 · RET for another       │
  │                                                                              │
+ │ Description                                                         e edit   │
+ │   Description                                                                │
+ │   Type of change                                                             │
+ │   ☐ Bug fix                                                                  │
+ │   ☐ New feature                                                              │
+ │                                                                              │
  │ Commits (3)                                                                  │
  │   a1b2c3d  Add presets for the guide          @fuzzycode  2 hours ago        │
  │   …                                                                          │
  │ Diff (5)                                                                     │
  │   ◉ src/presets.c                                                            │
  │   …                                                                          │
- ├──────────────────────────────────────────────────────────────────────────────┤
- │ New pull request · into main from feature/presets · 0/2 tasks done           │
- │            C-c C-c create · C-c C-k abort · C-c C-n next place · C-c C-v preview│
- │ Add presets for the guide█                                                   │
- │                                                                              │
- │ ## Description                                                               │
- │ <!-- What does this change, and why? -->                                     │
- │ …                                                                            │
  └──────────────────────────────────────────────────────────────────────────────┘
 #+end_example
 
+=d= writes the description below, as Magit's commit message; =C-c C-c=
+there saves it in the buffer, where GitHub renders it again:
+
+#+begin_example
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │ New pull request · fuzzycode/test-approve main ← feature/presets             │
+ │ …                                                                            │
+ ├──────────────────────────────────────────────────────────────────────────────┤
+ │ Description · new pull request into main from feature/presets · 0/2 tasks done│
+ │                C-c C-c save · C-c C-k abort · C-c C-n next place · C-c C-v preview│
+ │ ## Description                                                               │
+ │ <!-- What does this change, and why? -->                                     │
+ │ █                                                                            │
+ │ ## Type of change                                                            │
+ │ - [ ] Bug fix                                         (C-c C-x checks it)    │
+ │ - [ ] New feature                                                            │
+ └──────────────────────────────────────────────────────────────────────────────┘
+#+end_example
+
+=t= writes the title in a one-line input, as =t= in the PR buffer does:
+=RET= or =C-c C-c= saves it.
+
 | Key               | Evil normal                | Does                                                             |
 |-------------------+----------------------------+------------------------------------------------------------------|
-| =C-c C-c=         | =C-c C-c=                  | Create it: send the text when it is open, else open it           |
-| =e= =d=           | =i=                        | Write the text: the title on its first line, then the            |
+| =C-c C-c=         | =C-c C-c=                  | Create it, with a part still open in its input saved first       |
+| =t=               | via =?=                    | Write the title, on one line                                     |
+| =d=               | via =?=                    | Write the description, below                                     |
+| =e=               | =i=                        | Write the part at point: the title on its row, else the          |
 |                   |                            | description                                                      |
-| =t=               | via =?=                    | The text, point on the title                                     |
 | =b=               | =gb=                       | The branch it goes into; GitHub compares again                   |
 | =A= =a= =l= =M=   | via =?= (=W= =@= =l= =M=)  | Reviewers, assignees, labels, milestone: the PR buffer's pickers |
 | =D=               | via =?= (=P=)              | A draft, or ready for review                                     |
-| =RET=             | =RET=                      | On a row, change it (the template: another of the repository's); |
-|                   |                            | elsewhere, visit (a commit in Magit, a line in the file view)    |
+| =RET=             | =RET=                      | On a row or the description, change it (the template: another    |
+|                   |                            | of the repository's); elsewhere, visit (a commit in Magit, a     |
+|                   |                            | line in the file view, a link)                                   |
 | =g=               | =gr=                       | Ask GitHub again; =C-u=: the templates too                       |
-| =C-c C-k=         | =C-c C-k=                  | Close it, keeping the text as a draft for the session            |
+| =C-c C-k=         | =C-c C-k=                  | Close it, keeping the title and description for the session      |
 | =o= =y= =K= =O=   | =o= =gy= =K= =O=           | The compare page on GitHub, copy, details, fold all but this     |
 | =?=               | =?=                        | Its dispatch                                                     |
+
+In evil's normal state =t= and =d= are a motion and an operator, so the
+header line names =i edit= instead.
 
 Before the buffer opens, in a clone: "Push the 2 commits of feature/presets
 that origin lacks first?" (or "GitHub hasn't feature/presets; push it to
@@ -699,12 +727,11 @@ Its dispatch (=?=):
  Approve  New pull request  main ← feature/presets
  Pull request                  With it               Buffer
   C-c C-c Create                b Into branch         g Refresh
-  e Describe                    A Reviewers           RET Change or visit at point
-  t Title                       a Assignees           o Open on GitHub
-  C-c C-k Close, keep the text  l Labels              y Copy URL / sha
-                                M Milestone           K Details (eldoc)
-                                D Make it a draft     O Fold all but this
-                                T Template
+  t Title                       A Reviewers           RET Change or visit at point
+  d Description                 a Assignees           o Open on GitHub
+  e Edit at point               l Labels              y Copy URL / sha
+  T Template                    M Milestone           K Details (eldoc)
+  C-c C-k Close, keep the text  D Make it a draft     O Fold all but this
 #+end_example
 
 * Transients

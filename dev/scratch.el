@@ -80,7 +80,8 @@ no comment) and the whole file.")
 
 (defun approve-scratch-gh-transport (request)
   "Run REQUEST, an `approve-api-transport' request, through `gh api'.
-GraphQL and JSON REST only; gh's output is the response body."
+GraphQL and REST; gh's output is the response body, JSON, or text
+for a request whose :reader is `text' (/markdown's HTML)."
   (let* ((graphql (eq (plist-get request :kind) 'graphql))
          (payload (plist-get request :payload))
          (input (and payload (make-temp-file "approve-gh" nil ".json")))
@@ -107,10 +108,13 @@ GraphQL and JSON REST only; gh's output is the response body."
               (lambda (process _event)
                 (unless (process-live-p process)
                   (let ((body (condition-case nil
-                                  (json-parse-string
-                                   (with-current-buffer out (buffer-string))
-                                   :object-type 'alist :array-type 'list
-                                   :null-object nil :false-object nil)
+                                  (let ((text (with-current-buffer out (buffer-string))))
+                                    (if (eq (plist-get request :reader) 'text)
+                                        (if (zerop (process-exit-status process)) text :none)
+                                      (json-parse-string
+                                       text
+                                       :object-type 'alist :array-type 'list
+                                       :null-object nil :false-object nil)))
                                 (error :none)))
                         (error-text (with-current-buffer err (string-trim (buffer-string)))))
                     (when input (delete-file input))
@@ -862,12 +866,14 @@ each run leaves the merged pull request."
                                (approve-scratch--repo-resource "/git/refs/heads/" branch)))))))
 
 (defun approve-scratch--create-steps (_store)
-  "Run the checks of creating a pull request (flow F24, decision D61).
+  "Run the checks of creating a pull request (flow F24, decisions D61, D63).
 A branch is made from main with a file.  A new pull request's buffer
-compares it with main and starts its text from a template; it is
-created as a draft, labelled bug, assigned to the viewer and in the
-milestone 0.2.0, and its own buffer loads it.  It is closed after,
-and its branch deleted: each run leaves the closed pull request."
+compares it with main, and gives it the commit's title and the
+template as its description, which GitHub renders; it is created as
+a draft with another title and description, labelled bug, assigned
+to the viewer and in the milestone 0.2.0, and its own buffer loads
+it.  It is closed after, and its branch deleted: each run leaves the
+closed pull request."
   (let* ((stamp (format-time-string "%s"))
          (branch (concat "scratch/create-" stamp))
          (path (format "scratch/create-%s.txt" stamp))
@@ -895,11 +901,22 @@ and its branch deleted: each run leaves the closed pull request."
                                                         (approve-pr-files))
                                                 (list path)))
                                     (format "%S" (approve-pr-fields '(comparison files))))
-            (approve-scratch--check "the text starts from the template, under the commit's title"
-                                    (equal (approve-create--initial-text
-                                            (car (approve-create--templates)))
-                                           (format "%s: add %s\n\n%s" approve-scratch-mark path
-                                                   approve-create-template)))
+            (approve-scratch--check "it starts with the commit's title and the template"
+                                    (and (equal (approve-pr-field 'title)
+                                                (format "%s: add %s" approve-scratch-mark path))
+                                         (equal (approve-pr-field 'body)
+                                                (string-trim-right approve-create-template)))
+                                    (format "%S" (approve-pr-fields '(title body))))
+            (approve-create--set 'title title)
+            (approve-create--set-body "Created by dev/scratch.el.\n\n- [x] Tried it")
+            (approve-scratch--wait (lambda () (or (approve-pr-field 'bodyHTML)
+                                                  approve-create--render-error))
+                                   "GitHub's rendering of the description")
+            (approve-scratch--check "GitHub renders the description"
+                                    (string-match-p "Created by dev/scratch.el"
+                                                    (or (approve-pr-field 'bodyHTML) ""))
+                                    (format "%S" (or approve-create--render-error
+                                                     (approve-pr-field 'bodyHTML))))
             (approve-create--set 'labels (list (seq-find (lambda (label)
                                                            (equal (alist-get 'name label) "bug"))
                                                          (approve-metadata-wait 'labels))))
@@ -914,8 +931,7 @@ and its branch deleted: each run leaves the closed pull request."
                                            (approve-metadata-wait 'milestones)))
             (approve-create--set 'isDraft t)
             (let ((outcome nil))
-              (approve-create--send (concat title "\n\nCreated by dev/scratch.el.\n\n- [x] Tried it")
-                                    (lambda (result) (setq outcome (cons t result)))
+              (approve-create--send (lambda (result) (setq outcome (cons t result)))
                                     (lambda (err) (setq outcome (cons nil err))))
               (approve-scratch--wait (lambda () outcome) "the new pull request")
               (setq pr (plist-get (approve-scratch--ok "create the pull request" outcome)

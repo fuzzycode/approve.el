@@ -249,13 +249,14 @@ O and zp fold every list but the one at point, as in a PR buffer.")
     ("gk" . magit-section-backward)
     ("C-j" . magit-section-forward)
     ("C-k" . magit-section-backward)
-    ("i" . approve-create-describe)
+    ("i" . approve-create-edit)
     ("gb" . approve-create-set-base)
     ("?" . approve-create-dispatch)
     ("q" . quit-window))
   "Keys of `approve-create-mode' in evil's normal state: (KEY . COMMAND).
-The PR buffer's keys for the same commands: i writes the text, as
-it edits there, gr refreshes, and gb changes the branch the pull
+The PR buffer's keys for the same commands: i writes the part at
+point, as it edits there (the title on its row, else the
+description), gr refreshes, and gb changes the branch the pull
 request goes into, as b is a motion.  The choices are in the
 dispatch menu (?), with the PR buffer's evil keys: @ assignees, W
 reviewers, P draft.")

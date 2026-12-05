@@ -1315,6 +1315,8 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   says otherwise, a text easy to go through.  He chose a clone's branch
   first, else GitHub's lists; pushing first when he says so; and the
   title on the first line of the text)
+  Its text below, opening by itself, and =C-c C-c= in it are
+  superseded by [[*D63 A new pull request's buffer is its control center: each part written from it][D63]] (2026-12-04).
 - Decision ::
   - =M-x approve-create-pull-request= (=N= in the dashboard and its
     dispatch).  Run in a clone, the pull request comes from the branch
@@ -1435,6 +1437,59 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   or show.  One request answers in about the time of one file, where
   one per file would take half a second each; it costs one request of
   the rate limit, not one per file.
+** D63 A new pull request's buffer is its control center: each part written from it
+- Status :: accepted (2026-12-04, by the author, who asked for the
+  overview buffer as the control center: it opens alone, each part is
+  written from it, and =C-c C-c= there sends the pull request.  He
+  chose the description rendered by GitHub, a Title row written on one
+  line, and an open part saved, then sent, by =C-c C-c=).  Supersedes
+  [[*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]'s text below, which opened by itself, and its =C-c C-c= in
+  the text.
+- Decision ::
+  - =M-x approve-create-pull-request= opens the new pull request's
+    buffer alone; nothing opens by itself once GitHub's comparison and
+    the templates are in.
+  - The title and the description are parts of the pull request to be,
+    in its store (=title=, =body=), as its choices are.  They start as
+    on GitHub ([[*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]): the one commit's title, else the branch's name in
+    words; the template, else that one commit's message after its
+    title.  A part not written yet follows what GitHub would give, as
+    the base branch or the templates change; one written stays.
+  - The title is the first row (=Title=).  =t=, or =RET= on its row,
+    writes it in a one-line input, as =t= in the PR buffer does.
+  - The description is a section below the rows, as in the PR buffer:
+    GitHub renders its markdown (REST =/markdown=, as the preview
+    does), so a template's hints don't show and it looks as it will on
+    GitHub.  While GitHub renders it the section says so; when GitHub
+    can't, it says why, with =g= to retry, and shows the markdown.
+    =d=, or =RET= in it but on a link, writes it below, in an input
+    (=approve-create-input-display-action=), point on the template's
+    first place to write.
+  - =e= (evil =i=) writes the part at point: the title on its row, else
+    the description, as =e= edits what is at point in the PR buffer.
+  - =C-c C-c= in a part's input saves it in the buffer (the header line
+    says "save"), which redraws; nothing goes to GitHub.  =C-c C-k=
+    there keeps its text as a draft, as every input does.
+  - =C-c C-c= in the buffer creates the pull request with its title,
+    description and choices.  A part still open in its input is saved
+    first: what it shows is what is sent.  An empty title is refused,
+    and so is a second =C-c C-c= while GitHub creates it.
+  - Killing the buffer (=C-c C-k=) keeps the title and the description
+    for the session when they were written, with the drafts of their
+    inputs (a part still open keeps its text as a draft); the same pull
+    request starts from them again.  Once GitHub has it, nothing is
+    kept.
+  - The template picker (=RET= on the Template row) replaces the
+    description, after asking when it was written in; an open
+    description gets the template, to save.
+- Why :: The buffer shows the pull request as it will be, so it is the
+  place to change it from: every part is a row or a section, each
+  written on its own and seen at once, and one key sends the whole.
+  An input that opens by itself takes the window before the user has
+  read what they propose, and one text holding the title and the
+  description mixes a line with a document.  GitHub's rendering shows
+  the description as reviewers will read it, without the template's
+  hints.
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)
 - Decision :: All network calls go through =approve-api.el=, which wraps

@@ -380,18 +380,20 @@ Example:
                  (funcall (or errorback #'approve-api-default-errorback)
                           (list 'approve-api-not-found "Pull request not found"))))))
 
-(cl-defun approve-query-markdown (text &key callback errorback)
+(cl-defun approve-query-markdown (text &key (progress "Rendering the preview")
+                                         callback errorback)
   "Render TEXT, GitHub-flavoured markdown, as GitHub shows a comment.
 Mentions and references such as #12 are read in the PR's repository.
-CALLBACK is called with the HTML, ERRORBACK with the error.  It
-changes nothing on GitHub (REST POST /markdown)."
+CALLBACK is called with the HTML, ERRORBACK with the error.  PROGRESS
+says what is done meanwhile, in the echo area.  It changes nothing on
+GitHub (REST POST /markdown)."
   (approve-api-rest "POST" "/markdown"
                     :payload `((text . ,text) (mode . "gfm")
                                (context . ,(format "%s/%s" (approve-model-meta :owner)
                                                    (approve-model-meta :repo))))
                     :reader 'text
                     :host (approve-query-host)
-                    :progress "Rendering the preview"
+                    :progress progress
                     :callback callback
                     :errorback errorback))
 
