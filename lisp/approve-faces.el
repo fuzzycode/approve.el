@@ -139,12 +139,6 @@ It starts the header line of the buffer."
 It follows the prompt in the header line."
   :group 'approve-faces)
 
-(defface approve-input-title
-  '((t :inherit approve-title))
-  "Face of the first line of an input buffer that holds a title.
-A new pull request's text starts with its title."
-  :group 'approve-faces)
-
 ;;; Things
 
 (defface approve-user

@@ -601,8 +601,8 @@ In evil's normal state, =]]= and =[[= go to the next and previous place, and
 The header-line text names the action: "Comment on…", "Reply to @bob on…",
 "Edit comment", "Edit description", "Review body — Approve", "New title"
 (single line), "Commit the suggestion on a.go:13–14 · to feature/x" (=C-c C-c=
-commits; the text starts as GitHub's message, [[file:flows.org::*F23 Commit a suggestion, or a batch of them][F23]]), "New pull request" (its
-first line is the title, [[*New pull request][below]]).  Then, when the text has tasks, how many
+commits; the text starts as GitHub's message, [[file:flows.org::*F23 Commit a suggestion, or a batch of them][F23]]), "Title" and "Description"
+of a new pull request ([[*New pull request][below]]).  Then, when the text has tasks, how many
 are done: =1/3 tasks done=.  Its right end names the keys: send and abort,
 the next place while the text has headings, hints or tasks (a template),
 then suggest while the text is on code and has no suggestion yet, else
@@ -612,10 +612,8 @@ insert state.
 
 #+begin_example
  ┌──────────────────────────────────────────────────────────────────────────────┐
- │ New pull request · into main from feature/presets · 0/2 tasks done           │
- │            C-c C-c create · C-c C-k abort · C-c C-n next place · C-c C-v preview│
- │ Add presets for the guide                                       ← the title  │
- │                                                                              │
+ │ Description · new pull request into main from feature/presets · 0/2 tasks done│
+ │                C-c C-c save · C-c C-k abort · C-c C-n next place · C-c C-v preview│
  │ ## Description                                                               │
  │ <!-- What does this change, and why? -->                                     │
  │ █                                                 ← C-c C-n stops here first │

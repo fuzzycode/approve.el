@@ -345,29 +345,7 @@ header line's form."
 
   (it "has nothing to show for an empty text"
     (with-current-buffer (with-current-buffer pr (approve-input-read))
-      (expect (approve-input-preview) :to-throw 'user-error)))
-
-  (it "shows a title on the first line above the rest, which alone GitHub renders"
-    (let ((approve-api-transport
-           (lambda (request)
-             (push request sent)
-             (run-at-time 0 nil (plist-get request :on-success) "<p>Why.</p>" nil)
-             nil))
-          (approve-api-timeout nil)
-          (inhibit-message t)
-          (input (with-current-buffer pr
-                   (approve-input-read :name "new" :title t))))
-      (with-current-buffer input
-        (insert "Fix the parser\n\nWhy.")
-        (approve-input-preview))
-      (expect (alist-get 'text (plist-get (car sent) :payload)) :to-equal "Why.")
-      (let ((preview (approve-test-wait-for
-                      (lambda () (get-buffer "*approve-preview: new*")))))
-        (approve-test-wait-for (lambda () (with-current-buffer preview
-                                            (> (buffer-size) 0))))
-        (with-current-buffer preview
-          (expect (buffer-string) :to-equal "Fix the parser\n\nWhy.\n")
-          (expect (get-text-property 1 'face) :to-be 'approve-title))))))
+      (expect (approve-input-preview) :to-throw 'user-error))))
 
 (defconst test-input--metadata
   '(("queries/metadata/mentionable-users.graphql"
@@ -539,9 +517,7 @@ The value is (CANDIDATES NOTES EXIT), or nil when nothing completes."
         (kill-buffer pr)))))
 
 (defconst test-input--template
-  (concat "Fix the parser\n"
-          "\n"
-          "<!-- Thanks for the change! -->\n"
+  (concat "<!-- Thanks for the change! -->\n"
           "## Description\n"
           "<!-- What does it change,\n"
           "     and why? -->\n"
@@ -557,7 +533,7 @@ The value is (CANDIDATES NOTES EXIT), or nil when nothing completes."
           "<!-- - [ ] nor this -->\n"
           "## Checklist\n"
           "## Notes\n")
-  "A pull request's text: a title, then a template.")
+  "A pull request's description: a template.")
 
 (defun test-input--line-at (position)
   "Return the line at POSITION and the column of POSITION in it."
@@ -572,14 +548,13 @@ The value is (CANDIDATES NOTES EXIT), or nil when nothing completes."
     (setq test-input--source (generate-new-buffer "*test-input source*"))
     (switch-to-buffer test-input--source)
     (delete-other-windows)
-    (setq input (test-input--open :prompt "New pull request" :title t
-                                  :initial test-input--template))
+    (setq input (test-input--open :prompt "Description" :initial test-input--template))
     (set-buffer input))
   (after-each
     (test-input--kill-inputs)
     (kill-buffer test-input--source))
 
-  (it "go from place to place: the title, under headings past their hints, tasks"
+  (it "go from place to place: under headings past their hints, tasks"
     (goto-char (point-min))
     (expect (key-binding (kbd "C-c C-n")) :to-be #'approve-input-next-place)
     (expect (key-binding (kbd "C-c C-p")) :to-be #'approve-input-previous-place)
@@ -587,8 +562,7 @@ The value is (CANDIDATES NOTES EXIT), or nil when nothing completes."
       (while (condition-case nil (progn (approve-input-next-place) t) (user-error nil))
         (push (test-input--line-at (point)) visited))
       (expect (nreverse visited)
-              :to-equal '(("Fix the parser" 14)
-                          ("" 0)                     ; under Description
+              :to-equal '(("" 0)                     ; under Description
                           ("- [ ] Bug fix" 6)        ; under Type of change
                           ("- [x] New feature" 6)
                           ("## Checklist" 12)        ; a heading with none
@@ -605,7 +579,7 @@ The value is (CANDIDATES NOTES EXIT), or nil when nothing completes."
     (expect (test-input--header input) :not :to-match "next place"))
 
   (it "count the tasks done in the header line, as they are checked"
-    (expect (test-input--header input) :to-match "New pull request · 1/2 tasks done ")
+    (expect (test-input--header input) :to-match "Description · 1/2 tasks done ")
     (goto-char (point-min))
     (search-forward "Bug fix")
     (expect (key-binding (kbd "C-c C-x")) :to-be #'approve-input-toggle-task)
@@ -668,23 +642,6 @@ The value is (CANDIDATES NOTES EXIT), or nil when nothing completes."
     (spy-on 'markdown-do)
     (goto-char (point-min))
     (approve-input-dwim)
-    (expect 'markdown-do :to-have-been-called))
-
-  (it "draw the title as one, and refuse to send none"
-    (font-lock-ensure)
-    (expect (get-text-property 1 'face) :to-be 'approve-input-title)
-    (expect (memq 'approve-input-title (ensure-list (get-text-property
-                                                     (progn (goto-char (point-min))
-                                                            (forward-line 3) (point))
-                                                     'face)))
-            :to-be nil)
-    (goto-char (point-min))
-    (delete-region (point) (line-end-position))
-    (expect (approve-input-commit) :to-throw 'user-error '("The first line is the title: write one")))
-
-  (it "split a title from its body"
-    (expect (approve-input-title-and-body "  Fix it \n\n \nBecause.\n\n")
-            :to-equal '("Fix it" . "Because."))
-    (expect (approve-input-title-and-body "Fix it") :to-equal '("Fix it" . ""))))
+    (expect 'markdown-do :to-have-been-called)))
 
 ;;; test-approve-input.el ends here

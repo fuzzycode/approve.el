@@ -555,9 +555,7 @@ comment is about and the marks in flight.
   text is for and =:context= where it goes; both start the header line, with
   the keys at its right edge.  =:name= names the buffer, =:initial= fills
   it, =:single-line= makes RET send one line (a title), as =C-c C-c= does
-  and the header line says, =:title= makes the first line a title and the
-  rest a body (a new pull request's, =approve-input-title-and-body=; an
-  empty title is not sent), =:allow-empty= lets
+  and the header line says, =:allow-empty= lets
   an empty text be sent (a review body), =:commit-label= says what =C-c C-c=
   does ("send", "submit"), =:display= is another =display-buffer= action.
   =:on-commit= gets the text and =:on-abort=
@@ -605,8 +603,7 @@ comment is about and the marks in flight.
   it to REST =/markdown= (=gfm=, in the PR's repository, read as text), and
   =approve-html= draws the answer in a window beside the input
   (=approve-input-preview-display-action=, a side window).  It is asked for,
-  not live; the preview closes with its input.  A title on the first line
-  (=:title=) shows above the rest, which alone is rendered.
+  not live; the preview closes with its input.
 - A template's shape is read anew for each command ([[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]): headings,
   hints (HTML comments) and tasks, outside blocks of code and hints.
   =C-c C-n= / =C-c C-p= go from place to place (=approve-input--places=),

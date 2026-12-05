@@ -1302,6 +1302,10 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   - An input may hold a title on its first line (=:title=, a new pull
     request's, [[*D61 Creating a pull request: a buffer of the pull request to be, its text below][D61]]): it is drawn as a title (=approve-input-title=), the
     preview shows it above the rest, and an empty one is not sent.
+- Amended (2026-12-04) :: The author's choice: the title on an input's
+  first line is gone, with =:title=, =approve-input-title-and-body= and
+  the face =approve-input-title=.  A new pull request's title and
+  description are written apart ([[*D63 A new pull request's buffer is its control center: each part written from it][D63]]), and nothing else used it.
 - Why :: Templates are where a pull request's text starts, and they
   are forms: headings to write under, hints to pass, boxes to check.
   Going from place to place, as snippets do, is the way through a
