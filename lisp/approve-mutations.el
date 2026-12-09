@@ -79,18 +79,18 @@
 ;;   GitHub's word, not Approve's guess.
 ;; - It makes the list edits that follow: a new thread joins the PR's
 ;;   threads, a reply its thread, a submitted review and a comment the
-;;   conversation (not a review that holds a reply alone: GitHub never
+;;   timeline (not a review that holds a reply alone: GitHub never
 ;;   lists those).  A deletion is list edits alone, since GitHub may
 ;;   still list what was deleted right after (D32): a deleted comment
 ;;   leaves its thread and its review's count, a thread left empty
 ;;   leaves the PR, and a review left with neither comments nor a body
 ;;   goes too, as GitHub deletes it.  The events GitHub adds to the
-;;   conversation for a change of the PR's metadata ("added the bug
+;;   timeline for a change of the PR's metadata ("added the bug
 ;;   label") come with the next load: no answer holds them.
 ;; - The mutations of the merge menu answer with the PR's merge state
 ;;   (PullRequestMergeStateFields, decision D42).  A merge or an update
 ;;   of the branch changes more (the commits, the diff, the
-;;   conversation), which only a load brings.
+;;   timeline), which only a load brings.
 ;;
 ;; Then it calls CALLBACK with the ref of the entity it changed.
 ;; ERRORBACK gets an approve-api error: GitHub's, or
@@ -211,8 +211,8 @@ Return non-nil if it was."
          (not (approve-model-truncated-p value)))))
 
 (defun approve-mutation--publish (review)
-  "Add REVIEW, a ref, to the PR's conversation, unless it is pending.
-A pending review joins the conversation once submitted; one that is
+  "Add REVIEW, a ref, to the PR's timeline, unless it is pending.
+A pending review joins the timeline once submitted; one that is
 there already stays where it is."
   (when (and (approve-model-ref-p review)
              (not (equal (approve-model-raw-field review 'state) "PENDING")))
@@ -229,7 +229,7 @@ there already stays where it is."
   "Remove REVIEW, a ref, and its comments from the PR's lists.
 Its comments leave their threads, the threads they leave empty leave
 the PR, and the review leaves the pending reviews and the
-conversation."
+timeline."
   (let ((root (approve-model-root-ref)))
     (dolist (thread (approve-mutation--nodes root 'reviewThreads))
       (when-let* ((comments
@@ -453,7 +453,7 @@ Example:
   "Reply BODY to the review thread THREAD-ID.
 The reply joins the viewer's pending review, or is published at
 once, as a review of its own, when none is pending (decision D32).
-GitHub's conversation never lists such a review, which holds only
+GitHub's timeline never lists such a review, which holds only
 the reply (decision D35), so it stays out of the store's too.
 
 Once GitHub has it, the reply is the last comment of its thread, the
@@ -525,7 +525,7 @@ the viewer has a pending one (decision D32).
 
 Once GitHub has it, the review and its threads are in the store, the
 threads the last of the PR's, a published review the last of the
-conversation, the PR's review state is GitHub's, and CALLBACK gets
+timeline, the PR's review state is GitHub's, and CALLBACK gets
 the review's ref.  ERRORBACK gets the error otherwise.  (Flows F05,
 a single comment, and F09.)
 
@@ -562,7 +562,7 @@ made with stays.  GitHub finds the review from the PR (decision
 D32).
 
 Once GitHub has it, the review and its comments are no longer
-pending, the review is the last of the conversation (unless it was
+pending, the review is the last of the timeline (unless it was
 there), the PR's review state is GitHub's (with no pending review),
 and CALLBACK gets the review's ref.  ERRORBACK gets the error
 otherwise.  (Flow F09.)"
@@ -643,11 +643,11 @@ comment's ref.  ERRORBACK gets the error otherwise.  (Flow F08.)"
               comment))
    :callback callback :errorback errorback))
 
-;;; The conversation
+;;; Conversation comments
 
 (cl-defun approve-mutation-add-comment (body &key callback errorback)
   "Comment BODY in the conversation of the PR.
-Once GitHub has it, the comment is the last of the conversation and
+Once GitHub has it, the comment is the last of the timeline and
 CALLBACK gets its ref.  ERRORBACK gets the error otherwise.  (Flow
 F10.)"
   (approve-mutation--send
@@ -677,7 +677,7 @@ comment's ref.  ERRORBACK gets the error otherwise.  (Flow F08.)"
 
 (cl-defun approve-mutation-delete-issue-comment (comment-id &key callback errorback)
   "Delete the conversation comment COMMENT-ID.
-Once GitHub has, the comment has left the conversation and CALLBACK
+Once GitHub has, the comment has left the timeline and CALLBACK
 gets its ref.  ERRORBACK gets the error otherwise.  (Flow F08.)"
   (approve-mutation--send
    "mutations/delete-issue-comment.graphql"

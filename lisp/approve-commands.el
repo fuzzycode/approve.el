@@ -472,7 +472,7 @@ version, for you to edit into what it should be.  PREFIX is as for
   "Return what `approve-reply' acts on, as a plist.
 :context is the context at point.  On a thread or a comment in one,
 :thread-id is the thread and :thread its fields; on a comment of the
-conversation there is no thread, and the reply is a conversation
+timeline there is no thread, and the reply is a conversation
 comment.  Signal a `user-error' when point is on neither, the
 viewer may not reply to the thread, or the conversation is locked."
   (let ((context (approve-action-context '(thread review-comment issue-comment review)
@@ -496,7 +496,7 @@ viewer may not reply to the thread, or the conversation is locked."
   "Reply to the thread at point (flow F07).
 With a QUOTE prefix argument, the reply starts by quoting the
 comment at point; with an active region, by quoting the region.  On
-a comment of the conversation, comment on the pull request quoting
+a comment of the timeline, comment on the pull request quoting
 it (`approve-comment-on-pr')."
   (interactive "P")
   (let* ((target (approve-action-target 'approve-reply))
@@ -811,7 +811,7 @@ to the comment once GitHub has it."
                   :target '(conversation) :name (format "comment #%s" number)
                   :initial (and quoted (not (string-blank-p quoted))
                                 (approve-commands--quote quoted)))
-     :marks '((section approve-conversation-section nil))
+     :marks '((section approve-timeline-section nil))
      :send (lambda (text callback errorback)
              (approve-mutation-add-comment text :callback callback :errorback errorback))
      :done (lambda (comment)

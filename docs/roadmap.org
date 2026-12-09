@@ -626,6 +626,13 @@ Mockups: notifications, the mode-line count, a new pull request.
       give; what was written is kept for the session.  The scratch
       script's =create= group checks GitHub's rendering too.
       [[file:ui.org::*New pull request][Mockup]].
+- [X] New names ([[file:decisions.org::*D64 Names: the Timeline section, the "Recently viewed" list][D64]]), added and done (2026-12-09) at the
+      author's request: the PR buffer's Conversation section is the
+      Timeline, its code with it (=approve-timeline.el=,
+      =approve-timeline-section=, =approve-jump-timeline=, still =j c=),
+      and the dashboard's "Recently opened" is "Recently viewed".  A
+      conversation comment and a locked conversation keep GitHub's
+      names.  [[file:ui.org::*Middle: checks, commits, timeline][Mockup]].
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation
       are written after it, on =main=.

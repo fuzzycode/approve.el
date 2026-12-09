@@ -291,7 +291,7 @@ without, there is none."
         (expect (test-mutations--total 'reviewThreads) :to-equal 20))))
 
   (describe "approve-mutation-add-reply"
-    (it "adds a published reply to its thread; its review stays out of the conversation"
+    (it "adds a published reply to its thread; its review stays out of the timeline"
       (test-mutations--with-pr
         (test-mutations--answer-with
          `((addPullRequestReviewThreadReply
@@ -313,7 +313,7 @@ without, there is none."
           (expect (length (test-mutations--ids 'timelineItems)) :to-equal 40)
           (expect (approve-pr-pending-review) :to-be nil))))
 
-    (it "keeps a pending reply out of the conversation; it joins the pending review"
+    (it "keeps a pending reply out of the timeline; it joins the pending review"
       (test-mutations--with-pr
         (test-mutations--answer-with
          `((addPullRequestReviewThreadReply
@@ -457,7 +457,7 @@ refresh it, then try again" (approve-pr-field 'headRefName)))))))
                 :to-throw 'error)
         (expect test-mutations--requests :to-be nil))))
 
-  (it "submit the pending review: it is no longer pending and joins the conversation once"
+  (it "submit the pending review: it is no longer pending and joins the timeline once"
     (test-mutations--with-pr
       (test-mutations--answer-with
        `((submitPullRequestReview
@@ -574,7 +574,7 @@ refresh it, then try again" (approve-pr-field 'headRefName)))))))
         (expect (test-mutations--sent) :to-equal `(,query ((body . "New") (,key . ,id))))
         (expect (approve-model-get typename id 'bodyHTML) :to-equal "<p>New</p>"))))
 
-  (it "add a conversation comment at the end of the conversation, and delete one"
+  (it "add a conversation comment at the end of the timeline, and delete one"
     (test-mutations--with-pr
       (test-mutations--answer-with
        '((addComment (commentEdge (node (__typename . "IssueComment") (id . "IC_new")

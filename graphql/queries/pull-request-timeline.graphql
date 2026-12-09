@@ -4,8 +4,8 @@ ${include:fragments/commit.graphql}
 ${include:fragments/issue-comment.graphql}
 ${include:fragments/pull-request-review.graphql}
 
-# Q timeline of the loading plan: the conversation, 100 items per page.
-# itemTypes lists what the conversation can show; the user option
+# Q timeline of the loading plan: the Timeline section, 100 items per page.
+# itemTypes lists what the timeline can show; the user option
 # approve-timeline-event-types filters further when rendering.  Events get
 # small inline selections: who, when, and what their line says.
 # MergedEvent's commit is aliased (mergeCommit): PullRequestCommit.commit is

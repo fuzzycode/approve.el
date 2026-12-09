@@ -672,7 +672,7 @@ only collaborators can comment.  Unlocking asks first."
                                   approve-manage--lock-reasons)))))
         (approve-action-run
          :what (if locked "unlock the conversation" "lock the conversation")
-         :marks '((section approve-conversation-section nil))
+         :marks '((section approve-timeline-section nil))
          :send (lambda (_text callback errorback)
                  (approve-mutation-set-locked (not locked) :reason reason
                                               :callback callback :errorback errorback))

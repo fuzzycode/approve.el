@@ -677,6 +677,8 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
     Loading the list again, rather than its next page, keeps one way
     to load a list and no cursor to keep: a page of 40 costs what a
     page of 20 does.
+- Amended (2026-12-09, by the author) :: The list is "Recently
+  viewed" ([[*D64 Names: the Timeline section, the "Recently viewed" list][D64]]); an empty one says "None viewed in this session."
 
 ** D48 A count in the mode line, from the dashboard's lists
 - Status :: accepted (2026-11-17, by the author: what it counts, the
@@ -1494,6 +1496,30 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   description mixes a line with a document.  GitHub's rendering shows
   the description as reviewers will read it, without the template's
   hints.
+
+** D64 Names: the Timeline section, the "Recently viewed" list
+- Status :: accepted (2026-12-09, by the author, who chose both names,
+  the code renamed with the section, =j c= kept, and "conversation
+  comment" kept).  Renames the Conversation section of the PR buffer
+  ([[file:ui.org::*Middle: checks, commits, timeline][ui.org]]) and [[*D39 The dashboard: lists loaded anew each time, "Recently opened" for the session][D39]]'s "Recently opened".
+- Decision ::
+  - The PR buffer's section of comments, reviews, pushes and events is
+    the Timeline: its heading, its entry in the jump menu (still =j
+    c=), and its name in the header line while it loads.  Its code is
+    named with it: =approve-timeline.el=, =approve-timeline-section=,
+    =approve-insert-timeline-section=, =approve-jump-timeline=.
+  - What GitHub names keeps GitHub's name: a comment on the pull
+    request itself is a conversation comment (=C=, F10), and =#= locks
+    the conversation.
+  - The dashboard's list of the pull requests opened in the session is
+    "Recently viewed"; an empty one says "None viewed in this
+    session."  =:recent= and =approve-pr-recent= keep their names.
+- Why :: The author's choice.  The section shows GitHub's
+  =timelineItems=, pushes and events as much as talk, and the loading
+  plan already calls it the timeline (Q timeline).  "Opened" also
+  reads as a pull request someone opened on GitHub; the list holds the
+  ones the user looked at.
+
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)
 - Decision :: All network calls go through =approve-api.el=, which wraps

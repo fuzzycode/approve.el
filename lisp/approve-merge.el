@@ -58,7 +58,7 @@
 ;; store, ask, and leave the rest to the pipeline and the mutations,
 ;; which keep the store true (decision D35).  A merge or an update of
 ;; the branch loads the PR again: they change its commits, diff and
-;; conversation.
+;; timeline.
 
 ;;; Code:
 

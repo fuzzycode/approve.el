@@ -136,7 +136,7 @@ open, so they follow the state of the buffer they open from."
   "Jump to a part of the pull request, or to the next thing to review."
   [["Sections"
     ("d" "Description" approve-jump-description)
-    ("c" "Conversation" approve-jump-conversation)
+    ("c" "Timeline" approve-jump-timeline)
     ("k" "Checks" approve-jump-checks)
     ("m" "Commits" approve-jump-commits)
     ("f" "Files" approve-jump-files)

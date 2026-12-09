@@ -190,11 +190,11 @@ NUMBER is `approve-scratch-number' by default."
   "Return what the current store says about the review state of the PR.
 An alist of: the files' viewed states; the threads, each with whether
 it is resolved and its comments with their states; the pending review
-and its comments; the reviews and comments of the conversation, in
+and its comments; the reviews and comments of the timeline, in
 order; the review decision; the labels, assignees, milestone, review
 requests, title and description; whether it is a draft, how the viewer
 hears of it, whether its conversation is locked, the reactions to its
-description, which comments of the conversation are hidden and why,
+description, which comments of the timeline are hidden and why,
 and its merge state: open, closed or merged, its branch, auto-merge and
 the merge queue."
   `((viewed . ,(mapcar (lambda (file)
@@ -211,13 +211,13 @@ the merge queue."
                   (cons (alist-get 'id review)
                         (mapcar (lambda (comment) (alist-get 'id comment))
                                 (approve-model-nodes (alist-get 'comments review))))))
-    (conversation . ,(delq nil (mapcar (lambda (item)
-                                         (and (member (alist-get '__typename item)
-                                                      '("IssueComment" "PullRequestReview"))
-                                              (not (equal (alist-get 'state item) "PENDING"))
-                                              (alist-get 'id item)))
-                                       (approve-pr-list-fields
-                                        'timelineItems '(__typename id state)))))
+    (timeline . ,(delq nil (mapcar (lambda (item)
+                                     (and (member (alist-get '__typename item)
+                                                  '("IssueComment" "PullRequestReview"))
+                                          (not (equal (alist-get 'state item) "PENDING"))
+                                          (alist-get 'id item)))
+                                   (approve-pr-list-fields
+                                    'timelineItems '(__typename id state)))))
     (decision . ,(approve-pr-field 'reviewDecision))
     (labels . ,(mapcar (lambda (label) (alist-get 'name label)) (approve-pr-field 'labels)))
     (assignees . ,(mapcar (lambda (user) (alist-get 'login user))

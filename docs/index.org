@@ -16,7 +16,7 @@ task only needs the files it touches.
   and CI.
 - Phase 1 (Read a PR) has all its tasks done: =M-x approve= opens a PR by
   URL and shows the header, metadata, pending review, description, checks,
-  commits, conversation, file list and diff, with threads in place, eldoc
+  commits, timeline, file list and diff, with threads in place, eldoc
   details on =K=, and the read-only keys (=RET o y j ]u [u ]t [t g=).  The
   speed budgets hold.  Decided on the way: D28 (line numbers), D29 (echo
   lines), D30 (syntax highlighting in hunks), D31 (Material Design icons).
@@ -28,7 +28,7 @@ task only needs the files it touches.
   exact shape of GitHub's responses; replace them with recordings
   (=approve-dev-record=) when real PRs are chosen.  One known difference:
   their timelines list the reviews that hold a reply alone, which
-  GitHub's never does (D35), so the conversation's folding of such
+  GitHub's never does (D35), so the timeline's folding of such
   reviews only ever runs on fixtures.
 - Phase 2 (Review) started on 2026-11-13, with Phase 1's real-PR checks
   still open.  Done: =approve-input.el= (input buffers with drafts per
@@ -313,6 +313,11 @@ task only needs the files it touches.
   description a section GitHub renders (=d=, written below); =C-c C-c=
   in a part's input saves it there, and in the buffer creates the pull
   request, saving a part still open first.
+- Asked for by the author on 2026-12-09 ([[file:decisions.org::*D64 Names: the Timeline section, the "Recently viewed" list][D64]]): new names.
+  The PR buffer's Conversation section is the Timeline, its code with
+  it (=approve-timeline.el=, =approve-jump-timeline=, still =j c=), and
+  the dashboard's "Recently opened" is "Recently viewed".  A
+  conversation comment and a locked conversation keep GitHub's names.
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last
@@ -366,6 +371,9 @@ task only needs the files it touches.
   or a file.  It can be resolved and can become outdated.
 - Conversation comment :: A comment on the PR itself (GraphQL =IssueComment=),
   not attached to code.
+- Timeline :: The PR buffer's section of conversation comments, reviews,
+  pushes and events (GraphQL =timelineItems=), what GitHub's Conversation
+  tab shows ([[file:decisions.org::*D64 Names: the Timeline section, the "Recently viewed" list][D64]]).
 - Context :: What is at point (a diff line, a region, a thread, a comment, a
   file, a label…), resolved by =approve-context-at-point=.  Every DWIM command
   dispatches on it.

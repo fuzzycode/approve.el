@@ -245,14 +245,14 @@ A later page's is (SEARCH FIRST . AFTER)."
 
   (it "draws a title line, then a list per section with its count and rows"
     (test-dashboard--with (append test-dashboard--two
-                                  '((:title "Recently opened" :recent t)))
+                                  '((:title "Recently viewed" :recent t)))
       (test-dashboard--open)
       (let ((text (buffer-substring-no-properties (point-min) (point-max))))
         (expect text :to-match "\\`Approve — pull requests +@me-example · [0-9][0-9]:[0-9][0-9] · g refresh\n\n")
         (expect text :to-match "^Needs my review (2)\n  ● #1234 +Add retry logic")
         (expect text :to-match "^  ● #88 +Fix crash when")
         (expect text :to-match "^My pull requests (0)\n  No pull requests\\.\n")
-        (expect text :to-match "^Recently opened (0)\n  None opened in this session\\.\n"))
+        (expect text :to-match "^Recently viewed (0)\n  None viewed in this session\\.\n"))
       (expect major-mode :to-be 'approve-dashboard-mode)
       (expect (buffer-name) :to-equal "*approve-dashboard*")))
 
@@ -381,16 +381,16 @@ A later page's is (SEARCH FIRST . AFTER)."
       (expect (buffer-string) :to-match "#200 ")))
 
   (it "shows more of the pull requests opened in the session with +"
-    (test-dashboard--with '((:title "Recently opened" :recent t :limit 1))
+    (test-dashboard--with '((:title "Recently viewed" :recent t :limit 1))
       (dolist (number '(1 2 3))
         (approve-pr-remember `(:host "github.com" :owner "fuzzycode" :repo "approve"
                                :number ,number)))
       (test-dashboard--open)
-      (expect (buffer-string) :to-match "^Recently opened (1/3)\n  ● #3 .*\n\\'")
+      (expect (buffer-string) :to-match "^Recently viewed (1/3)\n  ● #3 .*\n\\'")
       (test-dashboard--goto "#3 ")
       (approve-dashboard-load-more)
       (test-dashboard--settle)
-      (expect (buffer-string) :to-match "^Recently opened (2/3)\n  ● #3 .*\n  ● #2 .*\n\\'")))
+      (expect (buffer-string) :to-match "^Recently viewed (2/3)\n  ● #3 .*\n  ● #2 .*\n\\'")))
 
   (it "says why + can't show more of a list, and the menu dims it"
     ;; GitHub's search finds 23 but gives 2: it gives no more than 1000.
@@ -476,7 +476,7 @@ A later page's is (SEARCH FIRST . AFTER)."
         (expect text :not :to-match "Needs my review"))))
 
   (it "lists the pull requests opened in the session, newest first, without those GitHub lacks"
-    (test-dashboard--with '((:title "Recently opened" :recent t :limit 3))
+    (test-dashboard--with '((:title "Recently viewed" :recent t :limit 3))
       (approve-pr-remember '(:host "github.com" :owner "fuzzycode" :repo "approve" :number 1))
       (approve-pr-remember '(:host "github.com" :owner "gone" :repo "away" :number 2))
       (approve-pr-remember '(:host "github.com" :owner "fuzzycode" :repo "approve" :number 3))
@@ -492,7 +492,7 @@ A later page's is (SEARCH FIRST . AFTER)."
         (expect (plist-get (car summaries) :host) :to-equal "git.example.com/api/v3")
         (expect (plist-get (cadr summaries) :host) :to-equal "api.github.com"))
       ;; #1, past the limit, is counted but not asked for.
-      (expect (buffer-string) :to-match "^Recently opened (2/3)\n  ● #4 .*\n  ● #3 ")
+      (expect (buffer-string) :to-match "^Recently viewed (2/3)\n  ● #4 .*\n  ● #3 ")
       (expect (buffer-string) :not :to-match "#2 ")))
 
   (it "loads every list again each time it is asked for"

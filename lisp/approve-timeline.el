@@ -1,4 +1,4 @@
-;;; approve-conversation.el --- The conversation of a pull request -*- lexical-binding: t; -*-
+;;; approve-timeline.el --- The timeline of a pull request -*- lexical-binding: t; -*-
 
 ;; Copyright (c) 2026 Björn Larsson
 
@@ -27,8 +27,8 @@
 
 ;;; Commentary:
 
-;; The Conversation section: the PR's timeline as GitHub's conversation
-;; tab shows it (docs/ui.org, "Middle: checks, commits, conversation"):
+;; The Timeline section: the PR's timeline as GitHub's conversation
+;; tab shows it (docs/ui.org, "Middle: checks, commits, timeline"):
 ;; conversation comments, reviews, pushes and events, on a line that
 ;; runs from "opened this" to the end.
 ;;
@@ -70,7 +70,7 @@
     "ReviewRequestedEvent" "ReviewRequestRemovedEvent" "ReviewDismissedEvent"
     "BaseRefChangedEvent" "HeadRefDeletedEvent" "HeadRefRestoredEvent"
     "MergedEvent" "ClosedEvent" "ReopenedEvent" "CrossReferencedEvent")
-  "Timeline items the Conversation section shows, by GraphQL type name.
+  "Timeline items the Timeline section shows, by GraphQL type name.
 To hide label and assignment events:
 
   (setq approve-timeline-event-types
@@ -80,8 +80,8 @@ To hide label and assignment events:
   :type '(repeat string)
   :group 'approve)
 
-(defclass approve-conversation-section (magit-section) ()
-  "The conversation of the pull request.")
+(defclass approve-timeline-section (magit-section) ()
+  "The timeline of the pull request.")
 (defclass approve-issue-comment-section (magit-section) ()
   "A conversation comment; its value is the comment id.")
 (defclass approve-review-section (magit-section) ()
@@ -91,7 +91,7 @@ To hide label and assignment events:
 
 ;;; Folding the timeline
 
-(defun approve-conversation--reply-review-p (item)
+(defun approve-timeline--reply-review-p (item)
   "Return non-nil if ITEM is a review with only code comments.
 GitHub makes such a review for every reply to a thread."
   (let-alist item
@@ -99,20 +99,20 @@ GitHub makes such a review for every reply to a thread."
          (equal .state "COMMENTED")
          (or (null .bodyHTML) (string-blank-p .bodyHTML)))))
 
-(defun approve-conversation--same-run-p (run item)
+(defun approve-timeline--same-run-p (run item)
   "Return non-nil if ITEM continues RUN, a list of folded items."
   (let ((last (car run)))
     (cond
      ((equal (alist-get '__typename item) "PullRequestCommit")
       (equal (alist-get '__typename last) "PullRequestCommit"))
-     ((approve-conversation--reply-review-p item)
-      (and (approve-conversation--reply-review-p last)
+     ((approve-timeline--reply-review-p item)
+      (and (approve-timeline--reply-review-p last)
            (equal (let-alist item .author.login) (let-alist last .author.login))))
      ((member (alist-get '__typename item) '("LabeledEvent" "UnlabeledEvent"))
       (and (equal (alist-get '__typename item) (alist-get '__typename last))
            (equal (let-alist item .actor.login) (let-alist last .actor.login)))))))
 
-(defun approve-conversation-items ()
+(defun approve-timeline-items ()
   "Return the timeline as a list of runs, each a list of items in order.
 Items are filtered by `approve-timeline-event-types'; pending reviews,
 which only the viewer sees, are left out."
@@ -120,38 +120,38 @@ which only the viewer sees, are left out."
     (dolist (item (approve-model-nodes (approve-pr-field 'timelineItems)))
       (when (and (member (alist-get '__typename item) approve-timeline-event-types)
                  (not (equal (alist-get 'state item) "PENDING")))
-        (if (and runs (approve-conversation--same-run-p (car runs) item))
+        (if (and runs (approve-timeline--same-run-p (car runs) item))
             (push item (car runs))
           (push (list item) runs))))
     (nreverse (mapcar #'reverse runs))))
 
 ;;; Items
 
-(defun approve-conversation--who (item)
+(defun approve-timeline--who (item)
   "Return who did ITEM: its author or actor."
   (approve-render-user (or (alist-get 'author item) (alist-get 'actor item))))
 
-(defun approve-conversation--line (icon item &rest words)
+(defun approve-timeline--line (icon item &rest words)
   "Return the heading of ITEM: ICON, who, WORDS and when."
-  (concat icon " " (approve-conversation--who item) " "
+  (concat icon " " (approve-timeline--who item) " "
           (apply #'concat words)
           (approve-face " · " 'approve-dim)
           (approve-render-date (alist-get 'createdAt item))))
 
-(defun approve-conversation--label (label)
+(defun approve-timeline--label (label)
   "Return LABEL as a coloured box."
   (let-alist label
     (approve-thing (approve-face (format " %s " .name) (approve-label-face .color))
                    (list :kind 'label :name .name :color .color
                          :description .description :url .url))))
 
-(defun approve-conversation--commit (commit)
+(defun approve-timeline--commit (commit)
   "Return the abbreviated oid of COMMIT, as a thing."
   (let-alist commit
     (approve-thing (approve-face (or .abbreviatedOid "") 'approve-hash)
                    (list :kind 'commit :oid .oid :url .url))))
 
-(defun approve-conversation--reviewer (reviewer)
+(defun approve-timeline--reviewer (reviewer)
   "Return REVIEWER, a user or a team, as text."
   (let-alist reviewer
     (if (member .__typename '("Team" "EnterpriseTeam"))
@@ -159,7 +159,7 @@ which only the viewer sees, are left out."
                        (list :kind 'team :slug (or .combinedSlug .slug) :url .url))
       (approve-render-user reviewer))))
 
-(defun approve-conversation--review-verb (state)
+(defun approve-timeline--review-verb (state)
   "Return the icon and verb of a review in STATE."
   (pcase state
     ("APPROVED" (cons (approve-icon 'approved 'approve-approved)
@@ -171,87 +171,87 @@ which only the viewer sees, are left out."
                        (approve-face "reviewed (dismissed)" 'approve-dim)))
     (_ (cons (approve-icon 'commented 'approve-commented) "reviewed"))))
 
-(defun approve-conversation--event-text (item)
+(defun approve-timeline--event-text (item)
   "Return the heading of the event ITEM, or nil for an unknown one."
   (let-alist item
     (let ((dim (lambda (text) (approve-face text 'approve-dim))))
       (pcase .__typename
         ((or "HeadRefForcePushedEvent" "BaseRefForcePushedEvent")
-         (approve-conversation--line
+         (approve-timeline--line
           (approve-icon 'push) item
           (funcall dim (if (equal .__typename "BaseRefForcePushedEvent")
                            "force-pushed the base branch from "
                          "force-pushed the branch from "))
-          (approve-conversation--commit .beforeCommit) (funcall dim " to ")
-          (approve-conversation--commit .afterCommit)))
+          (approve-timeline--commit .beforeCommit) (funcall dim " to ")
+          (approve-timeline--commit .afterCommit)))
         ("AssignedEvent"
-         (approve-conversation--line (approve-icon 'person) item (funcall dim "assigned ")
+         (approve-timeline--line (approve-icon 'person) item (funcall dim "assigned ")
                                      (approve-render-user .assignee)))
         ("UnassignedEvent"
-         (approve-conversation--line (approve-icon 'person) item (funcall dim "unassigned ")
+         (approve-timeline--line (approve-icon 'person) item (funcall dim "unassigned ")
                                      (approve-render-user .assignee)))
         ("RenamedTitleEvent"
-         (approve-conversation--line (approve-icon 'pending-comment) item
+         (approve-timeline--line (approve-icon 'pending-comment) item
                                      (funcall dim "changed the title from ")
                                      (format "“%s”" .previousTitle) (funcall dim " to ")
                                      (format "“%s”" .currentTitle)))
         ("MilestonedEvent"
-         (approve-conversation--line (approve-icon 'milestone) item
+         (approve-timeline--line (approve-icon 'milestone) item
                                      (funcall dim "added this to ") .milestoneTitle))
         ("DemilestonedEvent"
-         (approve-conversation--line (approve-icon 'milestone) item
+         (approve-timeline--line (approve-icon 'milestone) item
                                      (funcall dim "removed this from ") .milestoneTitle))
         ("ReadyForReviewEvent"
-         (approve-conversation--line (approve-icon 'open 'approve-state-open) item
+         (approve-timeline--line (approve-icon 'open 'approve-state-open) item
                                      (funcall dim "marked this ready for review")))
         ("ConvertToDraftEvent"
-         (approve-conversation--line (approve-icon 'draft 'approve-state-draft) item
+         (approve-timeline--line (approve-icon 'draft 'approve-state-draft) item
                                      (funcall dim "marked this as a draft")))
         ("ReviewRequestedEvent"
-         (approve-conversation--line (approve-icon 'requested) item
+         (approve-timeline--line (approve-icon 'requested) item
                                      (funcall dim "asked ")
-                                     (approve-conversation--reviewer .requestedReviewer)
+                                     (approve-timeline--reviewer .requestedReviewer)
                                      (funcall dim " for a review")))
         ("ReviewRequestRemovedEvent"
-         (approve-conversation--line (approve-icon 'requested) item
+         (approve-timeline--line (approve-icon 'requested) item
                                      (funcall dim "no longer asks ")
-                                     (approve-conversation--reviewer .requestedReviewer)
+                                     (approve-timeline--reviewer .requestedReviewer)
                                      (funcall dim " for a review")))
         ("ReviewDismissedEvent"
-         (approve-conversation--line (approve-icon 'dismissed) item
+         (approve-timeline--line (approve-icon 'dismissed) item
                                      (funcall dim "dismissed a review")
                                      (if (and .dismissalMessage
                                               (not (string-empty-p .dismissalMessage)))
                                          (concat (funcall dim ": ") .dismissalMessage)
                                        "")))
         ("BaseRefChangedEvent"
-         (approve-conversation--line (approve-icon 'push) item
+         (approve-timeline--line (approve-icon 'push) item
                                      (funcall dim "changed the base branch from ")
                                      (approve-face (or .previousRefName "") 'approve-branch)
                                      (funcall dim " to ")
                                      (approve-face (or .currentRefName "") 'approve-branch)))
         ("HeadRefDeletedEvent"
-         (approve-conversation--line (approve-icon 'closed 'approve-dim) item
+         (approve-timeline--line (approve-icon 'closed 'approve-dim) item
                                      (funcall dim "deleted the branch")))
         ("HeadRefRestoredEvent"
-         (approve-conversation--line (approve-icon 'open) item
+         (approve-timeline--line (approve-icon 'open) item
                                      (funcall dim "restored the branch")))
         ("MergedEvent"
-         (approve-conversation--line (approve-icon 'merged 'approve-state-merged) item
+         (approve-timeline--line (approve-icon 'merged 'approve-state-merged) item
                                      (approve-face "merged" 'approve-state-merged)
                                      (funcall dim " commit ")
-                                     (approve-conversation--commit .mergeCommit)
+                                     (approve-timeline--commit .mergeCommit)
                                      (funcall dim " into ")
                                      (approve-face (or .mergeRefName "") 'approve-branch)))
         ("ClosedEvent"
-         (approve-conversation--line (approve-icon 'closed 'approve-state-closed) item
+         (approve-timeline--line (approve-icon 'closed 'approve-state-closed) item
                                      (approve-face "closed this" 'approve-state-closed)))
         ("ReopenedEvent"
-         (approve-conversation--line (approve-icon 'open 'approve-state-open) item
+         (approve-timeline--line (approve-icon 'open 'approve-state-open) item
                                      (approve-face "reopened this" 'approve-state-open)))
         ("CrossReferencedEvent"
          ;; Like GitHub: "#12" from this repository, "owner/repo#12" from another.
-         (approve-conversation--line
+         (approve-timeline--line
           (approve-icon 'issue) item (funcall dim "mentioned this in ")
           (let ((other .isCrossRepository))
             (let-alist .source
@@ -266,7 +266,7 @@ which only the viewer sees, are left out."
                                                        :url .url :title .title))
                       " " (or .title ""))))))))))
 
-(defun approve-conversation--gutter-body (start &optional new)
+(defun approve-timeline--gutter-body (start &optional new)
   "Draw the timeline's line left of the text inserted since START.
 NEW if the entry is new since the viewer's last review: the line is
 heavy there, ┃, in `approve-new'."
@@ -275,13 +275,13 @@ heavy there, ┃, in `approve-new'."
                              (approve-face "┃   " 'approve-new)
                            (approve-face "│   " 'approve-thread-border))))
 
-(defun approve-conversation--new-mark (item new)
+(defun approve-timeline--new-mark (item new)
   "Return \" · new\" for the entry of ITEM when NEW, else \"\"."
   (if new
       (concat (approve-face " · " 'approve-dim) (approve-render-new (alist-get 'id item)))
     ""))
 
-(defun approve-conversation-new-p (run &optional since)
+(defun approve-timeline-new-p (run &optional since)
   "Return non-nil if RUN, an entry of the timeline, is new.
 It is when one of its comments or reviews was published after the
 viewer's last review, or after SINCE (`approve-pr-new-p')."
@@ -293,14 +293,14 @@ viewer's last review, or after SINCE (`approve-pr-new-p')."
                           (approve-pr-new-p item since)))
                    run))))
 
-(defun approve-conversation--insert-run (run &optional since)
+(defun approve-timeline--insert-run (run &optional since)
   "Insert RUN, a list of timeline items folded into one entry.
 A comment or review published after SINCE, the viewer's last review,
 is marked new (decision D44)."
   (let* ((item (car run))
          (type (alist-get '__typename item))
          (id (alist-get 'id item))
-         (new (and since (approve-conversation-new-p run since)))
+         (new (and since (approve-timeline-new-p run since)))
          (branch (approve-face "├ " 'approve-thread-border)))
     (cond
      ((equal type "IssueComment")
@@ -308,36 +308,36 @@ is marked new (decision D44)."
         (magit-insert-heading
           (approve-render-justify
            (concat branch
-                   (approve-conversation--line
+                   (approve-timeline--line
                     (approve-icon 'commented) item
                     (approve-face "commented" 'approve-dim)
                     (if (alist-get 'lastEditedAt item)
                         (concat (approve-face " · " 'approve-dim) (approve-render-edited item))
                       ""))
-                   (approve-conversation--new-mark item new))
+                   (approve-timeline--new-mark item new))
            (approve-render-hints '(approve-reply "quote") '(approve-react "react"))))
         (let ((start (point)))
           (approve-thread-insert-comment-body item)
-          (approve-conversation--gutter-body start new))))
+          (approve-timeline--gutter-body start new))))
      ((equal type "PullRequestReview")
-      (let* ((verb (approve-conversation--review-verb (alist-get 'state item)))
+      (let* ((verb (approve-timeline--review-verb (alist-get 'state item)))
              (comments (apply #'+ (mapcar (lambda (review)
                                             (or (let-alist review .commentCount.totalCount) 0))
                                           run))))
         (magit-insert-section (approve-review-section id)
           (magit-insert-heading
             (concat branch
-                    (approve-conversation--line (car verb) item (cdr verb))
+                    (approve-timeline--line (car verb) item (cdr verb))
                     (if (> comments 0)
                         (approve-face (format " · %d comment%s on code" comments
                                               (if (= comments 1) "" "s"))
                                       'approve-dim)
                       "")
-                    (approve-conversation--new-mark item new)))
-          (unless (approve-conversation--reply-review-p item)
+                    (approve-timeline--new-mark item new)))
+          (unless (approve-timeline--reply-review-p item)
             (let ((start (point)))
               (approve-thread-insert-comment-body item)
-              (approve-conversation--gutter-body start new))))))
+              (approve-timeline--gutter-body start new))))))
      ((equal type "PullRequestCommit")
       (let ((commits (mapcar (lambda (node) (alist-get 'commit node)) run)))
         (magit-insert-section (approve-event-section id)
@@ -352,49 +352,49 @@ is marked new (decision D44)."
                     (approve-render-date (let-alist (car (last commits)) .committedDate))))
           (let ((start (point)))
             (dolist (commit commits)
-              (insert "  " (approve-conversation--commit commit) "  "
+              (insert "  " (approve-timeline--commit commit) "  "
                       (or (alist-get 'messageHeadline commit) "") "\n"))
-            (approve-conversation--gutter-body start)))))
+            (approve-timeline--gutter-body start)))))
      ((member type '("LabeledEvent" "UnlabeledEvent"))
       (magit-insert-section (approve-event-section id)
         (insert branch
-                (approve-conversation--line
+                (approve-timeline--line
                  (approve-icon 'label) item
                  (approve-face (if (equal type "LabeledEvent") "added " "removed ")
                                'approve-dim)
                  (mapconcat (lambda (event)
-                              (approve-conversation--label (alist-get 'label event)))
+                              (approve-timeline--label (alist-get 'label event)))
                             run " "))
                 "\n")))
      (t
-      (when-let* ((text (approve-conversation--event-text item)))
+      (when-let* ((text (approve-timeline--event-text item)))
         (magit-insert-section (approve-event-section id)
           (insert branch text "\n")))))))
 
-(defun approve-insert-conversation-section ()
-  "Insert the conversation: comments, reviews, pushes and events."
+(defun approve-insert-timeline-section ()
+  "Insert the timeline: comments, reviews, pushes and events."
   (let* ((connection (approve-pr-field 'timelineItems))
-         (runs (approve-conversation-items))
+         (runs (approve-timeline-items))
          (since (approve-pr-last-review-time))
-         (new (and since (seq-count (lambda (run) (approve-conversation-new-p run since))
+         (new (and since (seq-count (lambda (run) (approve-timeline-new-p run since))
                                     runs)))
          (bar (approve-face "│" 'approve-thread-border)))
-    (magit-insert-section (approve-conversation-section)
+    (magit-insert-section (approve-timeline-section)
       (magit-insert-heading
         (approve-sections-heading
-         "Conversation" (and connection (length runs))
+         "Timeline" (and connection (length runs))
          (and new (> new 0)
               (approve-face (format "%d new since your review" new) 'approve-new))))
       (let ((start (point)))
         (if (not connection)
-            (insert (or (approve-sections-state 'timeline "the conversation") ""))
+            (insert (or (approve-sections-state 'timeline "the timeline") ""))
           (let-alist (approve-pr-fields '(author createdAt))
             (insert (approve-render-user .author)
                     (approve-face " opened this " 'approve-dim)
                     (approve-render-date .createdAt) "\n"))
           (dolist (run runs)
             (insert bar "\n")
-            (approve-conversation--insert-run run since))
+            (approve-timeline--insert-run run since))
           (when (approve-model-truncated-p connection)
             (insert bar "\n" (approve-face "┆ more is loading…" 'approve-loading) "\n"))
           (insert bar "\n"
@@ -407,6 +407,6 @@ is marked new (decision D44)."
         (approve-sections-insert-body start))
       (insert "\n"))))
 
-(provide 'approve-conversation)
+(provide 'approve-timeline)
 
-;;; approve-conversation.el ends here
+;;; approve-timeline.el ends here

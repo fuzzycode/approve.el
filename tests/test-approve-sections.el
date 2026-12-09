@@ -3,7 +3,7 @@
 ;;; Commentary:
 
 ;; What the header, metadata rows, pending review, description, commits,
-;; file list and conversation show for the fixtures, and the things
+;; file list and timeline show for the fixtures, and the things
 ;; (people, labels, commits) they carry for the context and eldoc.
 
 ;;; Code:
@@ -279,31 +279,31 @@
                             (number-sequence (oref section start) (1- (oref section end))))
                   :to-be nil)))))
 
-  (describe "conversation"
+  (describe "timeline"
     (it "starts with who opened the PR and ends the line"
-      (let ((lines (split-string (test-sections--text 'approve-conversation-section) "\n" t)))
-        (expect (car lines) :to-match "\\`Conversation (30) +14 new since your review\\'")
+      (let ((lines (split-string (test-sections--text 'approve-timeline-section) "\n" t)))
+        (expect (car lines) :to-match "\\`Timeline (30) +14 new since your review\\'")
         (expect (nth 1 lines) :to-equal "  @alice-example opened this 3 days ago")
         (expect (car (last lines)) :to-equal "  ╰ C comment on this pull request")))
 
     (it "says no more is loading once the last page is in"
-      (expect (test-sections--text 'approve-conversation-section)
+      (expect (test-sections--text 'approve-timeline-section)
               :not :to-match "more is loading"))
 
     (it "folds runs of commits and of labels"
-      (let ((text (test-sections--text 'approve-conversation-section)))
+      (let ((text (test-sections--text 'approve-timeline-section)))
         (expect text :to-match "  ├ ↑ @alice-example pushed 2 commits · 3 days ago\n  │     dd4ac8a  Add the new parser\n  │     6fa7df8  Rename")
         (expect text :to-match "  ├ 🏷 @alice-example added  enhancement   area: parser  · 3 days ago")))
 
     (it "shows comments and reviews with their verdict, body and code comments"
-      (let ((text (test-sections--text 'approve-conversation-section)))
+      (let ((text (test-sections--text 'approve-timeline-section)))
         (expect text :to-match "  ├ 💬 @bob-example commented · 3 days ago +r quote · \\+ react\n  │   Thanks! I'll take a look today.\n  │   👍 1\n")
         ;; Both came after the viewer's last review.
         (expect text :to-match "  ├ ✓ @bob-example approved · 1 day ago · 2 comments on code · new\n  ┃   Looks good to me.")
         (expect text :to-match "  ├ ✗ @carol-example requested changes · 1 day ago · 1 comment on code · new")))
 
     (it "shows events in words"
-      (let ((text (test-sections--text 'approve-conversation-section)))
+      (let ((text (test-sections--text 'approve-timeline-section)))
         (expect text :to-match "changed the title from “Parser rewrite” to “Rewrite the parser and engine scheduler”")
         (expect text :to-match "asked @acme-example/core for a review")
         (expect text :to-match "mentioned this in #12 The parser is slow")
@@ -314,7 +314,7 @@
       (let ((approve-render-now approve-test-now)
             (approve-use-nerd-icons nil))
         (expect (substring-no-properties
-                 (approve-conversation--event-text
+                 (approve-timeline--event-text
                   '((__typename . "CrossReferencedEvent")
                     (actor (login . "carol-example"))
                     (createdAt . "2026-10-04T10:00:00Z")

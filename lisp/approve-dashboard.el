@@ -35,7 +35,7 @@
 ;;
 ;;   ▾ Needs my review (3)
 ;;     ● #1234  Add retry logic to the GraphQL client  fuzzycode/approve  @alice  +340 −56  2h  ◐  ✗
-;;   ▸ Recently opened (10)
+;;   ▸ Recently viewed (10)
 ;;
 ;; - A list is a GitHub search (a string, or a function that returns
 ;;   one), or the pull requests opened in this Emacs session
@@ -102,7 +102,7 @@
     (:title "Involved"
      :filter "is:open involves:@me -author:@me -review-requested:@me sort:updated-desc"
      :limit 10 :hidden t)
-    (:title "Recently opened" :recent t :limit 10 :hidden t))
+    (:title "Recently viewed" :recent t :limit 10 :hidden t))
   "The lists of the dashboard, in order.
 Each is a plist:
 
@@ -174,7 +174,7 @@ STATE is a plist:
 :loaded   non-nil once a request for it has answered
 :prs      the pull requests of the last answer, in order
 :total    how many there are in all: what the search finds, or the
-          rows of the recently opened and those not asked for
+          rows of the recently viewed and those not asked for
 :more     non-nil when GitHub has more of them than :prs, for
           `approve-dashboard-load-more' to show
 :pages    how many times its :limit it shows, 1 when absent; each
@@ -418,7 +418,7 @@ its heading has on the right ends at column WIDTH."
        (t
         (approve-list-insert (plist-get state :prs)
                              (if (plist-get spec :recent)
-                                 "None opened in this session."
+                                 "None viewed in this session."
                                "No pull requests.")
                              layout))))))
 

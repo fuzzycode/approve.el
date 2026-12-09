@@ -31,7 +31,7 @@
 ;; (docs/ui.org, "PR buffer — single layout"): the header with its
 ;; metadata rows, the viewer's pending review, the description, the
 ;; checks, the commits and the list of changed files.  The
-;; conversation is in approve-conversation.el, the diff in
+;; timeline is in approve-timeline.el, the diff in
 ;; approve-diff.el.
 ;;
 ;; Each inserter is named `approve-insert-<name>-section' and goes in

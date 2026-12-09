@@ -50,7 +50,7 @@
 ;; `approve-new' face (decision D44).
 ;;
 ;; `approve-thread-insert-comment-body' draws a comment's body,
-;; reactions and hidden state; the conversation uses it too.
+;; reactions and hidden state; the timeline uses it too.
 ;;
 ;; Layer rules: this is the renderer layer.  It inserts text from the
 ;; data it is given; it never reads the store's internals, changes it

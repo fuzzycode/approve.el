@@ -54,7 +54,7 @@
 (require 'approve-input)
 (require 'approve-changes)
 (require 'approve-sections)
-(require 'approve-conversation)
+(require 'approve-timeline)
 (require 'approve-diff)
 (require 'approve-file)
 (require 'approve-context)

@@ -40,7 +40,7 @@ and notifications (F01, F19).</p>
 <section class="shot" id="dashboard">
 <h2>Dashboard <span class="ref">M-x approve-dashboard · ui.org › Dashboard</span></h2>
 <p>Sections come from <code>approve-dashboard-sections</code>: a title, a GitHub search filter (or a function) and a limit;
-"Recently opened" lists the pull requests opened in this Emacs session (D39).
+"Recently viewed" lists the pull requests opened in this Emacs session (D39).
 <code>RET</code> opens a PR, <code>o</code> opens it in the browser, <code>G</code> (<code>gR</code> in evil) refreshes one section,
 <code>+</code> shows more of it, <code>y</code> copies a part of a pull request, <code>?</code> lists the dashboard's commands.</p>
 <div class="emacs">
@@ -73,7 +73,7 @@ and notifications (F01, F19).</p>
 </div>
 </div>
 <div class="s closed">
-<p class="hd"><span class="tog"></span> <span class="h">Recently opened</span> <span class="m">(10)</span></p>
+<p class="hd"><span class="tog"></span> <span class="h">Recently viewed</span> <span class="m">(10)</span></p>
 <div class="sb">
 <p>  <span class="ok"><i data-i="open">●</i></span> <span class="m">#1234</span>  Add retry logic to the GraphQL client  <span class="pi">fuzzycode/approve</span>  <span class="u">@alice</span>          <span class="ok">+340</span>  <span class="er">−56</span>  <span class="d">2h</span>  <span class="wa"><i data-i="check-pending">◐</i></span>  <span class="er"><i data-i="changes-requested">✗</i></span></p>
 <p>    <span class="d">…</span></p>
@@ -101,7 +101,7 @@ and notifications (F01, F19).</p>
   <li><code>M-x approve-dashboard</code> and <code>g</code> load every list again; a list keeps its rows meanwhile, with
       <span class="wa"><i data-i="loading">⟳</i> loading…</span> on its heading. A heading counts what GitHub finds; when a list
       shows fewer, it counts what it shows too, <span class="m">(10/14)</span>, and <code>+</code> on the list shows as many more as
-      its <code>:limit</code>. The list loads again with them and keeps that many when it loads again; "Recently opened"
+      its <code>:limit</code>. The list loads again with them and keeps that many when it loads again; "Recently viewed"
       counts every pull request opened in the session, so <code>+</code> shows more of them too.</li>
   <li>On a list's heading, <code>o</code> opens its search on GitHub. <code>y</code> is a prefix of keys that copy, in evil's
       normal state too (D59): on a row, <code>y y</code> a line that stands for the pull request

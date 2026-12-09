@@ -14,7 +14,7 @@ the buffer-local store ([[file:../docs/decisions.org::*D10 Normalized, buffer-lo
   | =pull-request.graphql=          | PR core (incl. =pendingReviews=) and =viewer=  |
   | =pull-request-files.graphql=    | =files=, pages of 100                          |
   | =pull-request-threads.graphql=  | =reviewThreads=, pages of 100                  |
-  | =pull-request-timeline.graphql= | =timelineItems= (the conversation), pages      |
+  | =pull-request-timeline.graphql= | =timelineItems= (the Timeline section), pages  |
   | =pull-request-commits.graphql=  | =commits=, pages of 100                        |
   | =pull-request-checks.graphql=   | status rollup's check runs and statuses, pages |
   All take =$owner=, =$name=, =$number=; the paged ones also =$after=.
@@ -28,7 +28,7 @@ the buffer-local store ([[file:../docs/decisions.org::*D10 Normalized, buffer-lo
   through =PullRequestSummaryFields=, the row a list draws.  The lists
   keep the answer as it is; it never goes into a store.
   =pull-request-summary.graphql= is one such row by =$owner=, =$name=
-  and =$number=, for the dashboard's "Recently opened", and
+  and =$number=, for the dashboard's "Recently viewed", and
   =viewer.graphql= says who the token belongs to, for its title line.
   =branch-pull-requests.graphql= is a clone's ([[file:../docs/decisions.org::*D45 A branch has the PR; its threads are placed by a diff of the text (SP8)][D45]]): the pull requests a
   branch heads (=$owner=, =$name= of its repository, =$branch=,

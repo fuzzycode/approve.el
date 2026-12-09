@@ -157,7 +157,7 @@
       (expect (approve-model-meta :viewer) :to-equal "vera-example")
       (dolist (type '(approve-header-section approve-pending-review-section
                       approve-description-section approve-checks-section
-                      approve-commits-section approve-conversation-section
+                      approve-commits-section approve-timeline-section
                       approve-diff-section))
         (expect (approve-test-find-section type) :to-be-truthy))
       (expect (approve-test-section-text (approve-test-find-section 'approve-header-section))

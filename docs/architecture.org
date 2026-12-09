@@ -97,10 +97,10 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 | =approve-html.el=          | =bodyHTML= → text with shr and custom tag handlers                              |     1 |
 | =approve-sections.el=      | Header, metadata, pending review, description, checks, commits, files list;     |     1 |
 |                            | the diff's filters and order applied (D54, D58: =approve-diff-orders=)          |       |
-| =approve-conversation.el=  | The conversation: comments, reviews, pushes and events, folded into runs        |     1 |
+| =approve-timeline.el=      | The timeline: comments, reviews, pushes and events, folded into runs            |     1 |
 | =approve-render.el=        | Shared renderer helpers: people, dates, reactions, hints, alignment, prefixes   |     1 |
 | =approve-diff.el=          | Patch parsing, line model, thread index, file/hunk/line sections                |     1 |
-| =approve-thread.el=        | Thread and comment sections (also used in the conversation)                     |     1 |
+| =approve-thread.el=        | Thread and comment sections (also used in the timeline)                         |     1 |
 | =approve-context.el=       | =approve-context-at-point=: what is under point or in the region                |     1 |
 | =approve-pr.el=            | =approve-pr-mode=, URL parsing, open/refresh, layouts, redraw, point restore,   |     1 |
 |                            | header line, the PRs opened in the session, a new buffer's directory (D56)      |       |
@@ -269,14 +269,14 @@ schema on 2026-11-08.
 | Files and viewed state | =pullRequest.files(first: 100, after:)= → path, additions, deletions, changeType, viewerViewedState          |
 | Review threads         | =pullRequest.reviewThreads(first: 100)= → path, line, startLine, diffSide, originalLine, isResolved,         |
 |                        | isOutdated, subjectType, viewerCan*, comments(first: 50)                                                     |
-| Conversation           | =pullRequest.timelineItems(first: 100, itemTypes: […])=                                                      |
+| Timeline               | =pullRequest.timelineItems(first: 100, itemTypes: […])=                                                      |
 | Commits                | =pullRequest.commits(first: 100)= → oid, message, author, statusCheckRollup                                  |
 | Checks detail          | =pullRequest.statusCheckRollup.contexts(first: 100)= → CheckRun / StatusContext                              |
 | Patch text             | REST =GET /repos/{o}/{r}/pulls/{n}/files?per_page=100&page=…= (≤ 3000 files)                                 |
 | Commit range diff      | REST =GET /repos/{o}/{r}/compare/{base}...{head}=                                                            |
 | File contents          | =repository.object(expression: "OID:path") { ... on Blob { text isBinary byteSize } }=                       |
 | Search                 | =search(type: ISSUE, query: "is:pr …", first:, after:)= → rows (=PullRequestSummaryFields=)                  |
-| Recently opened        | =repository.pullRequest(number)= → a row (=PullRequestSummaryFields=), one query per PR (D39)                |
+| Recently viewed        | =repository.pullRequest(number)= → a row (=PullRequestSummaryFields=), one query per PR (D39)                |
 | Viewer (dashboard)     | =viewer { login name }=, for the dashboard's title line                                                      |
 | Repo metadata (lazy)   | =repository.labels / assignableUsers / mentionableUsers / milestones(states: OPEN)=                          |
 | Teams (lazy)           | =repositoryOwner(login)=, then =organization(login).teams= when it is an Organization                        |
@@ -365,7 +365,7 @@ quickly and each section fills in when its data arrives.
   ├─ Q core ─────────▶ header, metadata, description, status, pending review
   ├─ Q files ───────────▶ file list + viewed state            (pages of 100)
   ├─ Q threads ───────────────▶ inline threads, unresolved count (pages)
-  ├─ Q timeline ────────────────▶ conversation                  (pages)
+  ├─ Q timeline ────────────────▶ timeline                      (pages)
   ├─ Q commits ──────▶ commits section
   └─ R patches ───────────────────────▶ diff bodies             (pages of 100)
         each arrival: normalize → store → schedule redraw (coalesced ≥50 ms)
@@ -417,7 +417,7 @@ buffer, which the file list opens at a file (its key is chosen with F18).
  │       └── approve-check-section *
  ├── approve-commits-section         collapsed
  │   └── approve-commit-section *    (value: oid)
- ├── approve-conversation-section
+ ├── approve-timeline-section
  │   └── approve-issue-comment-section * | approve-review-section *
  │       | approve-event-section *     (value: node id of the first item of a run)
  ├── approve-files-section           file list with stats; not shown by default (D05)

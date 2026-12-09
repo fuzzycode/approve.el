@@ -113,7 +113,7 @@ GitHub URL opened through =browse-url=, a notification.
                 │ yes
                 ▼
  ┌───────────────────────────────┐
- │ remember in "recently opened" │  (first; this Emacs session, D39)
+ │ remember in "recently viewed" │  (first; this Emacs session, D39)
  └──────────────┬────────────────┘
                 ▼
      ◇ buffer for it exists? ◇──yes──▶ switch to it (no reload; header says if stale)
@@ -175,7 +175,7 @@ No network.  This is mostly magit-section plus jumps.
  [user] wants to…
    │
    ├─ move around ───────────▶ n/p (gj/gk), TAB, ^ (parent), M-n/M-p (sibling)
-   ├─ go somewhere ──────────▶ j … transient: description, conversation, checks,
+   ├─ go somewhere ──────────▶ j … transient: description, timeline, checks,
    │                            commits, files, pending review, a file by name,
    │                            j j a thread of the PR, picked by completion (D52)
    ├─ find the next work ────▶ ]u next unviewed file · ]t next unresolved thread

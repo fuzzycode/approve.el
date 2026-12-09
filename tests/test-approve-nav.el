@@ -88,10 +88,10 @@
           (expect (approve-model-get "PullRequestReviewThread" id 'isResolved) :to-be nil))))))
 
 (describe "What is new since the last review"
-  (it "goes to every new comment once: the conversation's, then the diff's"
+  (it "goes to every new comment once: the timeline's, then the diff's"
     (test-nav--with-medium
       ;; vera reviewed at 15:40 on the first day: 14 entries of the
-      ;; conversation and 20 comments in threads came after.
+      ;; timeline and 20 comments in threads came after.
       (expect (approve-nav-new-count) :to-equal 34)
       (expect (substring-no-properties (approve-menus--new-description))
               :to-equal "Next new comment (34 since your review)")
@@ -313,7 +313,7 @@
         (expect (funcall folded)
                 :to-equal '(approve-pending-review-section approve-description-section
                             approve-checks-section approve-commits-section
-                            approve-conversation-section))
+                            approve-timeline-section))
         (expect (oref (approve-test-find-section 'approve-file-section "pkg/api/types.go") hidden)
                 :to-be nil)
         (expect (oref (approve-test-find-section 'approve-file-section "README.md") hidden)
@@ -354,7 +354,7 @@
       (expect (test-nav--section-at-point)
               :to-equal '(approve-thread-section . "PRRT_kwDOVCEPcVKg5CpjSd"))))
 
-  (it "goes from a review in the conversation to a thread it commented in"
+  (it "goes from a review in the timeline to a thread it commented in"
     (test-nav--with-medium
       (test-nav--goto "Looks good to me.")
       (approve-visit)
@@ -379,7 +379,7 @@
 
   (it "toggles a section where there is nothing to follow"
     (test-nav--with-medium
-      (approve-nav-goto-section 'approve-conversation-section)
+      (approve-nav-goto-section 'approve-timeline-section)
       (approve-visit)
       (expect (oref (magit-current-section) hidden) :to-be t)))
 

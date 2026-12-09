@@ -103,11 +103,11 @@ Notes:
 - An edited description says so right after its heading:
   "Description · edited" (eldoc shows when).
 
-** Middle: checks, commits, conversation
+** Middle: checks, commits, timeline
 #+begin_example
  ▸ Checks (9)      ◐ 7 passed · 1 failed · 1 running
  ▸ Commits (4)     2 new since your review
- ▾ Conversation (6)                                                    1 new since your review
+ ▾ Timeline (6)                                                        1 new since your review
    @alice opened this 3 days ago
    │
    ├ 💬 @bob commented · 2 days ago                                      r quote · + react
@@ -129,6 +129,7 @@ Notes:
 #+end_example
 
 Notes:
+- The section is the Timeline ([[file:decisions.org::*D64 Names: the Timeline section, the "Recently viewed" list][D64]]).
 - The timeline shows conversation comments, reviews (with their body and a
   count of code comments; =RET= jumps to them), pushes, label/assignee/title
   changes, force pushes, ready-for-review, merges and closes.
@@ -313,7 +314,7 @@ exploration, with mockups and open questions, is in [[file:html/split.html][html
  │ …metadata…                           │     │ 4/12 viewed                             │
  │ ▸ Checks (9)  ◐ 7/9                  │  ?  │                                         │
  │ ▸ Commits (4)                        │────▶│ ▾ ✓ ~ lisp/approve-api.el               │
- │ ▸ Conversation (6)                   │     │   ▾ @@ -40,7 +40,12 @@ …              │
+ │ ▸ Timeline (6)                       │     │   ▾ @@ -40,7 +40,12 @@ …              │
  │ ▾ Files changed (12)  +340 −56       │     │      40  40   (let* ((request-id …      │
  │   lisp/approve-api.el    +120 −30    │◀────│   …                                     │
  │   lisp/approve-model.el   +40 −10    │  ^  │ ▸ · ~ lisp/approve-model.el             │
@@ -354,7 +355,7 @@ title has loaded.  The fourth counts the suggestions waiting in the batch
  ⟳ Loading…
  ▾ Description
    ⟳ Loading…
- ▾ Conversation
+ ▾ Timeline
    ⟳ Loading…
  ▾ Diff
    ✗ Could not load files: HTTP 502 Bad Gateway · g to retry
@@ -392,8 +393,8 @@ other failure of the core query (a timeout, a 502).
 * Dashboard
 =M-x approve-dashboard=.  Sections come from =approve-dashboard-sections=
 (title, search filter or function, limit, collapsed at first), as in
-approve-v2, and "Recently opened" lists the pull requests opened in this
-Emacs session ([[file:decisions.org::*D39 The dashboard: lists loaded anew each time, "Recently opened" for the session][D39]]).
+approve-v2, and "Recently viewed" lists the pull requests opened in this
+Emacs session ([[file:decisions.org::*D39 The dashboard: lists loaded anew each time, "Recently opened" for the session][D39]], named in [[file:decisions.org::*D64 Names: the Timeline section, the "Recently viewed" list][D64]]).
 
 #+begin_example
  Approve — pull requests                                                @bjornlarsson · 10:42 · g refresh
@@ -406,7 +407,7 @@ Emacs session ([[file:decisions.org::*D39 The dashboard: lists loaded anew each 
    ● #1230  Normalize GraphQL connections          fuzzycode/approve  @bjornlarsson    +88 −120  5h  ✓  ✓
    ● #1229  Docs: architecture                     fuzzycode/approve  @bjornlarsson    +45   −2  1d  ✗  ·
  ▸ Involved (10/14)
- ▸ Recently opened (10)
+ ▸ Recently viewed (10)
 #+end_example
 
 The rows are =approve-list.el='s, shared with the search ([[file:decisions.org::*D38 Lists of pull requests: a state icon first, columns the user picks, GitHub's review decision][D38]]).
@@ -446,7 +447,7 @@ the list (its heading or a row) shows as many more as its =:limit=:
 
 The list loads again with them, keeping its rows meanwhile, and shows as
 many each time it loads again, until the buffer is killed.  "Recently
-opened" counts every pull request opened in the session, so =+= shows
+viewed" counts every pull request opened in the session, so =+= shows
 more of them too.  =+= is dimmed in =?= while the list loads, when it
 shows all it finds, and when GitHub's search gives no more (it stops at
 1000); =o= on the heading opens the search on GitHub.
@@ -852,7 +853,7 @@ what they will do ("Mark ready for review", "Reopen pull request",
 ** Jump (=j=)
 #+begin_example
  Jump to
-  d Description   c Conversation   k Checks   m Commits   f Files   p Pending review
+  d Description   c Timeline   k Checks   m Commits   f Files   p Pending review
   u Next unviewed file             U Previous unviewed file
   t Next unresolved thread         T Previous unresolved thread
   n Next new comment (3 since your review)   N Previous new comment
@@ -1511,7 +1512,7 @@ toggles.  In the dashboard, the same keys fold its lists.
 =O= (=approve-fold-others=, also =zp= in evil) folds every section but the one
 at point, which unfolds:
 the top-level sections (pending review, description, checks, commits,
-conversation, files, diff), and in the diff every file but the one at
+timeline, files, diff), and in the diff every file but the one at
 point.  In the dashboard it folds every list but the one at point.
 
 Input buffers: =C-c C-c= send, =C-c C-k= abort, =C-c C-s= suggestion, =C-c C-v=

@@ -69,7 +69,7 @@
 
 (defface approve-heading
   '((t :inherit magit-section-heading))
-  "Face of section headings, such as Description and Conversation."
+  "Face of section headings, such as Description and Timeline."
   :group 'approve-faces)
 
 (defface approve-secondary-heading
@@ -344,7 +344,7 @@ Such as \"owned by @alice\" in \"filter: owned by @alice\" (decision D54)."
 Such as \"headers\" in \"order: headers\" (decision D58)."
   :group 'approve-faces)
 
-;;; Threads and the conversation
+;;; Threads and the timeline
 
 (defface approve-thread-border
   '((t :inherit shadow))

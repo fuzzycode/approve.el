@@ -90,7 +90,7 @@ It builds on what exists (the PR buffer, the file view, the shared store) and on
 <h2>What it means <span class="ref">D05 · architecture.org › Data model</span></h2>
 <p>Today one PR buffer holds everything, the diff last. The split layout moves the <b>Diff</b> section out into a
 second buffer, <code>*approve-diff: fuzzycode/approve#1234*</code>, linked to the first. The PR buffer becomes an
-<b>overview</b>: header, pending review, description, checks, commits, conversation and the file list. Nothing is
+<b>overview</b>: header, pending review, description, checks, commits, timeline and the file list. Nothing is
 copied: the diff buffer points at the overview's store (<code>approve-model-store-buffer</code>, as the file view
 already does), so a comment, a reply or a viewed mark made in either buffer redraws both.</p>
 
@@ -102,7 +102,7 @@ already does), so a comment, a reply or a viewed mark made in either buffer redr
  │ Your pending review          │          │ Your pending review      │   │   ▾ lisp/approve-api.el      │
  │ Description                  │          │ Description              │   │     @@ hunks, lines          │
  │ Checks · Commits             │          │ Checks · Commits         │   │       ╭─ threads             │
- │ Conversation                 │          │ Conversation             │   │   ▸ lisp/approve-model.el    │
+ │ Timeline                     │          │ Timeline                 │   │   ▸ lisp/approve-model.el    │
  │ Files changed                │          │ Files changed  <span class="a">──RET──▶</span>  │   │   ▸ …                        │
  │ Diff  ◀── the long part:     │          │                <span class="a">◀───^───</span>  │   │                              │
  │   files, hunks, threads …    │          └──────────────────────────┘   └──────────────────────────────┘
@@ -126,10 +126,10 @@ whole. “Split” here means <i>the diff in its own buffer</i>, as Magit splits
 <div>
 <h3 class="ok">Gains</h3>
 <ul>
-  <li><b>Talk and code side by side.</b> The conversation or a review's summary on the left, its threads open on the
+  <li><b>Talk and code side by side.</b> The timeline or a review's summary on the left, its threads open on the
     right. <code>RET</code> on “@bob approved · 3 comments on code” shows them in the diff without moving the
     overview.</li>
-  <li><b>Two places, two points.</b> Each buffer keeps its own point, scroll and folds. Reading the conversation no
+  <li><b>Two places, two points.</b> Each buffer keeps its own point, scroll and folds. Reading the timeline no
     longer means leaving your place in a 3 000-line diff and finding it again.</li>
   <li><b>The file list becomes a navigator.</b> Progress (viewed, threads) on one side, the code on the other.</li>
   <li><b>Search where you mean.</b> <code>C-s</code>, <code>occur</code>, <code>consult-line</code> in the diff buffer
@@ -197,7 +197,7 @@ names a review range there).</p>
 <div class="sb"><p>    <span class="m">a1b2c3d</span>  Add retry option      <span class="u">@alice</span>  <span class="d">3 days ago</span></p></div>
 </div>
 <div class="s">
-<p class="hd"><span class="tog"></span> <span class="h">Conversation (6)</span>                                     <span class="wa">1 new since your review</span></p>
+<p class="hd"><span class="tog"></span> <span class="h">Timeline (6)</span>                                         <span class="wa">1 new since your review</span></p>
 <div class="sb">
 <p>  <span class="u">@alice</span> <span class="d">opened this 3 days ago</span></p>
 <p>  <span class="d">│</span></p>
@@ -350,7 +350,7 @@ PR buffer.</p>
 <div class="hl"><span class="t">#1234 Add retry logic to the GraphQL client</span>                  <span class="ok"><i data-i="open">●</i> Open</span></div>
 <div class="buf">
 <p>▸ <span class="h">Commits (4)</span>     <span class="wa">2 new since your review</span></p>
-<p>▸ <span class="h">Conversation (6)</span>                                     <span class="wa">1 new since your review</span></p>
+<p>▸ <span class="h">Timeline (6)</span>                                         <span class="wa">1 new since your review</span></p>
 <p></p>
 <p><span class="tog"></span> <span class="h">Files changed</span> (12)  <span class="ok">+340</span> <span class="er">−56</span>            4/12 viewed <span class="d">·</span> <span class="wa">1 unresolved file thread</span></p>
 <p class="cur">  <span class="d"><i data-i="viewed">✓</i></span> lisp/approve-api.el         <span class="ok">+120</span>  <span class="er">−30</span>  <span class="ok">██████████</span><span class="er">▒▒▒</span></p>
@@ -391,7 +391,7 @@ PR buffer.</p>
 <!-- ================================================================== -->
 <section class="shot" id="between">
 <h2>Moving between the two</h2>
-<p><b>From the conversation to the code.</b> <code>RET</code> on Bob's review: the diff shows beside the overview, at
+<p><b>From the timeline to the code.</b> <code>RET</code> on Bob's review: the diff shows beside the overview, at
 his first thread, and is selected, so <code>r</code> replies at once. The overview stays where it was; <code>]t</code>
 walks his other threads.</p>
 
@@ -401,7 +401,7 @@ walks his other threads.</p>
 <div class="win">
 <div class="hl"><span class="t">#1234 Add retry logic to the GraphQL client</span>                  <span class="ok"><i data-i="open">●</i> Open</span></div>
 <div class="buf">
-<p><span class="tog"></span> <span class="h">Conversation (6)</span>                                     <span class="wa">1 new since your review</span></p>
+<p><span class="tog"></span> <span class="h">Timeline (6)</span>                                         <span class="wa">1 new since your review</span></p>
 <p>  <span class="u">@alice</span> <span class="d">opened this 3 days ago</span></p>
 <p>  <span class="d">│</span></p>
 <p>  <span class="d">├</span> <i data-i="commented">💬</i> <span class="u">@bob</span> commented <span class="d">· 2 days ago</span>                      <span class="k">r</span> <span class="d">quote ·</span> <span class="k">+</span> <span class="d">react</span></p>
@@ -480,7 +480,7 @@ up to the overview, on the file's entry. <code>q</code> quits the diff's window,
 <ul>
   <li>Everything that goes to the diff today goes to the diff buffer, making it when there is none and showing it by
     the display action: a file from the list, <code>]u [u</code>, <code>]t [t</code>, <code>j n</code> /
-    <code>j N</code> (the conversation's new comments first, then the diff's), <code>j /</code>, <code>RET</code> on a
+    <code>j N</code> (the timeline's new comments first, then the diff's), <code>j /</code>, <code>RET</code> on a
     pending comment or a review, and <code>RET</code> on a line of a file view.</li>
   <li>From the diff buffer, the jump menu's sections (<code>j d</code>, <code>j c</code>, <code>j f</code>, …) go to the
     overview.</li>
@@ -555,7 +555,7 @@ detection shows in the diff buffer's header line as well.</p>
 <div class="tr">
 <p><span class="kh">In the overview</span>        <span class="kh">Next to review</span>                                       <span class="kh">Find</span></p>
 <p> <span class="k">d</span> Description          <span class="k">u</span> Next unviewed file         <span class="k">U</span> Previous           <span class="k">/</span> File…</p>
-<p> <span class="k">c</span> Conversation         <span class="k">t</span> Next unresolved thread     <span class="k">T</span> Previous</p>
+<p> <span class="k">c</span> Timeline             <span class="k">t</span> Next unresolved thread     <span class="k">T</span> Previous</p>
 <p> <span class="k">k</span> Checks               <span class="k">n</span> Next new comment <span class="wa">(4 since your review)</span></p>
 <p> <span class="k">m</span> Commits              <span class="k">N</span> Previous new comment</p>
 <p> <span class="k">f</span> Files</p>
@@ -574,7 +574,7 @@ detection shows in the diff buffer's header line as well.</p>
 <tr><td><code>L</code> (<code>gL</code>)</td><td>both</td><td>Single ⇄ split for this PR, point on the same file and line.</td></tr>
 <tr><td><span class="tag open">open</span></td><td>overview, a file in the list</td><td>Its diff in the diff buffer (see question 1).</td></tr>
 <tr><td><code>]u [u ]t [t</code></td><td>overview</td><td>The next unviewed file / unresolved thread, in the diff buffer.</td></tr>
-<tr><td><code>j n</code> <code>j N</code> (<code>J n</code>)</td><td>both</td><td>Next new comment: the conversation's, then the diff's.</td></tr>
+<tr><td><code>j n</code> <code>j N</code> (<code>J n</code>)</td><td>both</td><td>Next new comment: the timeline's, then the diff's.</td></tr>
 <tr><td><code>RET</code></td><td>overview, a review or pending comment</td><td>Its thread in the diff buffer.</td></tr>
 <tr><td><code>RET</code></td><td>file view, a line</td><td>The line in the diff buffer, its threads unfolded.</td></tr>
 <tr><td><code>^</code> <span class="tag open">evil?</span></td><td>diff buffer</td><td>Up a section; from a file heading, up to the overview at the file.</td></tr>

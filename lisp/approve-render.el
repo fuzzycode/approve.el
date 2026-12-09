@@ -76,7 +76,7 @@ text, and their lines end where their rows do (`approve-list-columns').
 (defcustom approve-show-hints t
   "Whether key hints such as \"r reply · R resolve\" are shown.
 They are in the PR buffer: under headings, after threads, at the end
-of the conversation.  Each names the key that runs its command there,
+of the timeline.  Each names the key that runs its command there,
 so it follows your bindings and evil's.  Input buffers always name
 their keys in the header line, and a failed load always says how to
 retry.  To hide the others:

@@ -33,7 +33,7 @@
 ;; - `approve-pr-open' finds or makes the buffer of a PR, draws its
 ;;   skeleton and runs the loading plan (`approve-pr-load').  It
 ;;   remembers the PRs opened in the session, newest first
-;;   (`approve-pr-recent'), for the dashboard's "Recently opened".
+;;   (`approve-pr-recent'), for the dashboard's "Recently viewed".
 ;; - Each query of the plan is tracked in the session under its key:
 ;;   :loading while it runs, :errors when it failed.  Every page that
 ;;   arrives schedules a redraw; redraws coalesce
@@ -78,7 +78,7 @@
     approve-insert-description-section
     approve-insert-checks-section
     approve-insert-commits-section
-    approve-insert-conversation-section
+    approve-insert-timeline-section
     approve-insert-diff-section)
   "Functions that insert the sections of a pull request buffer.
 Each is called with no arguments, at point, in the PR buffer, and
@@ -671,7 +671,7 @@ for notices, such as changes on GitHub; the state is on the right.")
 (defun approve-pr--loading-names ()
   "Return the names of the queries still loading, for the header line."
   (let ((names '((core . "pull request") (files . "files") (threads . "threads")
-                 (timeline . "conversation") (commits . "commits")
+                 (timeline . "timeline") (commits . "commits")
                  (patches . "diff") (checks . "checks"))))
     (delq nil (mapcar (lambda (entry)
                         (and (approve-pr-loading-p (car entry)) (cdr entry)))

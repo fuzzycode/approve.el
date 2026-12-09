@@ -77,7 +77,7 @@
 (require 'approve-context)
 (require 'approve-pr)
 (require 'approve-sections)
-(require 'approve-conversation)
+(require 'approve-timeline)
 (require 'approve-diff)
 (require 'approve-render)
 (require 'approve-thread)
@@ -292,7 +292,7 @@ review, whose `approve-new' property is the comment's id
 
 (defun approve-nav--new-comment (forward)
   "Return the position of the next new mark, after point if FORWARD.
-The conversation is searched as drawn, the diff file by file: a
+The timeline is searched as drawn, the diff file by file: a
 file with new comments is expanded to search it, and collapsed
 again when the mark isn't there."
   (let* ((here (if forward (line-end-position) (line-beginning-position)))
@@ -324,12 +324,12 @@ again when the mark isn't there."
 
 (defun approve-nav-new-count ()
   "Return how many comments are new since the viewer's last review.
-They are the entries of the conversation and the comments in threads
+They are the entries of the timeline and the comments in threads
 that `approve-next-new-comment' stops at: those in files the diff's
 filters hide don't count."
   (if-let* ((since (approve-pr-last-review-time)))
-      (+ (seq-count (lambda (run) (approve-conversation-new-p run since))
-                    (approve-conversation-items))
+      (+ (seq-count (lambda (run) (approve-timeline-new-p run since))
+                    (approve-timeline-items))
          (let ((shown (approve-nav--shown-paths)))
            (seq-count (lambda (comment)
                         (approve-nav--shown-p (alist-get 'path comment) shown))
@@ -347,9 +347,9 @@ filters hide don't count."
 
 (defun approve-next-new-comment ()
   "Move to the next comment new since your last review (decision D44).
-It is an entry of the conversation, or a comment in a thread of the
+It is an entry of the timeline, or a comment in a thread of the
 diff, that someone else published after your last review.  What
-hides it opens: the conversation, a file, a line's threads."
+hides it opens: the timeline, a file, a line's threads."
   (interactive)
   (approve-nav--goto-new t))
 
@@ -366,10 +366,10 @@ See `approve-next-new-comment'."
   (interactive)
   (approve-nav-goto-section 'approve-description-section t))
 
-(defun approve-jump-conversation ()
-  "Move to the conversation."
+(defun approve-jump-timeline ()
+  "Move to the timeline."
   (interactive)
-  (approve-nav-goto-section 'approve-conversation-section t))
+  (approve-nav-goto-section 'approve-timeline-section t))
 
 (defun approve-jump-checks ()
   "Move to the checks and expand them."
@@ -699,7 +699,7 @@ KEEP may be nil, to fold them all."
 (defun approve-fold-others ()
   "Fold every section but the one at point, which unfolds.
 In a PR buffer, those are the top-level sections (the description,
-the conversation, the files, the diff…), and in the diff every file
+the timeline, the files, the diff…), and in the diff every file
 but the one at point.  In the dashboard, they are the lists.  Like
 any folding, it holds when the buffer is drawn again."
   (interactive)
