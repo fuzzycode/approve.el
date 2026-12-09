@@ -327,9 +327,20 @@ wrote, and so does Approve."
           (or (plist-get thing :repo) (approve-model-meta :repo))
           (plist-get context :value))))
 
-(defun approve-eldoc--state (state type)
-  "Return the STATE of an issue or pull request of TYPE in words."
-  (format "%s %s" (downcase (or state "")) (if (equal type "PullRequest") "pull request" "issue")))
+(defun approve-eldoc--ref-state (fields type &optional place)
+  "Return the state of an issue or pull request of TYPE in words, or nil.
+FIELDS are its `state' and, for a pull request, `isDraft',
+`isInMergeQueue' and `mergeQueueEntry': \"open issue\", \"draft pull
+request\", \"queued pull request\" (decision D65).  With PLACE, a queued
+one says its place: \"queued pull request, 14 ahead\".  Nil without a
+state."
+  (let-alist fields
+    (when .state
+      (concat (approve-render-state-words fields)
+              (if (equal type "PullRequest") " pull request" " issue")
+              (when-let* ((place (and place (eq .isInMergeQueue t) (equal .state "OPEN")
+                                      (approve-render-queue-place .mergeQueueEntry))))
+                (concat ", " place))))))
 
 (defun approve-eldoc--labels (details)
   "Return the labels of DETAILS, a #123 reference's, as boxes."
@@ -345,20 +356,25 @@ wrote, and so does Approve."
       (concat "\n" (approve-render-truncate (string-trim body) 400) "\n"))))
 
 (defun approve-eldoc-describe-ref (context details)
-  "Describe the issue or pull request of CONTEXT, with DETAILS if fetched."
+  "Describe the issue or pull request of CONTEXT, with DETAILS if fetched.
+Once DETAILS are in, a pull request says whether it is a draft or
+queued, and where in its merge queue."
   (let* ((thing (plist-get context :thing))
          (number (approve-face (format "#%s" (plist-get context :value)) 'approve-link))
          (title (or (alist-get 'title details) (plist-get thing :title)))
-         (state (or (alist-get 'state details) (plist-get thing :state)))
+         (fields (if (alist-get 'state details)
+                     details
+                   `((state . ,(plist-get thing :state)))))
          (type (or (alist-get '__typename details) "Issue")))
     (list
      :echo (string-trim-right (approve-eldoc--title number title
-                                                    (and state (approve-eldoc--state state type))))
+                                                    (approve-eldoc--ref-state fields type t)))
      :details (cons 'ref (approve-eldoc--ref-key context))
      :doc
      (concat
       (approve-eldoc--title number (and title (approve-face title 'bold)))
-      (approve-eldoc--row "State" (and state (approve-eldoc--state state type)))
+      (approve-eldoc--row "State" (approve-eldoc--ref-state fields type))
+      (approve-eldoc--row "Queue" (approve-eldoc--pr-queue fields))
       (approve-eldoc--row "Author" (let-alist details
                                      (and .author.login (concat "@" .author.login))))
       (approve-eldoc--row "Labels" (approve-eldoc--labels details))

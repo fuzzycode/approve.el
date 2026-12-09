@@ -622,6 +622,10 @@ buffer until the input is committed or aborted.
 | =C-c @=   | Insert a mention (completing-read, by login or name, PR's first)       |
 | =M-TAB=   | Complete =@user= (by login or name), =#123=, =:emoji:= at point        |
 
+A =#123= candidate is annotated with its title and state: "Faster lexer ·
+merged pull request", "draft pull request", "queued pull request" in its
+merge queue ([[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]), "open issue".
+
 In evil's normal state, =]]= and =[[= go to the next and previous place, and
 =RET= checks the task at point, else does what =markdown-do= does ([[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]).
 
@@ -1370,6 +1374,7 @@ eldoc function ([[file:decisions.org::*D27 Extended information through eldoc: o
  enhancement — New feature or request
  d4e5f6a — Handle 502 responses — @alice · 2026-11-07 14:02 · ✓ checks
  #1200 — Retry failing requests — open issue
+ #1188 — Cache the schema — queued pull request, 2 ahead
  lint — failure — "3 files would be reformatted" · required
  lisp/approve-api.el — modified +120 −30 — ✓ viewed · 2 threads
  thread — outdated (was line 33) — 2 comments · K shows the original code
@@ -1431,7 +1436,8 @@ written on (GitHub keeps it as the comment's =diffHunk=):
 | =@org/team=               | @org/team — team                         | name, description, member count                                        |
 | Label                     | name — description                       | colour                                                                 |
 | Commit sha                | sha — subject — author · date · checks   | full message, author vs committer, signature, checks, files changed    |
-| =#123= reference          | #123 — title — state                     | author, labels, start of the body                                      |
+| =#123= reference          | #123 — title — state (draft, queued with | author, labels, start of the body; a queued pull request's place and   |
+|                           | its place, once K fetched it)            | the time GitHub expects before it merges                               |
 | Check                     | name — result — summary · required       | duration, details link                                                 |
 | File                      | path — status +a −d — viewed · threads   | rename source, its threads                                             |
 | Thread                    | state (resolved by, outdated) — comments | for outdated threads: the original code (=diffHunk=)                   |

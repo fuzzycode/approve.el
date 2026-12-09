@@ -98,6 +98,33 @@ details: an eldoc buffer of its own, in no window, says they load."
               :to-equal "#12 — The parser is slow on large inputs — open issue")
       (expect (test-eldoc--echo "v1.2") :to-match "\\`v1.2 — due "))
 
+    (it "describe a referenced pull request as a draft or queued, once its details are in (D65)"
+      (with-current-buffer test-eldoc--buffer
+        (let* ((context (list :kind 'ref :value 8 :thing (list :number 8)
+                              :url "https://github.com/acme-example/rocket/pull/8"))
+               (details (lambda (&rest fields)
+                          `(,@fields (__typename . "PullRequest") (number . 8)
+                                     (title . "Cache the schema") (state . "OPEN") (isDraft))))
+               (describe (lambda (details)
+                           (let ((description (approve-eldoc-describe-ref context details)))
+                             (list (substring-no-properties (plist-get description :echo))
+                                   (substring-no-properties (plist-get description :doc)))))))
+          (expect (car (funcall describe nil)) :to-equal "#8")
+          (expect (car (funcall describe (funcall details)))
+                  :to-equal "#8 — Cache the schema — open pull request")
+          (expect (car (funcall describe (funcall details '(isDraft . t))))
+                  :to-equal "#8 — Cache the schema — draft pull request")
+          (pcase-let ((`(,echo ,doc)
+                       (funcall describe
+                                (funcall details '(isInMergeQueue . t)
+                                         '(mergeQueueEntry (position . 15)
+                                                           (state . "QUEUED")
+                                                           (estimatedTimeToMerge . 370))))))
+            (expect echo :to-equal "#8 — Cache the schema — queued pull request, 14 ahead")
+            (expect doc :to-match "^State +queued pull request$")
+            (expect doc :to-match
+                    "^Queue +14 pull requests ahead · about 6 minutes to merge$")))))
+
     (it "describe a check, a file and a branch"
       (expect (test-eldoc--echo "CI / test") :to-match "\\`CI / test — failure — “.*” · required")
       (expect (test-eldoc--echo "internal/parser/lexer.go")

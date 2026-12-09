@@ -1608,6 +1608,14 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   failed.  A removal because it merged is left out, as GitHub leaves
   it out: the merge says it.  Both are in
   =approve-timeline-event-types=.
+- Amended (2026-12-09, by the author) :: A =#123= reference says it
+  too.  Its echo line, once =K= fetched its details, says "queued pull
+  request, 14 ahead" ("draft pull request" for a draft, which it said
+  "open" for before), and its eldoc buffer has the Queue row of a list's
+  row.  Completing =#123= in an input buffer annotates a queued pull
+  request "queued pull request".  =queries/details/ref.graphql= selects
+  =isInMergeQueue= and the entry, =recent-refs.graphql=
+  =isInMergeQueue=; both still cost 1 point.
 
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)

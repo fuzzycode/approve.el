@@ -809,12 +809,11 @@ else's name already, is left out."
                     people))))
 
 (defun approve-input--ref-state (ref)
-  "Return the state of REF, an issue or pull request, in words."
-  (let-alist ref
-    (concat (cond ((and .isDraft (equal .state "OPEN")) "draft")
-                  (.state (downcase .state))
-                  (t ""))
-            (if (equal .__typename "PullRequest") " pull request" " issue"))))
+  "Return the state of REF, an issue or pull request, in words.
+Such as \"open issue\", \"draft pull request\", or \"queued pull
+request\" in its merge queue (decision D65)."
+  (concat (approve-render-state-words ref)
+          (if (equal (alist-get '__typename ref) "PullRequest") " pull request" " issue")))
 
 (defun approve-input--refs ()
   "Return the issues and pull requests one can refer to, as (NUMBER . NOTE).

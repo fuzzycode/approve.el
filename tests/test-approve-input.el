@@ -361,7 +361,10 @@ header line's form."
      (data (search (nodes ((__typename . "Issue") (id . "I_9") (number . 9)
                            (title . "Crash on empty files") (state . "OPEN"))
                           ((__typename . "PullRequest") (id . "PR_7") (number . 7)
-                           (title . "Faster lexer") (state . "MERGED") (isDraft))))))
+                           (title . "Faster lexer") (state . "MERGED") (isDraft))
+                          ((__typename . "PullRequest") (id . "PR_8") (number . 8)
+                           (title . "Cache the schema") (state . "OPEN") (isDraft)
+                           (isInMergeQueue . t))))))
     ("/emojis"
      (tada . "https://github.githubassets.com/images/icons/emoji/unicode/1f389.png?v8")
      (taco . "https://github.githubassets.com/images/icons/emoji/unicode/1f32e.png?v8")
@@ -466,7 +469,9 @@ The value is (CANDIDATES NOTES EXIT), or nil when nothing completes."
       (expect (nth (seq-position refs "9") notes)
               :to-equal "  Crash on empty files · open issue")
       (expect (nth (seq-position refs "7") notes)
-              :to-equal "  Faster lexer · merged pull request")))
+              :to-equal "  Faster lexer · merged pull request")
+      (expect (nth (seq-position refs "8") notes)
+              :to-equal "  Cache the schema · queued pull request")))
 
   (it "offers emoji after a colon, and closes the one chosen"
     (pcase-let ((`(,emoji ,notes ,exit) (test-input--complete input "Nice :ta")))

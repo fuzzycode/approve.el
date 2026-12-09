@@ -649,7 +649,9 @@ Mockups: notifications, the mode-line count, a new pull request.
       ahead", and the picker of a branch's pull requests "queued".
       Suggestions are refused while it is queued, in GitHub's words
       ([[file:decisions.org::*D41 Suggestions are committed the way GitHub's button does (SP7)][D41]], amended).  The Timeline shows who added it to the
-      merge queue and why it was taken out, but for its merge.
+      merge queue and why it was taken out, but for its merge.  A =#123=
+      reference's echo line and its completion say "queued pull
+      request", the echo line with its place.
       [[file:ui.org::*Header line][Mockup]].
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation
