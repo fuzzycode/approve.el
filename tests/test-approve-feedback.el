@@ -288,6 +288,16 @@ outdated thread's commit's too."
         (expect (approve-feedback--tooltip '((number . 202) (title . "Parser")) nil t nil)
                 :to-match "#202  Parser · \n"))))
 
+  (it "says a pull request in its merge queue is queued, and its place (D65)"
+    (let ((test-feedback--prs (list (test-feedback--row 202))))
+      (test-feedback--with-clone
+        (approve-feedback-mode 1)
+        (expect (approve-feedback--tooltip '((number . 202) (title . "Parser") (state . "OPEN")
+                                             (isInMergeQueue . t)
+                                             (mergeQueueEntry (position . 3)))
+                                           nil t nil)
+                :to-match "#202  Parser · queued, 2 ahead\n"))))
+
   (it "asks before a merged pull request, and stays off when declined"
     (let ((test-feedback--prs (list (test-feedback--row 202 "MERGED"))))
       (test-feedback--with-clone

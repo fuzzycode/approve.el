@@ -1593,6 +1593,12 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   them, where Material Design has none, as drafts take Codicons'.  The
   estimate is a guess GitHub's merge box doesn't show; eldoc has room
   for it without making it look certain.
+- Amended (2026-12-09, by the author) :: The clone's buffers say it
+  too.  The feedback mode's tooltip says "queued, 14 ahead" where it
+  said "open", and the picker of a branch's pull requests (=P=) says
+  "queued".  =approve-render-state-words= says a state in words for the
+  renderers and the feedback mode; =approve-clone.el=, in the
+  operations layer below them, says "queued" without the place.
 
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)

@@ -326,7 +326,8 @@ task only needs the files it touches.
   for deployment"); its tooltip and a row's eldoc add the time GitHub
   expects before it merges.  A row's echo line says "queued, 14 ahead",
   and so does the merge menu's title line.  Change detection notices a
-  pull request taken out of the queue.
+  pull request taken out of the queue.  The feedback mode's tooltip
+  says it too, and the picker of a branch's pull requests "queued".
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last

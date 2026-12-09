@@ -457,6 +457,23 @@ ENTRY is the pull request's mergeQueueEntry, or nil."
                                "Queued to merge"
                              (concat "Queued to merge: " words)))))
 
+(defun approve-render-state-words (pr &optional place)
+  "Return the state of PR in words: open, draft, queued, merged or closed.
+PR is an alist with GitHub's `state', `isDraft' and `isInMergeQueue',
+a row of a list or the PR's fields; without a state it is \"\".  Queued
+is an open pull request in its base's merge queue (decision D65);
+with PLACE, its place from `mergeQueueEntry' follows: \"queued, 14
+ahead\".  Only t is true, so a false GitHub sent as `:json-false' is
+false."
+  (let-alist pr
+    (cond ((not (equal .state "OPEN")) (downcase (or .state "")))
+          ((eq .isDraft t) "draft")
+          ((eq .isInMergeQueue t)
+           (if-let* ((where (and place (approve-render-queue-place .mergeQueueEntry))))
+               (concat "queued, " where)
+             "queued"))
+          (t "open"))))
+
 (defun approve-render-queue-place (entry &optional long)
   "Return the place of ENTRY in its merge queue, in a few words, or nil.
 ENTRY is a pull request's mergeQueueEntry; its position is 1 at the

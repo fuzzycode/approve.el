@@ -232,7 +232,8 @@ echo area.</p>
 <p><i data-i="comment">💬</i>6 <i data-i="loading">…</i>              the PR, or GitHub's text of the file, is loading</p>
 </div>
 </div>
-<p>Its tooltip: the PR and its state, the branch and which of its open PRs it is (<code>P</code> in the map picks
+<p>Its tooltip: the PR and its state (open, draft, queued with its place in the merge queue, merged or closed, D65),
+the branch and which of its open PRs it is (<code>P</code> in the map picks
 another), how the clone stands to GitHub's head, and the counts:</p>
 <div class="emacs">
 <div class="buf short">
@@ -318,7 +319,7 @@ too if you like:</p>
 <div class="mini">
 <p><span class="pi">Pull request of spike/sp8:</span> <span class="cursor"> </span></p>
 <p class="sel">  <span class="b">#15</span> SP8: the clone and its lines          <span class="ok"><i data-i="open">●</i> open</span> <span class="m">· into spike/sp8-base · 2 hours ago</span></p>
-<p>  <span class="b">#16</span> SP8: a second pull request from…      <span class="ok"><i data-i="open">●</i> open</span> <span class="m">· into main · 3 hours ago</span></p>
+<p>  <span class="b">#16</span> SP8: a second pull request from…      <span class="wa"><i data-i="queued">⧗</i> queued</span> <span class="m">· into main · 3 hours ago</span></p>
 </div>
 </div>
 <p><code>f</code> in the PR buffer, when more than one worktree tracks the branch and none pushes there (one that pushes

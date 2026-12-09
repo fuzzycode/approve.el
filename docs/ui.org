@@ -1263,7 +1263,8 @@ mouse-1 opens the dispatch.  The header line is left alone:
 | =💬6 ↻= | Updated on GitHub (D23): =C-c ' g= refreshes                             |
 | =💬6 …= | The PR, or GitHub's text of the file, is loading                         |
 
-Its tooltip: the PR and its state, the branch and which of its open PRs
+Its tooltip: the PR and its state (open, draft, queued with its place in
+the merge queue, merged or closed, [[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]), the branch and which of its open PRs
 it is (=P= in the map picks another), how the clone stands to GitHub's
 head (commits not pushed, not pulled, both, or GitHub's head missing:
 fetch to compare, =U= in the dispatch), and the counts:
@@ -1299,8 +1300,11 @@ Every command of the map, dimmed where its preflight says it can't run
 #+begin_example
  Pull request of spike/sp8:
    #15 SP8: the clone and its lines          open · into spike/sp8-base · 2 hours ago
-   #16 SP8: a second pull request from…      open · into main · 3 hours ago
+   #16 SP8: a second pull request from…      queued · into main · 3 hours ago
 #+end_example
+
+Each says its state: open, draft, queued (in the merge queue, [[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]),
+merged or closed.
 
 =f= in the PR buffer (evil =gF=), when more than one worktree tracks the
 branch and none pushes there:

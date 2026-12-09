@@ -644,7 +644,9 @@ Mockups: notifications, the mode-line count, a new pull request.
       "queued, 14 ahead" and its eldoc buffer the time too.  The merge
       menu's title line says it in the same words, and change detection
       compares =isInMergeQueue=.  =MergeQueueEntryFields= is the entry
-      wherever it is selected, the rows of the lists included.
+      wherever it is selected, the rows of the lists included.  Then the
+      clone's buffers: the feedback mode's tooltip says "queued, 14
+      ahead", and the picker of a branch's pull requests "queued".
       [[file:ui.org::*Header line][Mockup]].
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation

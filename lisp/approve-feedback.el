@@ -1299,9 +1299,9 @@ missing from the clone."
 (defun approve-feedback--tooltip (fields counts loading changes)
   "Return the mode-line item's tooltip: what Approve knows, in words.
 FIELDS are the pull request's (`number', `title', `state', `isDraft',
-`baseRefName'); COUNTS those of `approve-feedback--thread-counts', or
-nil before the store is loaded; LOADING and CHANGES whether it loads,
-and whether GitHub has changes."
+`isInMergeQueue', `mergeQueueEntry', `baseRefName'); COUNTS those of
+`approve-feedback--thread-counts', or nil before the store is loaded;
+LOADING and CHANGES whether it loads, and whether GitHub has changes."
   (let-alist fields
     (let* ((open approve-feedback--open)
            (index (seq-position open approve-feedback--pull-request
@@ -1312,10 +1312,7 @@ and whether GitHub has changes."
              (list (format "%s#%s  %s · %s"
                            (alist-get 'nameWithOwner (alist-get 'repository
                                                                 approve-feedback--pull-request))
-                           .number .title
-                           (if (and (eq .isDraft t) (equal .state "OPEN"))
-                               "draft"
-                             (downcase (or .state ""))))
+                           .number .title (approve-render-state-words fields t))
                    (concat (format "%s into %s" (plist-get head :branch) .baseRefName)
                            (and index (cdr open)
                                 (format " · %d of %d open pull requests of this branch"
@@ -1357,7 +1354,8 @@ tooltip says the rest: the pull request, the branch, the clone's
 state and the counts, in words."
   (let* ((loaded (approve-feedback--loaded-p))
          (fields (if loaded
-                     (approve-pr-fields '(number title state isDraft baseRefName))
+                     (approve-pr-fields '(number title state isDraft isInMergeQueue
+                                                 mergeQueueEntry baseRefName))
                    approve-feedback--pull-request))
          (loading (or (not loaded) (approve-pr-loading-p) approve-feedback--fetching))
          (counts (and loaded (approve-feedback--thread-counts)))

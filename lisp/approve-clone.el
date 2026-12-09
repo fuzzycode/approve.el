@@ -594,10 +594,15 @@ Example: \"3 hours ago\"."
 
 (defun approve-clone--describe-pull-request (pr)
   "Return the line PR is listed as when one is picked, without its number.
-Example: \"SP8: the clone and its lines  open · into main · 2 hours ago\"."
+Example: \"SP8: the clone and its lines  open · into main · 2 hours ago\".
+An open pull request is a draft, or queued in its base's merge queue
+\(decision D65)."
   (let-alist pr
     (format "%s  %s · into %s · %s"
-            .title (if (and (eq .isDraft t) (equal .state "OPEN")) "draft" (downcase .state))
+            .title (cond ((not (equal .state "OPEN")) (downcase .state))
+                         ((eq .isDraft t) "draft")
+                         ((eq .isInMergeQueue t) "queued")
+                         (t "open"))
             .baseRefName (approve-clone--ago .updatedAt))))
 
 (defun approve-clone-read-pull-request (prompt prs &optional default)

@@ -292,6 +292,16 @@
             :to-equal "⮌ Merged")))
 
 (describe "A place in the merge queue"
+  (it "follows queued, where a state is said in words"
+    (expect (mapcar (lambda (pr) (approve-render-state-words pr t))
+                    '(((state . "OPEN")) ((state . "OPEN") (isDraft . t))
+                      ((state . "OPEN") (isInMergeQueue . t) (mergeQueueEntry (position . 3)))
+                      ((state . "OPEN") (isInMergeQueue . t)) ((state . "MERGED"))
+                      ((state . "CLOSED")) nil))
+            :to-equal '("open" "draft" "queued, 2 ahead" "queued" "merged" "closed" ""))
+    (expect (approve-render-state-words '((state . "OPEN") (isInMergeQueue . t)
+                                          (mergeQueueEntry (position . 3))))
+            :to-equal "queued"))
   (it "is how many are ahead, as GitHub's merge box says it"
     (expect (mapcar #'approve-render-queue-place
                     '(((position . 15)) ((position . 2)) ((position . 1))

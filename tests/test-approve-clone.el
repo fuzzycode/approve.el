@@ -534,6 +534,21 @@ PROPS may give :number, :head (the head repository), :branch and :draft."
                                                       test-clone--head)))
                 :to-equal 15))))
 
+  (it "lists each pull request with its state: open, draft, queued, merged or closed"
+    (spy-on 'approve-clone--ago :and-return-value "2 hours ago")
+    (expect (mapcar (lambda (fields)
+                      (approve-clone--describe-pull-request
+                       `((title . "Parser") (baseRefName . "main")
+                         (updatedAt . "2026-10-03T10:00:00Z") ,@fields)))
+                    '(((state . "OPEN")) ((state . "OPEN") (isDraft . t))
+                      ((state . "OPEN") (isInMergeQueue . t)) ((state . "MERGED"))
+                      ((state . "CLOSED"))))
+            :to-equal '("Parser  open · into main · 2 hours ago"
+                        "Parser  draft · into main · 2 hours ago"
+                        "Parser  queued · into main · 2 hours ago"
+                        "Parser  merged · into main · 2 hours ago"
+                        "Parser  closed · into main · 2 hours ago")))
+
   (it "says so where there is no branch, or no pull request"
     (test-clone--with-api
       (spy-on 'approve-clone-branch-head :and-return-value nil)

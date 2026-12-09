@@ -365,28 +365,14 @@ wrote, and so does Approve."
       (approve-eldoc--body details)
       "\n" (approve-eldoc--link (plist-get context :url)) "\n"))))
 
-(defun approve-eldoc--pr-state (pr)
-  "Return the state of PR, a row of a list, in words.
-That is open, draft, queued (in its base's merge queue, decision
-D65), merged or closed."
-  (let-alist pr
-    (pcase .state
-      ("MERGED" "merged")
-      ("CLOSED" "closed")
-      (_ (cond (.isDraft "draft")
-               (.isInMergeQueue "queued")
-               (t "open"))))))
-
-(defun approve-eldoc--pr-queue (pr &optional long)
+(defun approve-eldoc--pr-queue (pr)
   "Return the place of PR, a row of a list, in its merge queue, or nil.
-Such as \"14 ahead\"; with LONG, \"14 pull requests ahead · about 6
-minutes to merge\", the time GitHub expects before it merges."
+Such as \"14 pull requests ahead · about 6 minutes to merge\", with
+the time GitHub expects before it merges (decision D65)."
   (let-alist pr
     (when (and .isInMergeQueue (equal .state "OPEN"))
-      (if long
-          (approve-render-join (list (approve-render-queue-place .mergeQueueEntry t)
-                                     (approve-render-queue-estimate .mergeQueueEntry)))
-        (approve-render-queue-place .mergeQueueEntry)))))
+      (approve-render-join (list (approve-render-queue-place .mergeQueueEntry t)
+                                 (approve-render-queue-estimate .mergeQueueEntry))))))
 
 (defun approve-eldoc--pr-checks (pr &optional icon)
   "Return the checks of PR's last commit in words, or nil without checks.
@@ -519,8 +505,7 @@ its commits, whether it merges, and the start of its text."
   (let ((pr (plist-get (plist-get context :thing) :pr)))
     (let-alist pr
       (let* ((number (approve-face (format "#%s" .number) 'approve-number))
-             (state (approve-eldoc--pr-state pr))
-             (place (approve-eldoc--pr-queue pr))
+             (state (approve-render-state-words pr))
              (files (and .changedFiles (approve-eldoc--count .changedFiles "file")))
              (size (approve-eldoc--pr-size pr))
              (commits (let-alist details .commitCount.totalCount)))
@@ -529,8 +514,7 @@ its commits, whether it merges, and the start of its text."
                 (approve-eldoc--title
                  (concat number " " (approve-render-truncate (or .title "") 60))
                  (approve-render-join
-                  (list (unless (equal state "open")
-                          (if place (concat state ", " place) state))
+                  (list (unless (equal state "open") (approve-render-state-words pr t))
                         (approve-eldoc--pr-author pr)
                         (approve-eldoc--pr-review pr)
                         (approve-eldoc--pr-checks pr)
@@ -544,7 +528,7 @@ its commits, whether it merges, and the start of its text."
           (approve-eldoc--title number (approve-face (or .title "") 'bold))
           "\n"
           (approve-eldoc--row "State" state)
-          (approve-eldoc--row "Queue" (approve-eldoc--pr-queue pr t))
+          (approve-eldoc--row "Queue" (approve-eldoc--pr-queue pr))
           (approve-eldoc--row "Author" (approve-eldoc--pr-author pr))
           (approve-eldoc--row "Repository" .repository.nameWithOwner)
           (approve-eldoc--row "Branch" (approve-eldoc--pr-branch pr))
