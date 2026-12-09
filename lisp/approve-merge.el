@@ -41,19 +41,23 @@
 ;;                                     queue, or take it out of the queue
 ;;   u   `approve-update-branch'       merge the base into the branch
 ;;   U   `approve-rebase-branch'       rebase the branch on the base
-;;   c   `approve-toggle-closed'       close the pull request, or reopen it
+;;   c   `approve-toggle-closed'       close the pull request, or reopen it,
+;;                                     after a comment if one is written
 ;;   k   `approve-delete-branch'       delete the branch of a merged or
 ;;                                     closed one
 ;;
 ;; m and s write the commit message first, in an input buffer that
 ;; starts from GitHub's own (asked for when the command runs: it
 ;; changes with each push); C-c C-c merges.  With C-u they merge with
-;; GitHub's message after a question, as r does.  Each command checks
-;; first what GitHub's merge box would say (`approve-merge-why-not'):
-;; GitHub's API merges a closed pull request, and says little more than
-;; "Pull Request is not mergeable".  The menu dims each command where
-;; it would refuse (decision D06), and its title line is the merge box
-;; in one line (`approve-merge-summary').  As GitHub's merge button
+;; GitHub's message after a question, as r does.  c writes a comment
+;; first, as GitHub's comment box does, and closes or reopens without
+;; one when it is left empty; with C-u it asks a question instead.
+;; Each command checks first what GitHub's merge box would say
+;; (`approve-merge-why-not'): GitHub's API merges a closed pull
+;; request, and says little more than "Pull Request is not
+;; mergeable".  The menu dims each command where it would refuse
+;; (decision D06), and its title line is the merge box in one line
+;; (`approve-merge-summary').  As GitHub's merge button
 ;; does one thing, the menu leaves one way to merge apt: m, s and r
 ;; when the PR can merge now, a while the base's rules block it, Q
 ;; where the base has a merge queue, x while auto-merge waits, Q again
@@ -684,22 +688,57 @@ request loads again once GitHub has them."
 
 (put 'approve-toggle-closed 'approve-preflight #'approve-merge--close-preflight)
 
-(defun approve-toggle-closed ()
+(defun approve-merge--send-close (close target)
+  "Return the :send that closes the PR when CLOSE is non-nil, else reopens it.
+Its text, unless empty, is commented in the conversation first, as
+GitHub's \"Close with comment\" does: GitHub's close takes no comment.
+When the close fails after the comment, the draft of TARGET goes, as
+GitHub has the comment, and the error says so."
+  (lambda (text callback errorback)
+    (if (or (null text) (string-empty-p text))
+        (approve-mutation-set-closed close :callback callback :errorback errorback)
+      (approve-mutation-add-comment
+       text :errorback errorback
+       :callback
+       (lambda (_comment)
+         (approve-mutation-set-closed
+          close :callback callback
+          :errorback
+          (lambda (err)
+            (approve-input-clear-draft target)
+            (approve-pr-schedule-redraw)
+            (funcall errorback
+                     (list 'approve-api-error
+                           (format "the comment is posted, but GitHub says: %s"
+                                   (approve-api-error-message err)))))))))))
+
+(defun approve-toggle-closed (&optional no-comment)
   "Close the pull request without merging it, or reopen it (flow F13).
-It asks first."
-  (interactive)
+Write a comment first, as in GitHub's comment box: it goes to the
+conversation before the pull request closes or reopens.  Leave it
+empty to close or reopen without one.  With a NO-COMMENT prefix
+argument, or where the conversation is locked to you, it asks a
+question instead."
+  (interactive "P")
   (approve-merge--close-preflight)
-  (let ((closed (equal (approve-pr-field 'state) "CLOSED"))
-        (number (approve-merge--number)))
-    (when (y-or-n-p (if closed
-                        (format "Reopen %s? " number)
-                      (format "Close %s without merging it? " number)))
+  (let* ((closed (equal (approve-pr-field 'state) "CLOSED"))
+         (verb (if closed "reopen" "close"))
+         (number (approve-merge--number))
+         (what (if closed (format "Reopen %s" number)
+                 (format "Close %s without merging it" number)))
+         (target (list (if closed 'reopen-comment 'close-comment)))
+         (write (not (or no-comment
+                         (and (approve-pr-field 'locked)
+                              (not (approve-pr-viewer-can 'update)))))))
+    (when (or write (y-or-n-p (concat what "? ")))
       (approve-action-run
-       :what (if closed "reopen it" "close it")
+       :what (format "%s %s" verb number)
+       :input (and write
+                   (list :prompt what :context "with a comment, if you write one"
+                         :target target :name (format "%s %s" verb number)
+                         :allow-empty t :commit-label verb))
        :marks '((section approve-meta-section status))
-       :send (lambda (_text callback errorback)
-               (approve-mutation-set-closed (not closed)
-                                            :callback callback :errorback errorback))
+       :send (approve-merge--send-close (not closed) target)
        :done (lambda (_pr)
                (message "Approve: %s is %s" number (if closed "open again" "closed")))))))
 

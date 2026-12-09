@@ -901,9 +901,18 @@ repository does)" where the repository deletes merged branches itself.
 =a= asks for the method when the repository allows more than one, then
 the message.  =u= merges the base into the branch, =U= rebases it; the
 pull request loads again once GitHub has the new commits.  =k= deletes
-the branch of a merged or closed pull request.  =D=, =c= and =Q= say
+the branch of a merged or closed pull request.  =c= opens an input for
+a comment, as GitHub's comment box does: =C-c C-c= posts it, then
+closes or reopens the pull request, and left empty, closes or reopens
+it without one; =C-u c= asks =y-or-n-p= instead.  =D=, =c= and =Q= say
 what they will do ("Mark ready for review", "Reopen pull request",
 "Merge when ready", "Remove from merge queue").
+
+=c= on an open pull request: a comment, if you want one, then it closes.
+#+begin_example
+ Close #1234 without merging it · with a comment, if you write one    C-c C-c close · C-c C-k abort
+ Superseded by #1240, which splits the retry logic out.
+#+end_example
 
 ** Jump (=j=)
 #+begin_example

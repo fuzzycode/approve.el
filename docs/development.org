@@ -220,7 +220,8 @@ repository: commands under development, spikes, recording fixtures.
   commit from the old head is refused, and the line is put back; each
   run leaves the resolved comment and two commits; #10 must have no
   pending review) and =merge= (on a pull request it opens between two
-  new branches made from =main=: closed and reopened, its branch
+  new branches made from =main=: commented on and closed, as =c= closes
+  with a comment, and reopened, its branch
   updated by a merge once its base moved, a merge from the old head
   refused, squashed with its message, its branch deleted; the base
   branch is deleted after, and each run leaves the merged pull request.

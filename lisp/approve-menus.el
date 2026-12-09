@@ -251,7 +251,9 @@ way to merge is apt at a time: a method when it can merge now,
 auto-merge while the base's rules block it, the merge queue where
 the base has one.  Merging with a merge commit or a squash asks for
 the commit message first, starting as GitHub's; with
-\\[universal-argument] before the key, GitHub's is used after a question (decision D42)."
+\\[universal-argument] before the key, GitHub's is used after a question (decision D42).
+Closing or reopening asks for a comment first, which may be left
+empty; with \\[universal-argument], a question instead."
   [:description approve-menus--merge-heading
    ["Method"
     ("m" "Create a merge commit" approve-merge-commit

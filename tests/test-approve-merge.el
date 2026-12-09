@@ -450,7 +450,103 @@ Those of GitHub's merge button: the methods, auto-merge, the queue."
                 :to-equal "You can't push to parser-rewrite"))))
 
   (describe "c and k (close, reopen, delete the branch)"
-    (it "close after asking, reopen, and delete the branch of a closed one"
+    (it "close after a comment, posted first, as GitHub's Close with comment"
+      (test-merge--with-pr
+        (setq test-merge--answer
+              (lambda (request)
+                (pcase (plist-get request :name)
+                  ("mutations/add-comment.graphql"
+                   '((addComment (commentEdge (node (__typename . "IssueComment")
+                                                    (id . "IC_closing")
+                                                    (body . "Superseded by #300"))))))
+                  ("mutations/close-pull-request.graphql"
+                   `((closePullRequest
+                      (pullRequest (__typename . "PullRequest") (id . ,test-merge--pr)
+                                   (state . "CLOSED") (closed . t) (viewerCanReopen . t))))))))
+        (spy-on 'y-or-n-p)
+        (call-interactively #'approve-toggle-closed)
+        (expect 'y-or-n-p :not :to-have-been-called)
+        (let ((input (test-merge--input)))
+          (with-current-buffer input
+            (let ((header (substring-no-properties (eval (cadr header-line-format) t))))
+              (expect header :to-match "\\` Close #202 without merging it · with a comment, if you write one")
+              (expect header :to-match "C-c C-c close"))
+            (insert "Superseded by #300")
+            (approve-input-commit)))
+        (test-merge--wait)
+        (expect (test-merge--sent)
+                :to-equal `(("mutations/add-comment.graphql"
+                             ((body . "Superseded by #300") (subjectId . ,test-merge--pr)))
+                            ("mutations/close-pull-request.graphql"
+                             ((pullRequestId . ,test-merge--pr)))))
+        (expect (alist-get 'id (car (last (approve-model-nodes
+                                           (approve-pr-field 'timelineItems)))))
+                :to-equal "IC_closing")
+        (expect (approve-input-draft '(close-comment)) :to-be nil)
+        (expect 'message :to-have-been-called-with "Approve: %s is %s" "#202" "closed")
+        (expect (substring-no-properties approve-pr--header-line) :to-match "Closed")))
+
+    (it "close or reopen without a comment when it is left empty"
+      (test-merge--with-pr
+        (test-merge--answer-with 'closePullRequest '(state . "CLOSED") '(closed . t)
+                                 '(viewerCanReopen . t))
+        (call-interactively #'approve-toggle-closed)
+        (with-current-buffer (test-merge--input)
+          (approve-input-commit))
+        (test-merge--wait)
+        (expect (mapcar #'car (test-merge--sent))
+                :to-equal '("mutations/close-pull-request.graphql"))
+        (test-merge--answer-with 'reopenPullRequest '(state . "OPEN") '(closed)
+                                 '(viewerCanReopen) '(viewerCanClose . t))
+        (call-interactively #'approve-toggle-closed)
+        (with-current-buffer (test-merge--input)
+          (expect (substring-no-properties (eval (cadr header-line-format) t))
+                  :to-match "\\` Reopen #202 · .*C-c C-c reopen")
+          (approve-input-commit))
+        (test-merge--wait)
+        (expect (mapcar #'car (test-merge--sent))
+                :to-equal '("mutations/close-pull-request.graphql"
+                            "mutations/reopen-pull-request.graphql"))
+        (expect (approve-pr-field 'state) :to-equal "OPEN")))
+
+    (it "ask a question instead with C-u, or where the conversation is locked to you"
+      (test-merge--with-pr
+        (test-merge--answer-with 'closePullRequest '(state . "CLOSED") '(closed . t))
+        (spy-on 'y-or-n-p :and-return-value nil)
+        (approve-toggle-closed '(4))
+        (expect 'y-or-n-p :to-have-been-called-with "Close #202 without merging it? ")
+        (expect (test-merge--input) :to-be nil)
+        (test-merge--patch '(locked . t) '(viewerCanUpdate))
+        (spy-on 'y-or-n-p :and-return-value t)
+        (call-interactively #'approve-toggle-closed)
+        (expect 'y-or-n-p :to-have-been-called-with "Close #202 without merging it? ")
+        (expect (test-merge--input) :to-be nil)
+        (test-merge--wait)
+        (expect (mapcar #'car (test-merge--sent))
+                :to-equal '("mutations/close-pull-request.graphql"))))
+
+    (it "say the comment is posted when the close fails after it, and drop its draft"
+      (test-merge--with-pr
+        (setq test-merge--answer
+              (lambda (request)
+                (pcase (plist-get request :name)
+                  ("mutations/add-comment.graphql"
+                   '((addComment (commentEdge (node (__typename . "IssueComment")
+                                                    (id . "IC_closing") (body . "Bye"))))))
+                  ("mutations/close-pull-request.graphql"
+                   '((closePullRequest (pullRequest)))))))
+        (call-interactively #'approve-toggle-closed)
+        (with-current-buffer (test-merge--input)
+          (insert "Bye")
+          (approve-input-commit))
+        (test-merge--wait)
+        (expect 'message :to-have-been-called-with
+                "%s" (concat "Approve: could not close #202: the comment is posted, "
+                             "but GitHub says: GitHub's answer has no pullRequest"))
+        (expect (approve-input-draft '(close-comment)) :to-be nil)
+        (expect (approve-pr-field 'state) :to-equal "OPEN")))
+
+    (it "close after asking, and delete the branch of a closed one"
       (test-merge--with-pr
         (expect (approve-action-why-not 'approve-delete-branch)
                 :to-equal "#202 is open: merge or close it first")
@@ -464,7 +560,7 @@ Those of GitHub's merge button: the methods, auto-merge, the queue."
                                    (viewerCanDeleteHeadRef . t)))))
                   ("mutations/delete-ref.graphql" '((deleteRef (clientMutationId)))))))
         (spy-on 'y-or-n-p :and-return-value t)
-        (call-interactively #'approve-toggle-closed)
+        (approve-toggle-closed '(4))
         (expect 'y-or-n-p :to-have-been-called-with "Close #202 without merging it? ")
         (test-merge--wait)
         (expect (substring-no-properties approve-pr--header-line) :to-match "Closed")

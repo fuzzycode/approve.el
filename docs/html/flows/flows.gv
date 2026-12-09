@@ -329,7 +329,7 @@ am     [label="method → message →\nenablePullRequestAutoMerge /\ndisablePull
 eq     [label="y-or-n-p → dequeuePullRequest (queued)\n· enqueuePullRequest (can merge now)\n· enablePullRequestAutoMerge (else)" @api];
 ub     [label="y-or-n-p → updatePullRequestBranch\n(MERGE / REBASE) → wait for the head" @api];
 cd     [label="F12  convertPullRequestToDraft /\nmarkPullRequestReadyForReview" @api];
-cr     [label="y-or-n-p → closePullRequest /\nreopenPullRequest / deleteRef" @api];
+cr     [label="c: input, a comment (optional; C-u: y-or-n-p)\n→ addComment when written → closePullRequest /\nreopenPullRequest · k: y-or-n-p → deleteRef" @api];
 patch  [label="patch the merge state · redraw" @ok];
 u -> menu; menu -> meth; menu -> auto; menu -> queue; menu -> upd; menu -> draft; menu -> close;
 meth -> clean; clean -> berr [@no]; clean -> write [@yes];

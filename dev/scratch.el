@@ -772,11 +772,12 @@ after it is opened: the viewer, here."
 (defun approve-scratch--merge-steps (_store)
   "Run the checks of the merge menu's mutations (decision D42), on a new PR.
 Two branches are made from main, and a pull request between them.  It
-is closed and reopened; once its base moved, its branch is updated by
-a merge; a merge from the head it had is refused; it is squashed with
-its message and its branch deleted.  Auto-merge and the merge queue
-can't be tried in the repository.  The base branch is deleted after:
-each run leaves the merged pull request."
+is commented on and closed, as c closes with a comment, and reopened;
+once its base moved, its branch is updated by a merge; a merge from
+the head it had is refused; it is squashed with its message and its
+branch deleted.  Auto-merge and the merge queue can't be tried in the
+repository.  The base branch is deleted after: each run leaves the
+merged pull request."
   (let* ((stamp (format-time-string "%s"))
          (base (concat "scratch/merge-base-" stamp))
          (head (concat "scratch/merge-head-" stamp))
@@ -798,7 +799,11 @@ each run leaves the merged pull request."
                           "-f" "body=Opened by dev/scratch.el to try the merge menu."))))
             (approve-scratch--load-settled store number)
             (with-current-buffer store
-              ;; Close and reopen.
+              ;; Close with a comment, as c does: the comment first (D42,
+              ;; amended), then reopen.
+              (approve-scratch--ok "comment before closing"
+                                   (approve-scratch--run #'approve-mutation-add-comment
+                                                         "Closed by dev/scratch.el, with a comment."))
               (approve-scratch--ok "close the pull request"
                                    (approve-scratch--run #'approve-mutation-set-closed t))
               (approve-scratch--check "once closed, it may be reopened and its branch deleted"

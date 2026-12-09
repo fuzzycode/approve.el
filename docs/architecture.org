@@ -344,7 +344,8 @@ schema on 2026-11-08.
 | Merge queue                     | =enqueuePullRequest= / =dequeuePullRequest= (by the entry's id); one not    |
 |                                 | ready yet: =enablePullRequestAutoMerge= without a method (D42, amended)     |
 | Update branch                   | =updatePullRequestBranch(updateMethod: MERGE or REBASE, expectedHeadOid)=   |
-| Close / reopen                  | =closePullRequest= / =reopenPullRequest=                                    |
+| Close / reopen                  | =closePullRequest= / =reopenPullRequest=; a comment goes first, by          |
+|                                 | =addComment=: they take none (D42, amended)                                 |
 | Delete the head branch          | =deleteRef(refId)=, once merged or closed (=viewerCanDeleteHeadRef=)        |
 | Create a pull request (Phase 8) | =createPullRequest(repositoryId, baseRefName, headRefName, title, body,=    |
 |                                 | =draft, maintainerCanModify)=, then the choices' mutations in its own PR    |

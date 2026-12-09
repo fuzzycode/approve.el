@@ -560,12 +560,17 @@ As GitHub's merge box, checked first ([[file:decisions.org::*D42 Merging as GitH
    ├── u / U ─────────▶ y-or-n-p → updatePullRequestBranch(MERGE / REBASE, expectedHeadOid)
    │                    → wait for GitHub's head to move → load the PR again
    ├── D draft ───────▶ F12: convertPullRequestToDraft / markPullRequestReadyForReview → patch
-   ├── c close/reopen ▶ y-or-n-p → closePullRequest / reopenPullRequest → patch
+   ├── c close/reopen ▶ input, a comment, optional (C-u or a conversation locked to you:
+   │                    y-or-n-p, none) → written? addComment → closePullRequest /
+   │                    reopenPullRequest → patch
    └── k delete branch ▶ (merged or closed) y-or-n-p → deleteRef → patch
          patch: the PR's merge state from GitHub's answer · redraw
 #+end_example
 
 GitHub's API merges a closed pull request, so Approve refuses it first.
+GitHub's close and reopen take no comment, so =c= posts the comment
+first (=addComment=), as GitHub's "Close with comment" does; when the
+close fails after it, the comment stays and the echo area says so.
 The merge is of the head the store holds: when the branch moved, GitHub
 refuses ("Head branch was modified. Review and try the merge again."), and
 =g= shows what changed.  Updating a branch that is up to date gets

@@ -2072,6 +2072,21 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
     group of the menu is "Merge later" (it was "When blocked").
   Neither can be tried on the scratch repository, which can't have a
   merge queue (see Found).
+- Amended (2026-12-09, by the author) :: =c= closes or reopens with a
+  comment, as GitHub's comment box does ("Close with comment",
+  "Reopen with comment").  GitHub's =closePullRequest= and
+  =reopenPullRequest= take no comment (only =pullRequestId=), so the
+  comment goes first, by =addComment=, as the browser and =gh pr close
+  --comment= do.  So:
+  - =c= opens an input for the comment instead of =y-or-n-p=; it may be
+    left empty, which closes or reopens without one.  =C-c C-c= is the
+    confirmation, as for =m= and =s=.  =C-u c= asks =y-or-n-p= and sends
+    no comment, as before; so does =c= where the conversation is locked
+    to the viewer, who could not comment.
+  - A comment GitHub refuses stops it: nothing is closed and the text
+    stays a draft.  A close refused after the comment was posted says
+    so ("the comment is posted, but GitHub says: …"), and the draft
+    goes, so a second try doesn't post it twice.
 
 * Rendering
 ** D13 Full redraw, point restored by section ident
