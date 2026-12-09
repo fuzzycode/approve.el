@@ -219,6 +219,12 @@ See `approve-label-face'."
   "Face of the Draft state badge."
   :group 'approve-faces)
 
+(defface approve-state-queued
+  '((t :inherit warning))
+  "Face of the Queued state badge: a pull request in a merge queue.
+GitHub draws it in its attention colour, as pending checks."
+  :group 'approve-faces)
+
 (defface approve-draft-title
   '((t :inherit approve-state-draft))
   "Face of the titles of draft pull requests in lists."

@@ -38,10 +38,11 @@
 ;; g loads the changes; the notice goes as the load starts.
 ;;
 ;; - `approve-changes-compare' compares an answer with the store: the
-;;   head and the commit count; the title, state, draft state and the
-;;   description's last edit; the newest conversation comments and
-;;   reviews, by id and last edit.  The writes made from Approve are
-;;   in the store already (decision D35), so they never count.
+;;   head and the commit count; the title, state, draft state, whether
+;;   it is in its merge queue and the description's last edit; the
+;;   newest conversation comments and reviews, by id and last edit.
+;;   The writes made from Approve are in the store already (decision
+;;   D35), so they never count.
 ;; - `approve-changes-check' asks only when the buffer is ready: every
 ;;   query of the plan loaded without an error, nothing loading, no
 ;;   write in flight.  An answer that arrives after the store changed
@@ -136,12 +137,13 @@ nil when nothing differs, else a plist:
   :comments  how many of the newest conversation comments the store lacks
   :reviews   how many of the newest reviews the store lacks
   :edited    non-nil when the title, state, draft state or description
-             changed, or one of the newest comments or reviews was edited
+             changed, the PR went into its merge queue or out of it,
+             or one of the newest comments or reviews was edited
 The writes made from Approve are in the store (decision D35), so
 they never count."
   (let-alist remote
-    (let* ((local (approve-pr-fields '(headRefOid title state isDraft lastEditedAt
-                                                  commitCount)))
+    (let* ((local (approve-pr-fields '(headRefOid title state isDraft isInMergeQueue
+                                                  lastEditedAt commitCount)))
            (branch (not (equal .headRefOid (alist-get 'headRefOid local))))
            (commits (max 0 (- (or .commitCount.totalCount 0)
                               (or (alist-get 'totalCount (alist-get 'commitCount local))
@@ -151,6 +153,8 @@ they never count."
            (edited (or (not (equal .title (alist-get 'title local)))
                        (not (equal .state (alist-get 'state local)))
                        (not (eq (and .isDraft t) (and (alist-get 'isDraft local) t)))
+                       (not (eq (and .isInMergeQueue t)
+                                (and (alist-get 'isInMergeQueue local) t)))
                        (approve-changes--newer-p .lastEditedAt
                                                  (alist-get 'lastEditedAt local))
                        (approve-changes--edited-p (append .comments.nodes

@@ -1,3 +1,4 @@
+${include:fragments/merge-queue-entry.graphql}
 ${include:fragments/pull-request-merge-state.graphql}
 
 # F13: add the pull request to its base's merge queue, as it is in the store
@@ -8,10 +9,7 @@ mutation EnqueuePullRequest($pullRequestId: ID!, $expectedHeadOid: GitObjectID) 
     input: {pullRequestId: $pullRequestId, expectedHeadOid: $expectedHeadOid}
   ) {
     mergeQueueEntry {
-      __typename
-      id
-      position
-      state
+      ...MergeQueueEntryFields
       pullRequest {
         __typename
         id

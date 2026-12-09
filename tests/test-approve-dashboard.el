@@ -747,6 +747,24 @@ A later page's is (SEARCH FIRST . AFTER)."
               :to-equal (concat "#6 WIP: move the settings to TOML — draft · @alice"
                                 " · +11 −10 in 1 file · feature/retry → main"))))
 
+  (it "names a queued pull request with its place in the merge queue, and when it merges (D65)"
+    (setcdr (assoc "is:pr is:open author:@me" test-dashboard--searches)
+            (list 1 (test-dashboard--pr 8 'isInMergeQueue t
+                                        'mergeQueueEntry '((__typename . "MergeQueueEntry")
+                                                           (id . "MQE_8") (position . 15)
+                                                           (state . "AWAITING_CHECKS")
+                                                           (estimatedTimeToMerge . 370))
+                                        'reviewDecision "APPROVED")))
+    (test-dashboard--with test-dashboard--two
+      (test-dashboard--open)
+      (test-dashboard--goto "#8 ")
+      (let ((description (approve-eldoc-describe (approve-context-at-point))))
+        (expect (substring-no-properties (plist-get description :echo))
+                :to-match "\\`#8 Pull request 8 — queued, 14 ahead · @alice (member) · approved")
+        (let ((doc (substring-no-properties (plist-get description :doc))))
+          (expect doc :to-match "^State +queued$")
+          (expect doc :to-match "^Queue +14 pull requests ahead · about 6 minutes to merge$")))))
+
   (it "fetches who reviews it, its labels and the rest for the eldoc buffer"
     (test-dashboard--with test-dashboard--two
       (approve-eldoc-clear-cache)

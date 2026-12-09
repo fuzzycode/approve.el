@@ -689,7 +689,9 @@ this for a change that shows only there."
         (let* ((loaded (approve-model-root-ref))
                (badge (if loaded
                           (approve-render-state-badge (approve-pr-field 'state)
-                                                      (approve-pr-field 'isDraft))
+                                                      (approve-pr-field 'isDraft)
+                                                      (approve-pr-field 'isInMergeQueue)
+                                                      (approve-pr-field 'mergeQueueEntry))
                         ""))
                (loading (and (not (approve-session-get :fatal))
                              (approve-pr--loading-names)))

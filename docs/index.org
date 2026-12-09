@@ -318,6 +318,15 @@ task only needs the files it touches.
   it (=approve-timeline.el=, =approve-jump-timeline=, still =j c=), and
   the dashboard's "Recently opened" is "Recently viewed".  A
   conversation comment and a locked conversation keep GitHub's names.
+- Asked for by the author the same day ([[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]): a pull request in
+  its base's merge queue is queued.  The lists draw it with GitHub's
+  merge queue glyph (=nf-oct-git_merge_queue=) in =approve-state-queued=,
+  and the PR buffer's header line says =Queued · 14 ahead= instead of
+  =Open=, the place as GitHub's merge box says it ("next up", "locked
+  for deployment"); its tooltip and a row's eldoc add the time GitHub
+  expects before it merges.  A row's echo line says "queued, 14 ahead",
+  and so does the merge menu's title line.  Change detection notices a
+  pull request taken out of the queue.
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last

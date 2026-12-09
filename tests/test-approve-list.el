@@ -173,14 +173,19 @@ hours before `approve-test-now', checks running, changes requested."
                   :to-be (test-list--column "@alice" (cadr lines)))
           (expect (approve-list-layout-width layout) :to-be (string-width (cadr lines)))))))
 
-  (it "marks the state: open, draft, merged, closed; a draft's title is dim"
+  (it "marks the state: open, draft, queued, merged, closed; a draft's title is dim"
     (test-list--with-buffer
       (test-list--insert (list (test-list--pr 'number 1 'url "u1")
                                (test-list--pr 'number 2 'url "u2" 'isDraft t)
+                               (test-list--pr 'number 5 'url "u5" 'isInMergeQueue t
+                                              'mergeQueueEntry '((position . 3)))
                                (test-list--pr 'number 3 'url "u3" 'state "MERGED")
                                (test-list--pr 'number 4 'url "u4" 'state "CLOSED")))
       (expect (mapcar (lambda (line) (substring line 2 3)) (test-list--lines))
-              :to-equal '("●" "◌" "⮌" "⊘"))
+              :to-equal '("●" "◌" "⧗" "⮌" "⊘"))
+      (goto-char (point-min))
+      (search-forward "⧗")
+      (expect (get-text-property (match-beginning 0) 'face) :to-equal 'approve-state-queued)
       (goto-char (point-min))
       (search-forward "Add retry")
       (expect (get-text-property (match-beginning 0) 'face) :to-be nil)

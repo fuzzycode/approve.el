@@ -45,8 +45,9 @@
 <h1>Icon sets</h1>
 <p class="lead">Every icon in Approve goes through <code>approve-icon</code>: a semantic name mapped to a nerd-icons
 glyph, with a Unicode fallback (D16). Approve uses <b>Material Design</b> (D31; Codicons, D26, before), chosen from the four nerd-icons sets
-compared here, but for drafts, which take Codicons' pull request draft as gh-dash does (D31, amended); the chosen column
-shows it. The picker at the top right still applies any set to every mockup page.</p>
+compared here, but for drafts, which take Codicons' pull request draft as gh-dash does (D31, amended), and pull
+requests in a merge queue, which take GitHub's own Octicons merge queue (D65); the chosen column
+shows them. The picker at the top right still applies any set to every mockup page.</p>
 
 <section class="shot" id="context">
 <h2>In context</h2>
@@ -95,7 +96,8 @@ window.approveBeforeIcons = function () {
   var sets = I.ORDER;
 
   var ROWS = [
-    ["open", "PR is open", "ok"], ["draft", "PR is a draft", "d"], ["merged", "PR is merged", "ir"],
+    ["open", "PR is open", "ok"], ["draft", "PR is a draft", "d"],
+    ["queued", "PR is in a merge queue", "wa"], ["merged", "PR is merged", "ir"],
     ["closed", "PR is closed", "er"], ["approved", "Reviewer approved", "ok"],
     ["changes-requested", "Reviewer requested changes", "er"], ["commented", "Reviewer commented", ""],
     ["requested", "Review requested, not given yet", "wa"], ["viewed", "File marked viewed", "ok"],

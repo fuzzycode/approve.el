@@ -1,12 +1,15 @@
 ${include:fragments/actor.graphql}
+${include:fragments/merge-queue-entry.graphql}
 
 # A pull request as a row of the lists, the dashboard's and the search's:
 # what approve-list.el draws (state, number, title, repository, author,
 # last update, checks, review decision), what a row tells about itself
 # in eldoc's echo line (the author's role, its branches, size and
-# discussion), and what the dashboard's y keys copy (its head commit).  The lists keep search results as GitHub sends them; they
-# never go into a store.  The counts are aliased, as the PR's own lists
-# keep their plain names for their pages (graphql/README.org).
+# discussion, its place in the merge queue), and what the dashboard's y
+# keys copy (its head commit).  The lists keep search results as GitHub
+# sends them; they never go into a store.  The counts are aliased, as the
+# PR's own lists keep their plain names for their pages
+# (graphql/README.org).
 fragment PullRequestSummaryFields on PullRequest {
   __typename
   id
@@ -15,6 +18,10 @@ fragment PullRequestSummaryFields on PullRequest {
   title
   state
   isDraft
+  isInMergeQueue
+  mergeQueueEntry {
+    ...MergeQueueEntryFields
+  }
   createdAt
   updatedAt
   author {

@@ -3,8 +3,8 @@
 ;;; Commentary:
 
 ;; Indentation drawn as text: `approve-render-prefix'.  Reactions,
-;; paths shortened to fit, ages for lists, and key hints that name the
-;; keys bound.
+;; paths shortened to fit, ages for lists, state badges, a place in a
+;; merge queue, and key hints that name the keys bound.
 
 ;;; Code:
 
@@ -259,6 +259,55 @@
     (let ((approve-render-now (encode-time (list 0 0 12 4 10 2026 nil nil t))))
       (expect (approve-render-age "2026-10-04T12:05:00Z") :to-equal "now")
       (expect (approve-render-age nil) :to-equal ""))))
+
+(describe "State badges"
+  :var (saved-icons)
+  (before-all
+    (setq saved-icons approve-use-nerd-icons
+          approve-use-nerd-icons nil)
+    (approve-icon-clear-cache))
+  (after-all
+    (setq approve-use-nerd-icons saved-icons)
+    (approve-icon-clear-cache))
+
+  (it "say open, closed or merged, and draft beside open"
+    (expect (mapcar (lambda (args)
+                      (substring-no-properties (apply #'approve-render-state-badge args)))
+                    '(("OPEN") ("OPEN" t) ("CLOSED") ("MERGED")))
+            :to-equal '("● Open" "● Open  ◌ Draft" "⊘ Closed" "⮌ Merged")))
+
+  (it "say queued instead of open in a merge queue, with the place and a tooltip (D65)"
+    (let ((badge (approve-render-state-badge "OPEN" nil t '((position . 15) (state . "QUEUED")
+                                                             (estimatedTimeToMerge . 370)))))
+      (expect (substring-no-properties badge) :to-equal "⧗ Queued · 14 ahead")
+      (expect (get-text-property 0 'face badge) :to-equal 'approve-state-queued)
+      (expect (get-text-property (string-search "14" badge) 'face badge)
+              :to-equal 'approve-state-queued)
+      (expect (get-text-property 0 'help-echo badge)
+              :to-equal "Queued to merge: 14 pull requests ahead, about 6 minutes to merge"))
+    (let ((badge (approve-render-state-badge "OPEN" nil t nil)))
+      (expect (substring-no-properties badge) :to-equal "⧗ Queued")
+      (expect (get-text-property 0 'help-echo badge) :to-equal "Queued to merge"))
+    (expect (substring-no-properties (approve-render-state-badge "MERGED" nil t nil))
+            :to-equal "⮌ Merged")))
+
+(describe "A place in the merge queue"
+  (it "is how many are ahead, as GitHub's merge box says it"
+    (expect (mapcar #'approve-render-queue-place
+                    '(((position . 15)) ((position . 2)) ((position . 1))
+                      ((position . 1) (state . "LOCKED")) ((position)) nil))
+            :to-equal '("14 ahead" "1 ahead" "next up" "locked for deployment" nil nil))
+    (expect (mapcar (lambda (entry) (approve-render-queue-place entry t))
+                    '(((position . 15)) ((position . 2)) ((position . 1))))
+            :to-equal '("14 pull requests ahead" "1 pull request ahead" "next up")))
+
+  (it "comes with the time GitHub expects before it merges, in words"
+    (expect (mapcar (lambda (seconds)
+                      (approve-render-queue-estimate `((estimatedTimeToMerge . ,seconds))))
+                    '(20 60 370 3600 4980 nil))
+            :to-equal '("less than a minute to merge" "about 1 minute to merge"
+                        "about 6 minutes to merge" "about 1 hour to merge"
+                        "about 1 hour 23 minutes to merge" nil))))
 
 (describe "Key hints"
   (it "name the key that runs each command here, leaving out the unbound"

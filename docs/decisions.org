@@ -492,7 +492,8 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   consistent outline style.  No extra dependency: nerd-icons ships them.
 
 ** D31 Icons come from Material Design
-- Status :: accepted (2026-11-09, replaces [[*D26 Icons come from Codicons][D26]]); amended 2026-11-15
+- Status :: accepted (2026-11-09, replaces [[*D26 Icons come from Codicons][D26]]); amended 2026-11-15 and
+  2026-12-09
 - Decision :: =approve-icon= maps every semantic icon to the Material Design
   set in nerd-icons (names =nf-md-*=), as in the table in [[file:ui.org::*Icons][ui.org › Icons]].
   =approve-icons= stays a =defcustom=, and it takes a glyph from any
@@ -510,6 +511,10 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   (=nf-cod-git_pull_request_draft=), the glyph gh-dash draws them with,
   dim in =approve-state-draft=; the rest stays Material Design.  The
   author found it says "draft" better than the progress pencil.
+- Amended (2026-12-09) :: A pull request in a merge queue takes
+  Octicons' merge queue (=nf-oct-git_merge_queue=), the glyph GitHub
+  draws it with, in =approve-state-queued= ([[*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]): Material Design has
+  none.
 
 ** D27 Extended information through eldoc: one line, then the eldoc buffer
 - Status :: accepted (2026-11-08)
@@ -579,7 +584,8 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   GitHub keeps the old review's state.
 
 ** D38 Lists of pull requests: a state icon first, columns the user picks, GitHub's review decision
-- Status :: accepted (2026-11-15, by the author); amended 2026-11-20
+- Status :: accepted (2026-11-15, by the author); amended 2026-11-20 and
+  2026-12-09
 - Decision ::
   - The dashboard and the search draw their pull requests with one
     renderer, =approve-list.el=, a row per pull request, from GitHub's
@@ -612,6 +618,11 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
     each number aligned on the right with those of the other rows, so
     a small pull request is told from a large one at a glance.  GitHub's
     search already sends them (=PullRequestSummaryFields=).
+- Amended (2026-12-09, by the author) :: A fifth state: an open pull
+  request in its base's merge queue is queued, drawn with GitHub's
+  merge queue glyph in =approve-state-queued=, and named "queued, 14
+  ahead" in the row's echo line ([[*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]).
+  =PullRequestSummaryFields= has =isInMergeQueue= and the entry.
 - Why :: Search finds pull requests in every state, and GitHub's own
   lists start each row with its state; the mockup's ◌ in the review
   column marked drafts only.  A column list, like =approve-metadata-rows=
@@ -1519,6 +1530,69 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   plan already calls it the timeline (Q timeline).  "Opened" also
   reads as a pull request someone opened on GitHub; the list holds the
   ones the user looked at.
+
+** D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it
+- Status :: accepted (2026-12-09, by the author, who asked for it and
+  chose GitHub's glyph, the place in the header line, and the estimate
+  in eldoc alone).  Adds a state to [[*D38 Lists of pull requests: a state icon first, columns the user picks, GitHub's review decision][D38]]'s icons, a glyph from another set
+  to [[*D31 Icons come from Material Design][D31]]'s, and words to [[*D42 Merging as GitHub's merge box does, checked first (F13)][D42]]'s merge box.
+- Found :: On GitHub (zed-industries/zed#68029, elastic/kibana#309949),
+  with =gh api graphql= and the pull request's page:
+  - The page's state label says "Queued" instead of "Open" while a
+    pull request is in its base's merge queue (=data-status=
+    "pullQueued"), in GitHub's attention colour, with Octicons'
+    =git-merge-queue=.
+  - The merge box says "Queued to merge...", then one of "There are 14
+    pull requests ahead of this one in the merge queue.", "There is 1
+    pull request ahead…", "This pull request is next up in the merge
+    queue." or, while the queue merges it, "This pull request is locked
+    for deployment by the merge queue."  It gives no time.
+  - =mergeQueueEntry.position= is 1 at the head of the queue, so the
+    pull requests ahead are one less.  =state= is =QUEUED=,
+    =AWAITING_CHECKS=, =MERGEABLE=, =UNMERGEABLE= or =LOCKED=;
+    =estimatedTimeToMerge= is GitHub's guess in seconds.
+  - =isInMergeQueue= and the entry cost nothing more in a search: a page
+    of 100 costs 1 point with them, as without.
+- Decision ::
+  - An open pull request with =isInMergeQueue= is queued.  Where
+    Approve shows a state as an icon, queued has its own: Octicons'
+    =git-merge-queue= (=nf-oct-git_merge_queue=), GitHub's, in
+    =approve-state-queued= (=warning=, as GitHub's attention colour).
+    Its fallback is =⧗=.  The lists' state column draws it
+    (=approve-list.el=).
+  - Where Approve says a state in words, a queued pull request is
+    "queued": the header line's badge is "Queued" instead of "Open",
+    and eldoc's lines of a row say "queued".
+  - Its place is said as GitHub's merge box says it, in short: "14
+    ahead", "1 ahead", "next up", "locked for deployment"
+    (=approve-render-queue-place=).  The header line's badge carries
+    it, =⧗ Queued · 14 ahead=, so it stays in view; its tooltip says it
+    whole: "Queued to merge: 14 pull requests ahead, about 6 minutes to
+    merge".  The Status row is unchanged.  In the lists, the echo line
+    of a row says "queued, 14 ahead".
+  - The time GitHub expects before it merges is in eldoc only: the
+    eldoc buffer of a row (=K=) has a Queue row, "14 pull requests
+    ahead · about 6 minutes to merge", and the header line's tooltip
+    says it.
+  - The merge menu's title line says "⧗ queued, 14 ahead" where it said
+    "in the merge queue (#15)", and =Q= says "#12 is queued to merge,
+    14 ahead" when it is done.  Its commands keep GitHub's "merge
+    queue".
+  - Change detection ([[*D23 Remote changes are announced, never auto-applied][D23]]) compares =isInMergeQueue= too: GitHub
+    takes a pull request out of the queue when its checks fail there,
+    and the header line then says it was updated on GitHub.  Its place
+    moves as the queue does; that alone is no change.
+  - =MergeQueueEntryFields= (=fragments/merge-queue-entry.graphql=) is
+    the entry wherever it is selected: the PR's merge state, the rows
+    of the lists, the answer of =enqueuePullRequest=.
+- Why :: GitHub tells a queued pull request apart at a glance, and
+  "how many before mine" is what its author waits on.  The header line
+  is always in view, and the state badge is where a reader looks for
+  what the pull request is doing; the Status row is the merge box's
+  verdicts.  GitHub's glyph says "merge queue" to anyone who uses
+  them, where Material Design has none, as drafts take Codicons'.  The
+  estimate is a guess GitHub's merge box doesn't show; eldoc has room
+  for it without making it look certain.
 
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)

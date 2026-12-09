@@ -189,6 +189,22 @@
           (expect line :to-match "… +.? ?Open\\'")
           (expect (string-width (car (split-string line "…"))) :to-be-less-than 40)))))
 
+  (it "says queued instead of open, with the place in the queue (D65)"
+    (test-pr--with-medium
+      (approve-model-patch `((__typename . "PullRequest")
+                             (id . ,(approve-pr-field 'id))
+                             (isInMergeQueue . t)
+                             (mergeQueueEntry (__typename . "MergeQueueEntry") (id . "MQE_1")
+                                              (position . 15) (state . "AWAITING_CHECKS")
+                                              (estimatedTimeToMerge . 370))))
+      (approve-pr-update-header-line)
+      (let ((line (substring-no-properties approve-pr--header-line)))
+        (expect line :to-match "Rewrite the parser and engine scheduler +.? ?Queued · 14 ahead\\'")
+        (expect line :not :to-match "Open"))
+      (expect (get-text-property (string-search "Queued" approve-pr--header-line) 'help-echo
+                                 approve-pr--header-line)
+              :to-equal "Queued to merge: 14 pull requests ahead, about 6 minutes to merge")))
+
   (it "shows a query's error in its section only"
     (approve-test-with-fixture "medium"
       (let* ((approve-api-transport (approve-test-fail-queries

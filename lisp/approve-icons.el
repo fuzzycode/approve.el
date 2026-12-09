@@ -33,8 +33,9 @@
 ;; it.
 ;;
 ;; The glyphs are Material Design icons from nerd-icons, but for drafts,
-;; which are Codicons' as in gh-dash (`approve-icons'); any other
-;; nerd-icons glyph can take a place.  When
+;; which are Codicons' as in gh-dash, and queued pull requests, which
+;; take GitHub's own merge queue glyph from Octicons (`approve-icons');
+;; any other nerd-icons glyph can take a place.  When
 ;; `approve-use-nerd-icons' is nil, or a graphical frame lacks the
 ;; nerd-icons font, each icon falls back to a Unicode character
 ;; (`approve-icon-fallbacks').  Both tables are user options, so any
@@ -81,6 +82,7 @@ characters in `approve-icon-fallbacks'.  Without a Nerd Font:
 (defcustom approve-icons
   '((open . "nf-md-source_pull")
     (draft . "nf-cod-git_pull_request_draft")
+    (queued . "nf-oct-git_merge_queue")
     (merged . "nf-md-source_merge")
     (closed . "nf-md-source_branch_remove")
     (approved . "nf-md-check_decagram")
@@ -123,7 +125,8 @@ characters in `approve-icon-fallbacks'.  Without a Nerd Font:
     (reaction-eyes . "nf-md-eye_outline"))
   "Glyph of each icon: semantic name → nerd-icons name.
 The defaults are Material Design icons (nf-md-…), but for drafts:
-Codicons' pull request draft, as gh-dash draws them.  Any glyph
+Codicons' pull request draft, as gh-dash draws them; and for pull
+requests in a merge queue: Octicons' merge queue, GitHub's own.  Any glyph
 `nerd-icons-insert' lists will do, whatever its set: the prefix of
 the name picks it (nf-md-, nf-cod-, nf-oct-, nf-fa-, …).  To draw
 approvals with a thumbs-up:
@@ -137,6 +140,7 @@ approvals with a thumbs-up:
 (defcustom approve-icon-fallbacks
   '((open . "●")
     (draft . "◌")
+    (queued . "⧗")
     (merged . "⮌")
     (closed . "⊘")
     (approved . "✓")

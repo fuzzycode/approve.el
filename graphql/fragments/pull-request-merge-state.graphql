@@ -1,5 +1,6 @@
 ${include:fragments/actor.graphql}
 ${include:fragments/ref.graphql}
+${include:fragments/merge-queue-entry.graphql}
 
 # The PR's merge state (F13): whether it is open, merged or closed, whether
 # and how it can be merged, auto-merge and the merge queue, and what the
@@ -37,10 +38,7 @@ fragment PullRequestMergeStateFields on PullRequest {
   isMergeQueueEnabled
   isInMergeQueue
   mergeQueueEntry {
-    __typename
-    id
-    position
-    state
+    ...MergeQueueEntryFields
   }
   viewerCanClose
   viewerCanReopen

@@ -1,0 +1,12 @@
+# A pull request's entry in its base's merge queue (D65): its place,
+# 1 at the head of the queue, GitHub's state of it (QUEUED, AWAITING_CHECKS,
+# MERGEABLE, UNMERGEABLE, LOCKED: locked for deployment, being merged) and
+# the seconds GitHub expects before it merges.  The PR's merge state and the
+# rows of the lists select it alike.
+fragment MergeQueueEntryFields on MergeQueueEntry {
+  __typename
+  id
+  position
+  state
+  estimatedTimeToMerge
+}

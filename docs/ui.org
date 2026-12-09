@@ -74,7 +74,9 @@ The first line is the header line (see [[*Header line][Header line]]); it stays 
 Notes:
 - The header line: number and title (=approve-title=, larger with
   =approve-title-height=, cut with … when long), then state badges on the
-  right: Open/Closed/Merged and Draft, coloured by face.
+  right: Open/Closed/Merged and Draft, coloured by face; Queued instead
+  of Open, with its place, while the pull request is in a merge queue
+  ([[*Header line][Header line]]).
 - The buffer starts with the metadata rows (=approve-metadata-rows=, in order
   and which):
   Author, Repository (=o= opens it), Branch (head → base; =RET= copies a
@@ -332,20 +334,31 @@ review, checks on Status and Checks).
 
 #+begin_example
  #1234 Add retry logic to the GraphQL client                       ● Open  ◌ Draft
+ #1234 Add retry logic to the GraphQL client                       ⧗ Queued · 14 ahead
  #1234 Add retry logic … · ⟳ updated on GitHub — g to refresh · 2 new commits  ● Open
  #1234 · loading pull request, files, threads…
  #1234 Add retry logic … · 2 suggestions in the batch · x commits them  ● Open
 #+end_example
 
-The second form appears when change detection ([[file:decisions.org::*D23 Remote changes are announced, never auto-applied][D23]]) finds that the PR
-changed on GitHub (=approve-pr-header-line-functions=).  After "to
-refresh" it says what is new, as far as the check tells: "2 new commits"
+The second form is a pull request in its base's merge queue ([[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]):
+"Queued" instead of "Open", as on GitHub, in =approve-state-queued=, and
+its place as GitHub's merge box says it, in short: "14 ahead", "1
+ahead", "next up", or "locked for deployment" while the queue merges
+it.  Its tooltip says it whole, with the time GitHub expects before it
+merges: "Queued to merge: 14 pull requests ahead, about 6 minutes to
+merge".  The place is as it was when the pull request loaded; =g=
+asks again.
+
+The third form appears when change detection ([[file:decisions.org::*D23 Remote changes are announced, never auto-applied][D23]]) finds that the PR
+changed on GitHub (=approve-pr-header-line-functions=), being taken out
+of the merge queue included.  After "to refresh" it says what is new, as
+far as the check tells: "2 new commits"
 ("the branch changed" after a force push), "1 new comment", "3 new
 reviews"; an edit alone (the title, the description, a comment) adds
 nothing.  It is in =approve-updated=, the key in =approve-hint-key=, and it
 names the key bound to =approve-pr-refresh=.  It stays until =g=, which
-drops it as the load starts.  The third is the first moment, before the
-title has loaded.  The fourth counts the suggestions waiting in the batch
+drops it as the load starts.  The fourth is the first moment, before the
+title has loaded.  The fifth counts the suggestions waiting in the batch
 ([[file:flows.org::*F23 Commit a suggestion, or a batch of them][F23]]), in =approve-suggestion-batched=.
 
 * Loading, empty and error states
@@ -403,7 +416,8 @@ Emacs session ([[file:decisions.org::*D39 The dashboard: lists loaded anew each 
    ● #1234  Add retry logic to the GraphQL client  fuzzycode/approve  @alice          +340  −56  2h  ◐  ✗
    ● #88    Fix crash when opening empty files     org/editor         @erin            +12   −3  1d  ✓  ○
    ◌ #87    New theme                              org/editor         @frank         +1204 −880  3d  ·  ·
- ▾ My pull requests (2)
+ ▾ My pull requests (3)
+   ⧗ #1231  Cache the parsed schema                fuzzycode/approve  @bjornlarsson    +64  −18  4h  ◐  ✓
    ● #1230  Normalize GraphQL connections          fuzzycode/approve  @bjornlarsson    +88 −120  5h  ✓  ✓
    ● #1229  Docs: architecture                     fuzzycode/approve  @bjornlarsson    +45   −2  1d  ✗  ·
  ▸ Involved (10/14)
@@ -411,8 +425,10 @@ Emacs session ([[file:decisions.org::*D39 The dashboard: lists loaded anew each 
 #+end_example
 
 The rows are =approve-list.el='s, shared with the search ([[file:decisions.org::*D38 Lists of pull requests: a state icon first, columns the user picks, GitHub's review decision][D38]]).
-Columns: state (● open, ◌ draft, ⮌ merged, ⊘ closed), number, title (a
-draft's dim), repository, author, changes (the lines it adds and removes,
+Columns: state (● open, ◌ draft, ⧗ queued: open and in its base's merge
+queue, in GitHub's merge queue glyph and =approve-state-queued= ([[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]), ⮌
+merged, ⊘ closed), number, title (a draft's dim), repository, author,
+changes (the lines it adds and removes,
 in the diff's colours, each aligned on the right, so a large pull request
 stands out), updated (=5m 2h 3d 2w 4mo 1y=), checks of the last commit (✓
 ✗ ◐ ·), GitHub's review decision (✓ approved, ✗ changes requested, ○ review
@@ -453,7 +469,9 @@ shows all it finds, and when GitHub's search gives no more (it stops at
 1000); =o= on the heading opens the search on GitHub.
 
 On a row, =RET= opens the PR, =o= opens it in the browser, =K= shows its
-details (eldoc), and =TAB= folds its list.  On a list's heading, =o= opens
+details (eldoc), and =TAB= folds its list.  A queued row's echo line says
+its place, "queued, 2 ahead", and =K= adds the time GitHub expects before
+it merges ([[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]).  On a list's heading, =o= opens
 its search on GitHub.  =y= is a prefix of keys that copy, in evil's normal
 state too ([[file:decisions.org::*D59 Copying in the dashboard: y is a prefix, in evil's normal state too][D59]]):
 | Key   | On a row                                        | On a search's heading |
@@ -830,7 +848,8 @@ as GitHub refuses them ([[file:decisions.org::*D32 Reviews are written the way G
 
 The title line is GitHub's merge box in one line ([[file:decisions.org::*D42 Merging as GitHub's merge box does, checked first (F13)][D42]]): conflicts,
 checks, reviews, "behind main" when the base's rules want it up to date,
-auto-merge and the merge queue; blocked, it reads "✗ conflicts · ✗ 1
+auto-merge and the merge queue ("⧗ queued, 14 ahead", in the words of the
+header line, [[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]); blocked, it reads "✗ conflicts · ✗ 1
 check failing · ✗ 1 change requested".  Merged, it says who merged it
 (and that the branch is deleted); closed, that it is closed.  Only the
 methods the repository allows are apt, and each command is dimmed where
@@ -1409,9 +1428,10 @@ written on (GitHub keeps it as the comment's =diffHunk=):
 | Milestone                 | title — due date — progress              | description                                                            |
 | Branch ref                | owner:branch — fork or not               | ahead/behind the base                                                  |
 | Git author, no account    | name — <email> — no GitHub account       | why there is no =@login=                                               |
-| Row of a list of PRs      | #123 title — state unless open ·         | state, repository, checks, dates; reviewers and their verdicts,        |
-|                           | @author (role) · review · checks ·       | assignees, labels, milestone, issues it closes, commits, whether it    |
-|                           | comments, threads · +a −d in N files ·   | merges, the start of its text                                          |
+| Row of a list of PRs      | #123 title — state unless open (queued,  | state, its place in the merge queue and the time GitHub expects        |
+|                           | with its place: queued, 14 ahead) ·      | before it merges, repository, checks, dates; reviewers and their       |
+|                           | @author (role) · review · checks ·       | verdicts, assignees, labels, milestone, issues it closes, commits,     |
+|                           | comments, threads · +a −d in N files ·   | whether it merges, the start of its text                               |
 |                           | head → base                              |                                                                        |
 | Heading of a search       | title — search — N found                 | the search's link on GitHub                                            |
 
@@ -1589,6 +1609,7 @@ inherit:
 | =approve-draft-title=                            | =approve-state-draft=                        | Draft titles in lists     |
 | =approve-label=                                  | (colour from GitHub, readable fg)            | Labels as boxes           |
 | =approve-state-open/closed/merged/draft=         | =success= / =error= / =magit-tag= / =shadow= | State badges              |
+| =approve-state-queued=                           | =warning=                                    | In a merge queue (D65)    |
 | =approve-approved= / =approve-changes-requested= | =success= / =error=                          | Review marks              |
 | =approve-requested=                              | =warning=                                    | Reviewers asked, waiting  |
 | =approve-pending=                                | =warning=                                    | "Pending" label           |
@@ -1618,7 +1639,8 @@ inherit:
 * Icons
 =approve-icon= maps a semantic name to a nerd-icons glyph from the Material
 Design set (=nf-md-*=, [[file:decisions.org::*D31 Icons come from Material Design][D31]]), but for drafts, which take gh-dash's
-Codicons glyph, or to a Unicode fallback when
+Codicons glyph, and queued pull requests, which take GitHub's Octicons
+glyph ([[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]), or to a Unicode fallback when
 =approve-use-nerd-icons= is nil or the font is missing.  Both columns of the
 table are user options (=approve-icons=, =approve-icon-fallbacks=); a glyph
 from any other nerd-icons set can take a place, its prefix (=nf-cod-=,
@@ -1630,6 +1652,7 @@ rows align with =string-width=.  The other sets that were compared are on
 |------------------------+--------------------------------------+----------|
 | =open=                 | =nf-md-source_pull=                  | ●        |
 | =draft=                | =nf-cod-git_pull_request_draft=      | ◌        |
+| =queued=               | =nf-oct-git_merge_queue=             | ⧗        |
 | =merged=               | =nf-md-source_merge=                 | ⮌        |
 | =closed=               | =nf-md-source_branch_remove=         | ⊘        |
 | =approved=             | =nf-md-check_decagram=               | ✓        |

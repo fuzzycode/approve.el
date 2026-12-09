@@ -251,12 +251,11 @@ which key helps when one does."
                     (and .enabledBy
                          (concat " " (approve-face "by" 'approve-dim) " "
                                  (approve-render-user .enabledBy))))))
-     (and entry
-          (approve-face (format "in the merge queue (%s)"
-                                (if (alist-get 'position entry)
-                                    (format "#%s" (alist-get 'position entry))
-                                  (downcase (or (alist-get 'state entry) "queued"))))
-                        'approve-state-open)))))
+     (and (approve-pr-field 'isInMergeQueue)
+          (approve-merge--item 'queued 'approve-state-queued
+                               (approve-render-join
+                                (list "queued" (approve-render-queue-place entry))
+                                ", "))))))
 
 (defun approve-merge-summary ()
   "Return the merge menu's title line: the PR's merge box in one line.
@@ -538,8 +537,13 @@ It asks first: the queue merges it once its checks pass."
                (approve-mutation-set-queued (not queued)
                                             :callback callback :errorback errorback))
        :done (lambda (_pr)
-               (message "Approve: %s is %s the merge queue" number
-                        (if queued "out of" "in")))))))
+               (if queued
+                   (message "Approve: %s is out of the merge queue" number)
+                 (message "Approve: %s is queued to merge%s" number
+                          (if-let* ((place (approve-render-queue-place
+                                            (approve-pr-field 'mergeQueueEntry))))
+                              (concat ", " place)
+                            ""))))))))
 
 ;;; Updating the branch (u, U)
 

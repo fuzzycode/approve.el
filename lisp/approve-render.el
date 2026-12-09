@@ -420,20 +420,72 @@ when `approve-show-hints' is nil: it is the way out."
 
 ;;; States
 
-(defun approve-render-state-badge (state &optional draft)
+(defun approve-render-state-badge (state &optional draft queued entry)
   "Return the badge of a pull request in STATE, a draft if DRAFT.
 STATE is GitHub's OPEN, CLOSED or MERGED.  An open draft shows both
-badges, as GitHub does."
+badges, as GitHub does.  An open pull request that is QUEUED, in its
+base's merge queue, is \"Queued\" instead of \"Open\", as on GitHub,
+with its place from ENTRY, its mergeQueueEntry (decision D65):
+\"Queued · 14 ahead\".  Its tooltip says it in words, with the time
+GitHub expects before it merges."
   (let ((badge (lambda (icon text face)
                  (concat (approve-icon icon face) " " (approve-face text face)))))
     (string-join
      (delq nil (list (pcase state
                        ("MERGED" (funcall badge 'merged "Merged" 'approve-state-merged))
                        ("CLOSED" (funcall badge 'closed "Closed" 'approve-state-closed))
+                       ((and "OPEN" (guard queued))
+                        (approve-render--queued-badge (funcall badge 'queued "Queued"
+                                                               'approve-state-queued)
+                                                      entry))
                        ("OPEN" (funcall badge 'open "Open" 'approve-state-open)))
                      (and draft (equal state "OPEN")
                           (funcall badge 'draft "Draft" 'approve-state-draft))))
      "  ")))
+
+(defun approve-render--queued-badge (badge entry)
+  "Return BADGE, the Queued badge, with ENTRY's place and a tooltip.
+ENTRY is the pull request's mergeQueueEntry, or nil."
+  (let ((place (approve-render-queue-place entry))
+        (words (approve-render-join (list (approve-render-queue-place entry t)
+                                          (approve-render-queue-estimate entry))
+                                    ", ")))
+    (propertize (concat badge
+                        (and place (concat (approve-face " · " 'approve-dim)
+                                           (approve-face place 'approve-state-queued))))
+                'help-echo (if (string-empty-p words)
+                               "Queued to merge"
+                             (concat "Queued to merge: " words)))))
+
+(defun approve-render-queue-place (entry &optional long)
+  "Return the place of ENTRY in its merge queue, in a few words, or nil.
+ENTRY is a pull request's mergeQueueEntry; its position is 1 at the
+head of the queue.  As GitHub's merge box says it: \"14 ahead\" (with
+LONG, \"14 pull requests ahead\"), \"next up\", or \"locked for
+deployment\" while the queue merges it.  Nil without a position."
+  (let-alist entry
+    (cond ((equal .state "LOCKED") "locked for deployment")
+          ((not (and (integerp .position) (> .position 0))) nil)
+          ((= .position 1) "next up")
+          (long (format "%d pull %s ahead" (1- .position)
+                        (if (= .position 2) "request" "requests")))
+          (t (format "%d ahead" (1- .position))))))
+
+(defun approve-render-queue-estimate (entry)
+  "Return how long GitHub expects ENTRY to take to merge, in words, or nil.
+ENTRY is a pull request's mergeQueueEntry, whose estimatedTimeToMerge
+is in seconds: \"about 6 minutes to merge\"."
+  (when-let* ((seconds (alist-get 'estimatedTimeToMerge entry))
+              ((numberp seconds)))
+    (let* ((minutes (round seconds 60))
+           (hours (/ minutes 60))
+           (plural (lambda (n word) (format "%d %s%s" n word (if (= n 1) "" "s")))))
+      (cond ((< minutes 1) "less than a minute to merge")
+            ((< minutes 60) (format "about %s to merge" (funcall plural minutes "minute")))
+            (t (format "about %s%s to merge" (funcall plural hours "hour")
+                       (if (= (% minutes 60) 0)
+                           ""
+                         (concat " " (funcall plural (% minutes 60) "minute")))))))))
 
 (defun approve-render-loading (&optional what)
   "Return a \"Loading…\" line, naming WHAT if non-nil."

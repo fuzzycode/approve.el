@@ -339,7 +339,9 @@ The PR can be merged: no conflicts, nothing blocks it."
         (expect (car (car (test-merge--sent))) :to-equal "mutations/enqueue-pull-request.graphql")
         (expect (approve-menus--queue-description) :to-equal "Remove from merge queue")
         (expect (substring-no-properties (approve-merge-summary))
-                :to-match "in the merge queue (#3)"))))
+                :to-match "queued, 2 ahead")
+        (expect (substring-no-properties approve-pr--header-line)
+                :to-match "Queued · 2 ahead\\'"))))
 
   (describe "u and U (update the branch)"
     (it "merge the base in, or rebase, after asking; the PR loads once the head moved"

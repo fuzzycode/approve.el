@@ -633,6 +633,19 @@ Mockups: notifications, the mode-line count, a new pull request.
       and the dashboard's "Recently opened" is "Recently viewed".  A
       conversation comment and a locked conversation keep GitHub's
       names.  [[file:ui.org::*Middle: checks, commits, timeline][Mockup]].
+- [X] Queued pull requests ([[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]), added and done (2026-12-09) at the
+      author's request, starting with the dashboard and the PR buffer:
+      an open pull request in its base's merge queue is queued.  The
+      lists' state column draws GitHub's merge queue glyph
+      (=nf-oct-git_merge_queue=, fallback =⧗=) in =approve-state-queued=;
+      the header line's badge says =Queued · 14 ahead= ("next up",
+      "locked for deployment") instead of =Open=, its tooltip with the
+      time GitHub expects before it merges; a row's echo line says
+      "queued, 14 ahead" and its eldoc buffer the time too.  The merge
+      menu's title line says it in the same words, and change detection
+      compares =isInMergeQueue=.  =MergeQueueEntryFields= is the entry
+      wherever it is selected, the rows of the lists included.
+      [[file:ui.org::*Header line][Mockup]].
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation
       are written after it, on =main=.

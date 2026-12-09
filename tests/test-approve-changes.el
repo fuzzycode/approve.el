@@ -39,11 +39,11 @@ At most the last 20 by id, each with `__typename', `id' and
 
 (defun test-changes--remote-from-store ()
   "Return the check's answer for a PR that is as the store holds it."
-  (let-alist (approve-pr-fields '(id headRefOid title state isDraft lastEditedAt
-                                     commitCount))
+  (let-alist (approve-pr-fields '(id headRefOid title state isDraft isInMergeQueue
+                                     lastEditedAt commitCount))
     `((__typename . "PullRequest") (id . ,.id) (headRefOid . ,.headRefOid)
       (title . ,.title) (state . ,.state) (isDraft . ,.isDraft)
-      (lastEditedAt . ,.lastEditedAt)
+      (isInMergeQueue . ,.isInMergeQueue) (lastEditedAt . ,.lastEditedAt)
       (commitCount (totalCount . ,.commitCount.totalCount))
       (comments (nodes . ,(test-changes--store-nodes "IssueComment")))
       (reviews (nodes . ,(test-changes--store-nodes "PullRequestReview"))))))
@@ -141,7 +141,7 @@ Return what the check found."
         (expect (plist-get changes :branch) :to-be nil)
         (expect (plist-get changes :edited) :to-be nil))))
 
-  (it "is an edit of the title, the state, the description or a comment"
+  (it "is an edit of the title, the state, the merge queue, the description or a comment"
     (test-changes--with-medium
       (let* ((remote (test-changes--remote-from-store))
              (comment (car (alist-get 'nodes (alist-get 'comments remote))))
@@ -154,6 +154,7 @@ Return what the check found."
         (dolist (changed (list (test-changes--with remote 'title "Another title")
                                (test-changes--with remote 'state "MERGED")
                                (test-changes--with remote 'isDraft t)
+                               (test-changes--with remote 'isInMergeQueue t)
                                (test-changes--with remote 'lastEditedAt "2099-01-01T00:00:00Z")
                                edited-comment))
           (let ((changes (approve-changes-compare changed)))

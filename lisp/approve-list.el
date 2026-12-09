@@ -70,7 +70,8 @@
   "The columns of the rows of the lists of pull requests, in order.
 Each is (COLUMN WIDTH).  COLUMN is one of
 
-  `state'       open, draft, merged or closed, as an icon
+  `state'       open, draft, queued (in a merge queue), merged or
+                closed, as an icon
   `number'      the number, #123
   `title'       the title, dim for a draft
   `repository'  owner/name
@@ -121,14 +122,15 @@ For lists of one repository, without it, and with wider authors:
 ;;; Cells
 
 (defun approve-list--state (pr)
-  "Return the icon of PR's state: open, draft, merged or closed."
+  "Return the icon of PR's state: open, draft, queued, merged or closed.
+Queued is an open pull request in its base's merge queue (decision D65)."
   (let-alist pr
     (pcase .state
       ("MERGED" (approve-icon 'merged 'approve-state-merged))
       ("CLOSED" (approve-icon 'closed 'approve-state-closed))
-      (_ (if .isDraft
-             (approve-icon 'draft 'approve-state-draft)
-           (approve-icon 'open 'approve-state-open))))))
+      (_ (cond (.isDraft (approve-icon 'draft 'approve-state-draft))
+               (.isInMergeQueue (approve-icon 'queued 'approve-state-queued))
+               (t (approve-icon 'open 'approve-state-open)))))))
 
 (defun approve-list--number (pr)
   "Return PR's number, #123."

@@ -58,8 +58,9 @@ and notifications (F01, F19).</p>
 </div>
 </div>
 <div class="s">
-<p class="hd"><span class="tog"></span> <span class="h">My pull requests</span> <span class="m">(2)</span></p>
+<p class="hd"><span class="tog"></span> <span class="h">My pull requests</span> <span class="m">(3)</span></p>
 <div class="sb">
+<p>  <span class="wa"><i data-i="queued">⧗</i></span> <span class="m">#1231</span>  Cache the parsed schema                <span class="pi">fuzzycode/approve</span>  <span class="u">@bjornlarsson</span>    <span class="ok">+64</span>  <span class="er">−18</span>  <span class="d">4h</span>  <span class="wa"><i data-i="check-pending">◐</i></span>  <span class="ok"><i data-i="approved">✓</i></span></p>
 <p>  <span class="ok"><i data-i="open">●</i></span> <span class="m">#1230</span>  Normalize GraphQL connections          <span class="pi">fuzzycode/approve</span>  <span class="u">@bjornlarsson</span>    <span class="ok">+88</span> <span class="er">−120</span>  <span class="d">5h</span>  <span class="ok"><i data-i="check-success">✓</i></span>  <span class="ok"><i data-i="approved">✓</i></span></p>
 <p>  <span class="ok"><i data-i="open">●</i></span> <span class="m">#1229</span>  Docs: architecture                     <span class="pi">fuzzycode/approve</span>  <span class="u">@bjornlarsson</span>    <span class="ok">+45</span>   <span class="er">−2</span>  <span class="d">1d</span>  <span class="er"><i data-i="check-failure">✗</i></span>  <span class="d">·</span></p>
 </div>
@@ -87,6 +88,7 @@ and notifications (F01, F19).</p>
 <ul>
   <li>The rows are <code>approve-list.el</code>'s, shared with the search (D38).
       Columns: state (<span class="ok"><i data-i="open">●</i></span> open, <span class="d"><i data-i="draft">◌</i></span> draft,
+      <span class="wa"><i data-i="queued">⧗</i></span> queued: open and in its base's merge queue, in GitHub's glyph (D65),
       <span class="ir"><i data-i="merged">⮌</i></span> merged, <span class="er"><i data-i="closed">⊘</i></span> closed), number, title (drafts dimmed),
       repository, author, changes (<span class="ok">+340</span> <span class="er">−56</span>: the lines it adds and removes, aligned on the right,
       so a large pull request stands out), updated, checks of the last commit (<i data-i="check-success">✓</i> <i data-i="check-failure">✗</i> <i data-i="check-pending">◐</i> ·),
@@ -103,7 +105,9 @@ and notifications (F01, F19).</p>
       shows fewer, it counts what it shows too, <span class="m">(10/14)</span>, and <code>+</code> on the list shows as many more as
       its <code>:limit</code>. The list loads again with them and keeps that many when it loads again; "Recently viewed"
       counts every pull request opened in the session, so <code>+</code> shows more of them too.</li>
-  <li>On a list's heading, <code>o</code> opens its search on GitHub. <code>y</code> is a prefix of keys that copy, in evil's
+  <li>On a list's heading, <code>o</code> opens its search on GitHub. A queued row's echo line says its place in the merge
+      queue, “queued, 2 ahead”, and <code>K</code> adds the time GitHub expects before it merges (D65).
+      <code>y</code> is a prefix of keys that copy, in evil's
       normal state too (D59): on a row, <code>y y</code> a line that stands for the pull request
       (<code>approve-dashboard-copy-line-format</code>, by default <span class="pi">fuzzycode/approve</span><span class="m">#1234</span>
       Add retry logic to the GraphQL client (<span class="u">@alice</span>) https://github.com/…/pull/1234), <code>y u</code> its URL,

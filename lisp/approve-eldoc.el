@@ -366,12 +366,27 @@ wrote, and so does Approve."
       "\n" (approve-eldoc--link (plist-get context :url)) "\n"))))
 
 (defun approve-eldoc--pr-state (pr)
-  "Return the state of PR, a row of a list, in words: open, draft, merged, closed."
+  "Return the state of PR, a row of a list, in words.
+That is open, draft, queued (in its base's merge queue, decision
+D65), merged or closed."
   (let-alist pr
     (pcase .state
       ("MERGED" "merged")
       ("CLOSED" "closed")
-      (_ (if .isDraft "draft" "open")))))
+      (_ (cond (.isDraft "draft")
+               (.isInMergeQueue "queued")
+               (t "open"))))))
+
+(defun approve-eldoc--pr-queue (pr &optional long)
+  "Return the place of PR, a row of a list, in its merge queue, or nil.
+Such as \"14 ahead\"; with LONG, \"14 pull requests ahead · about 6
+minutes to merge\", the time GitHub expects before it merges."
+  (let-alist pr
+    (when (and .isInMergeQueue (equal .state "OPEN"))
+      (if long
+          (approve-render-join (list (approve-render-queue-place .mergeQueueEntry t)
+                                     (approve-render-queue-estimate .mergeQueueEntry)))
+        (approve-render-queue-place .mergeQueueEntry)))))
 
 (defun approve-eldoc--pr-checks (pr &optional icon)
   "Return the checks of PR's last commit in words, or nil without checks.
@@ -495,14 +510,17 @@ An issue of another repository is named with it."
 (defun approve-eldoc-describe-pull-request (context details)
   "Describe the pull request of CONTEXT, a row of a list.
 The echo line adds to the row what it lacks or cuts: the whole title,
-the author's role, the state in words, the discussion, the size and
-the branches.  DETAILS, once \\[approve-show-details] fetched them, add
+the author's role, the state in words (and the place in the merge
+queue), the discussion, the size and the branches.  The eldoc buffer
+adds the time GitHub expects a queued pull request to take to merge.
+DETAILS, once \\[approve-show-details] fetched them, add
 who reviews it, assignees, labels, milestone, the issues it closes,
 its commits, whether it merges, and the start of its text."
   (let ((pr (plist-get (plist-get context :thing) :pr)))
     (let-alist pr
       (let* ((number (approve-face (format "#%s" .number) 'approve-number))
              (state (approve-eldoc--pr-state pr))
+             (place (approve-eldoc--pr-queue pr))
              (files (and .changedFiles (approve-eldoc--count .changedFiles "file")))
              (size (approve-eldoc--pr-size pr))
              (commits (let-alist details .commitCount.totalCount)))
@@ -511,7 +529,8 @@ its commits, whether it merges, and the start of its text."
                 (approve-eldoc--title
                  (concat number " " (approve-render-truncate (or .title "") 60))
                  (approve-render-join
-                  (list (unless (equal state "open") state)
+                  (list (unless (equal state "open")
+                          (if place (concat state ", " place) state))
                         (approve-eldoc--pr-author pr)
                         (approve-eldoc--pr-review pr)
                         (approve-eldoc--pr-checks pr)
@@ -525,6 +544,7 @@ its commits, whether it merges, and the start of its text."
           (approve-eldoc--title number (approve-face (or .title "") 'bold))
           "\n"
           (approve-eldoc--row "State" state)
+          (approve-eldoc--row "Queue" (approve-eldoc--pr-queue pr t))
           (approve-eldoc--row "Author" (approve-eldoc--pr-author pr))
           (approve-eldoc--row "Repository" .repository.nameWithOwner)
           (approve-eldoc--row "Branch" (approve-eldoc--pr-branch pr))

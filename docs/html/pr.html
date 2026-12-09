@@ -333,13 +333,17 @@ the open questions is in <a href="split.html">split.html</a> (a draft).</p>
 <!-- ================================================================== -->
 <section class="shot" id="header-line">
 <h2>Header line <span class="ref">ui.org › Header line · D23</span></h2>
-<p>Always visible while scrolling: the number, title and state. Counts live in their sections. The second form
+<p>Always visible while scrolling: the number, title and state. Counts live in their sections. The second form is a
+pull request in its base's merge queue (D65): “Queued” instead of “Open”, as on GitHub, with its place as GitHub's
+merge box says it (“14 ahead”, “next up”, “locked for deployment”); its tooltip adds the time GitHub expects before
+it merges. The third form
 appears when change detection finds that the PR changed on GitHub, and says what is new (commits, comments,
 reviews); your own writes never count, and the buffer never redraws by itself: <code>g</code> loads the changes. The
-third is the first moment, before the title has loaded.</p>
+fourth is the first moment, before the title has loaded.</p>
 <div class="emacs">
 <div class="win stack">
 <div class="hl"><span class="t">#1234 Add retry logic to the GraphQL client</span>                                 <span class="ok"><i data-i="open">●</i> Open</span></div>
+<div class="hl" style="border-top:1px solid var(--overlay)"><span class="t">#1234 Add retry logic to the GraphQL client</span>                       <span class="wa" title="Queued to merge: 14 pull requests ahead, about 6 minutes to merge"><i data-i="queued">⧗</i> Queued <span class="d">·</span> 14 ahead</span></div>
 <div class="hl" style="border-top:1px solid var(--overlay)"><span class="t">#1234 Add retry logic to the GraphQL client</span> <span class="d">·</span> <span class="ir"><i data-i="loading">⟳</i> updated on GitHub — <span class="k">g</span> to refresh · 2 new commits</span>  <span class="ok"><i data-i="open">●</i> Open</span></div>
 <div class="hl" style="border-top:1px solid var(--overlay)"><span class="t">#1234</span> <span class="d">·</span> <span class="m"><i data-i="loading">⟳</i> loading pull request, files, threads…</span></div>
 </div>
