@@ -98,7 +98,8 @@ window.approveBeforeIcons = function () {
   var ROWS = [
     ["open", "PR is open", "ok"], ["draft", "PR is a draft", "d"],
     ["queued", "PR is in a merge queue", "wa"], ["merged", "PR is merged", "ir"],
-    ["closed", "PR is closed", "er"], ["approved", "Reviewer approved", "ok"],
+    ["closed", "PR is closed", "er"], ["blocked", "PR can't merge yet (State row)", "er"],
+    ["ready", "PR is ready to merge (State row)", "ok"], ["approved", "Reviewer approved", "ok"],
     ["changes-requested", "Reviewer requested changes", "er"], ["commented", "Reviewer commented", ""],
     ["requested", "Review requested, not given yet", "wa"], ["viewed", "File marked viewed", "ok"],
     ["unviewed", "File not viewed", ""], ["dismissed", "Viewed, but changed since", "wa"],

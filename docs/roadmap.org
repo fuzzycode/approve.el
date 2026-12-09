@@ -664,6 +664,16 @@ Mockups: notifications, the mode-line count, a new pull request.
       can't yet auto-merge, so GitHub queues it once it can, as =gh=
       does.  Not tried live: the scratch repository can't have a merge
       queue.  [[file:ui.org::*Merge / state (=m=)][Mockup]].
+- [X] The State row ([[file:decisions.org::*D66 A State row: the pull request's state and whether it can merge][D66]]), added and done (2026-12-09) at the
+      author's request: a metadata row above Status says what the pull
+      request is and whether it can merge, in one verdict.  Merged,
+      closed, draft, queued with its place, else GitHub's
+      =mergeStateStatus=: "Blocked" and what blocks it (conflicts, the
+      review decision, failing and running checks, behind the base, or
+      the base's rules), "Ready to merge", or "Open" while GitHub works
+      it out; auto-merge after it.  =RET= on it opens the merge menu,
+      whose actions mark it while they wait.  The header line and the
+      lists keep their badges.  [[file:ui.org::*Top: header, metadata, pending review, description][Mockup]].
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation
       are written after it, on =main=.

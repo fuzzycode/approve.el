@@ -424,7 +424,7 @@ The command of m, s and r."
                          :initial (and (not (approve-input-draft target))
                                        (approve-merge--wait-message method))
                          :commit-label "merge"))
-       :marks '((section approve-meta-section status))
+       :marks '((section approve-meta-section state))
        :send (approve-merge--send-merge method delete)
        :done (pcase-lambda (`(,_pr ,deleted))
                (message "Approve: %s is merged into %s%s" number base
@@ -514,7 +514,7 @@ menu disables it."
                        :initial (and (not (approve-input-draft target))
                                      (approve-merge--wait-message method))
                        :commit-label "enable"))
-     :marks '((section approve-meta-section status))
+     :marks '((section approve-meta-section state))
      :send (lambda (text callback errorback)
              (let ((parts (and text (approve-merge-split-message text))))
                (approve-mutation-set-auto-merge t :method method
@@ -546,7 +546,7 @@ once it is ready."
   (let ((number (approve-merge--number)))
     (approve-action-run
      :what "disable auto-merge"
-     :marks '((section approve-meta-section status))
+     :marks '((section approve-meta-section state))
      :send (lambda (_text callback errorback)
              (approve-mutation-set-auto-merge nil :callback callback :errorback errorback))
      :done (lambda (_pr) (message "Approve: auto-merge of %s is off" number)))))
@@ -604,7 +604,7 @@ the queue, the pull request is taken out instead.  It asks first."
                                      number base))))
       (approve-action-run
        :what (if queued "take it out of the merge queue" "add it to the merge queue")
-       :marks '((section approve-meta-section status))
+       :marks '((section approve-meta-section state))
        :send (lambda (_text callback errorback)
                (if (or queued ready)
                    (approve-mutation-set-queued (not queued)
@@ -737,7 +737,7 @@ question instead."
                    (list :prompt what :context "with a comment, if you write one"
                          :target target :name (format "%s %s" verb number)
                          :allow-empty t :commit-label verb))
-       :marks '((section approve-meta-section status))
+       :marks '((section approve-meta-section state))
        :send (approve-merge--send-close (not closed) target)
        :done (lambda (_pr)
                (message "Approve: %s is %s" number (if closed "open again" "closed")))))))

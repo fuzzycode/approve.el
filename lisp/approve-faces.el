@@ -225,6 +225,16 @@ See `approve-label-face'."
 GitHub draws it in its attention colour, as pending checks."
   :group 'approve-faces)
 
+(defface approve-state-blocked
+  '((t :inherit error))
+  "Face of the Blocked state: an open pull request that can't merge yet."
+  :group 'approve-faces)
+
+(defface approve-state-ready
+  '((t :inherit success))
+  "Face of the Ready to merge state: nothing keeps it from merging."
+  :group 'approve-faces)
+
 (defface approve-draft-title
   '((t :inherit approve-state-draft))
   "Face of the titles of draft pull requests in lists."

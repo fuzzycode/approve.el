@@ -11,6 +11,8 @@
       "queued": ["nf-oct-git_merge_queue", 0xf4db],
       "merged": ["nf-md-source_merge", 0xf062d],
       "closed": ["nf-md-source_branch_remove", 0xf14cc],
+      "blocked": ["nf-md-minus_circle", 0xf0376],
+      "ready": ["nf-md-source_branch_check", 0xf14cf],
       "approved": ["nf-md-check_decagram", 0xf0791],
       "changes-requested": ["nf-md-alert_decagram", 0xf06bd],
       "commented": ["nf-md-comment_text_outline", 0xf0189],
@@ -147,7 +149,8 @@
   // The fallbacks approve-icon uses without nerd-icons.  Approve uses the
   // Codicons set (decisions.org D26); the others are kept for comparison.
   var UNICODE = {
-    "open": "●", "draft": "◌", "queued": "⧗", "merged": "⮌", "closed": "⊘", "approved": "✓",
+    "open": "●", "draft": "◌", "queued": "⧗", "merged": "⮌", "closed": "⊘", "blocked": "✗",
+    "ready": "✓", "approved": "✓",
     "changes-requested": "✗", "commented": "💬", "requested": "○", "viewed": "✓",
     "unviewed": "·", "dismissed": "↻", "check-success": "✓", "check-failure": "✗",
     "file-added": "+", "file-modified": "~", "file-deleted": "−", "file-renamed": "→",

@@ -133,6 +133,57 @@
       (expect (test-sections--text 'approve-meta-section 'status)
               :to-equal "Status      ✗ Changes requested · ✓ No conflicts · ✗ 2 of 6 checks passed\n"))
 
+    (it "says in the State row, above Status, whether the PR can merge"
+      (expect (test-sections--text 'approve-meta-section 'state)
+              :to-equal "State       ✗ Blocked · changes requested · 1 check failing · 3 checks running\n")
+      (with-current-buffer test-sections--buffer
+        (expect (oref (approve-test-find-section 'approve-meta-section 'state) end)
+                :to-equal (oref (approve-test-find-section 'approve-meta-section 'status)
+                                start))))
+
+    (it "says each state of a PR in the State row"
+      (let* ((approve-use-nerd-icons nil)
+             (pr nil)
+             (state (lambda (&rest fields)
+                      (setq pr (append fields '((state . "OPEN") (baseRefName . "main"))))
+                      (substring-no-properties (approve-sections--state)))))
+        (approve-icon-clear-cache)
+        (cl-letf (((symbol-function 'approve-pr-fields)
+                   (lambda (names) (mapcar (lambda (name) (assq name pr)) names)))
+                  ((symbol-function 'approve-pr-field)
+                   (lambda (name) (alist-get name pr))))
+          (expect (funcall state '(state . "MERGED")) :to-equal "⮌ Merged")
+          (expect (funcall state '(state . "CLOSED")) :to-equal "⊘ Closed")
+          (expect (funcall state '(isDraft . t) '(mergeStateStatus . "DRAFT"))
+                  :to-equal "◌ Draft")
+          (expect (funcall state '(isInMergeQueue . t)
+                           '(mergeQueueEntry (position . 15) (state . "QUEUED")))
+                  :to-equal "⧗ Queued · 14 ahead")
+          (expect (funcall state '(mergeable . "CONFLICTING") '(mergeStateStatus . "DIRTY")
+                           '(reviewDecision . "REVIEW_REQUIRED"))
+                  :to-equal "✗ Blocked · conflicts · review required")
+          (expect (funcall state '(mergeable . "MERGEABLE") '(mergeStateStatus . "BEHIND")
+                           '(reviewDecision . "APPROVED")
+                           '(autoMergeRequest (mergeMethod . "SQUASH")))
+                  :to-equal "✗ Blocked · behind main · auto-merge (squash)")
+          (expect (funcall state '(mergeStateStatus . "BLOCKED") '(isMergeQueueEnabled . t)
+                           '(autoMergeRequest (mergeMethod . "MERGE")))
+                  :to-equal "✗ Blocked · rules of main · queued when ready")
+          (expect (funcall state '(mergeable . "MERGEABLE") '(mergeStateStatus . "CLEAN"))
+                  :to-equal "✓ Ready to merge")
+          (expect (funcall state '(mergeStateStatus . "UNSTABLE")
+                           '(statusCheckRollup
+                             (contextCounts
+                              (checkRunCountsByState ((state . "SUCCESS") (count . 4))
+                                                     ((state . "FAILURE") (count . 1))))))
+                  :to-equal "✓ Ready to merge · 1 check failing")
+          (expect (funcall state '(mergeable . "UNKNOWN") '(mergeStateStatus . "UNKNOWN"))
+                  :to-equal "● Open · checking whether it can merge")
+          ;; Marked ready for review, GitHub still says DRAFT until it is loaded again.
+          (expect (funcall state '(mergeStateStatus . "DRAFT"))
+                  :to-equal "● Open · checking whether it can merge"))
+        (approve-icon-clear-cache)))
+
     (it "carries what people, labels and issues are"
       (expect (plist-get (test-sections--thing-at "bob-example") :login) :to-equal "bob-example")
       (expect (plist-get (test-sections--thing-at "@acme-example/core") :kind) :to-be 'team)

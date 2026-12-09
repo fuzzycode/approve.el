@@ -1617,6 +1617,50 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   =isInMergeQueue= and the entry, =recent-refs.graphql=
   =isInMergeQueue=; both still cost 1 point.
 
+** D66 A State row: the pull request's state and whether it can merge
+- Status :: accepted (2026-12-09, by the author, who asked for the
+  state of the pull request (open, blocked, ready to merge, closed,
+  draft) at a glance.  He chose a metadata row, above Status, saying it
+  in place of "Open", the header line left as it is, and the PR buffer
+  only for now).  Adds a row to the metadata rows ([[file:ui.org::*Top: header, metadata, pending review, description][ui.org]]).
+- Decision ::
+  - =state= is a metadata row (=approve-metadata-rows=), right above
+    =status=, named State.  It is one verdict; Status keeps the facts,
+    good and bad.
+  - Merged and closed say so, and queued says its place, as the header
+    line's badge does ([[*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]); a draft is "Draft".  An open pull request
+    says what GitHub's =mergeStateStatus= says, instead of "Open":
+    - "Blocked" (=BLOCKED=, =BEHIND=, =DIRTY=, or conflicts), then
+      what blocks it, in a few words each: conflicts, changes
+      requested or review required, the checks failing and running,
+      behind the base.  When none of these is why, the base's rules
+      block it for a reason GitHub doesn't give (a code owner's review,
+      signed commits): "rules of main".
+    - "Ready to merge" (=CLEAN=, =HAS_HOOKS=, =UNSTABLE=); =UNSTABLE=
+      with the checks that fail or run, which GitHub doesn't require.
+    - "Open · checking whether it can merge" otherwise (=UNKNOWN=, for
+      a few seconds after a push, [[*D42 Merging as GitHub's merge box does, checked first (F13)][D42]]).
+    Auto-merge follows when it is on: "auto-merge (squash)", or
+    "queued when ready" where the base has a merge queue, the merge
+    menu's words.
+  - Blocked and ready have icons and faces of their own:
+    =nf-md-minus_circle= in =approve-state-blocked= (=error=),
+    =nf-md-source_branch_check= in =approve-state-ready= (=success=);
+    their fallbacks are =✗= and =✓=.  The words after the verdict are in
+    the default face.
+  - =RET= on the row opens the merge menu (=m=), where the state is
+    changed.  The merge menu's actions and =D= mark the row while they
+    wait for GitHub, where they marked Status.
+  - The header line keeps its badges (Open, Draft, Queued, Merged,
+    Closed), and the lists of pull requests theirs ([[*D38 Lists of pull requests: a state icon first, columns the user picks, GitHub's review decision][D38]]).
+  - It costs nothing: the core already selects every field it reads.
+- Why :: GitHub's page answers "can this merge, and if not, why?" in
+  its merge box, at the bottom; Approve had the facts in the Status
+  row and the verdict only in the merge menu's title line.  A row reads
+  with the others, Author to Status, and the verdict above the facts
+  says what they add up to.  The header line stays short, as the
+  author wanted: the title has the room.
+
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)
 - Decision :: All network calls go through =approve-api.el=, which wraps

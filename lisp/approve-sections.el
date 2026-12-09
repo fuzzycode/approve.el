@@ -62,18 +62,19 @@
 
 (defcustom approve-metadata-rows
   '(author repository branch opened reviewers assignees labels milestone issues
-           status)
+           state status)
   "Metadata rows of the header, under the title, in order.
 Each is one of `author', `repository', `branch' (head → base),
 `opened' (when it was opened, updated, merged or closed),
-`reviewers', `assignees', `labels', `milestone', `issues' and
-`status'.  To show only reviewers and labels:
+`reviewers', `assignees', `labels', `milestone', `issues', `state'
+\(open, draft, queued, merged or closed, and whether it can merge)
+and `status'.  To show only reviewers and labels:
 
   (setq approve-metadata-rows \\='(reviewers labels))"
   :type '(repeat (choice (const author) (const repository) (const branch)
                          (const opened) (const reviewers) (const assignees)
                          (const labels) (const milestone) (const issues)
-                         (const status)))
+                         (const state) (const status)))
   :group 'approve)
 
 (defcustom approve-checks-passed-shown 5
@@ -527,6 +528,77 @@ COUNTS is (PASSED FAILED RUNNING SKIPPED); a count of 0 is left out."
                                      (if (= skipped 1) "check" "checks"))
                            (format "%d of %d checks passed" passed total))))))))))
 
+(defun approve-sections--checks-words ()
+  "Return the PR's failing and running checks in words, nil for none.
+A list of two: (\"2 checks failing\" \"1 check running\")."
+  (pcase-let ((`(,_passed ,failed ,running ,_skipped) (approve-sections-check-counts))
+              (words (lambda (count how)
+                       (and count (> count 0)
+                            (format "%d %s %s" count (if (= count 1) "check" "checks")
+                                    how)))))
+    (list (funcall words failed "failing") (funcall words running "running"))))
+
+(defun approve-sections--merge-blockers ()
+  "Return what keeps the open PR from merging, a few words each.
+As GitHub's merge box says it: conflicts, the review decision,
+failing and running checks, a branch behind its base.  When none
+of these is the reason, the base's rules block it for one GitHub
+doesn't say (a code owner's review, signed commits): \"rules of
+main\"."
+  (let-alist (approve-pr-fields '(mergeable mergeStateStatus reviewDecision baseRefName))
+    (or (delq nil
+              (append
+               (list (and (or (equal .mergeable "CONFLICTING")
+                              (equal .mergeStateStatus "DIRTY"))
+                          "conflicts")
+                     (pcase .reviewDecision
+                       ("CHANGES_REQUESTED" "changes requested")
+                       ("REVIEW_REQUIRED" "review required")))
+               (approve-sections--checks-words)
+               (list (and (equal .mergeStateStatus "BEHIND")
+                          (format "behind %s" .baseRefName)))))
+        (list (format "rules of %s" .baseRefName)))))
+
+(defun approve-sections--state ()
+  "Return the state row's value: the PR's state, and whether it can merge.
+Merged, closed and queued (decision D65) are said as the header line
+says them, and a draft is a draft.  Else GitHub's mergeStateStatus
+says it: \"Blocked\" and what blocks it
+\(`approve-sections--merge-blockers'), \"Ready to merge\" (with the
+checks GitHub doesn't require that fail or run), or \"Open\" while
+GitHub works out whether it can merge.  Auto-merge follows when it
+is on."
+  (let-alist (approve-pr-fields '(state isDraft isInMergeQueue mergeQueueEntry mergeable
+                                        mergeStateStatus autoMergeRequest
+                                        isMergeQueueEnabled))
+    (let ((verdict (lambda (icon text face &rest details)
+                     (approve-render-join
+                      (cons (concat (approve-icon icon face) " " (approve-face text face))
+                            details)))))
+      (cond
+       ((member .state '("MERGED" "CLOSED")) (approve-render-state-badge .state))
+       ((eq .isDraft t) (funcall verdict 'draft "Draft" 'approve-state-draft))
+       ((eq .isInMergeQueue t) (approve-render-state-badge .state nil t .mergeQueueEntry))
+       (t
+        (approve-render-join
+         (list
+          (cond
+           ((or (equal .mergeable "CONFLICTING")
+                (member .mergeStateStatus '("BLOCKED" "BEHIND" "DIRTY")))
+            (apply verdict 'blocked "Blocked" 'approve-state-blocked
+                   (approve-sections--merge-blockers)))
+           ((member .mergeStateStatus '("CLEAN" "HAS_HOOKS" "UNSTABLE"))
+            (apply verdict 'ready "Ready to merge" 'approve-state-ready
+                   (and (equal .mergeStateStatus "UNSTABLE")
+                        (approve-sections--checks-words))))
+           (t (funcall verdict 'open "Open" 'approve-state-open
+                       "checking whether it can merge")))
+          (when-let* ((auto .autoMergeRequest))
+            (cond ((eq .isMergeQueueEnabled t) "queued when ready")
+                  ((alist-get 'mergeMethod auto)
+                   (format "auto-merge (%s)" (downcase (alist-get 'mergeMethod auto))))
+                  (t "auto-merge"))))))))))
+
 (defun approve-sections-meta-value (row)
   "Return the value of the metadata ROW as text, or nil when empty."
   (pcase row
@@ -549,6 +621,7 @@ COUNTS is (PASSED FAILED RUNNING SKIPPED); a count of 0 is left out."
     ('issues (approve-sections-meta-list
               (mapcar #'approve-sections--ref (approve-pr-field 'closingIssuesReferences))
               "   "))
+    ('state (approve-sections--state))
     ('status (approve-sections--status))))
 
 (defun approve-sections-insert-meta-row (row)

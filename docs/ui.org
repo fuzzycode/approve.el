@@ -43,7 +43,7 @@ Buffer name: =*approve: fuzzycode/approve#1234*=.  The header line is in
 ** Top: header, metadata, pending review, description
 The first line is the header line (see [[*Header line][Header line]]); it stays in view.
 #+begin_example
- #1234 Add retry logic to the GraphQL client                       ● Open  ◌ Draft
+ #1234 Add retry logic to the GraphQL client                                ● Open
  Author      @alice
  Repository  fuzzycode/approve
  Branch      feature/retry → main
@@ -53,6 +53,7 @@ The first line is the header line (see [[*Header line][Header line]]); it stays 
  Labels      enhancement  api
  Milestone   v0.3
  Issues      #1200 Retry failing requests
+ State       ✗ Blocked · changes requested · 1 check failing · 1 check running
  Status      ✗ Changes requested · ✓ No conflicts · ◐ 7 of 9 checks passed
 
  ▾ Your pending review (3)                                            S submit · X discard
@@ -83,6 +84,30 @@ Notes:
   branch, =o= opens it; the Commits heading counts the commits), Opened
   (when it was opened and updated, and merged and by whom, or closed), then
   Reviewers … Status.
+- The State row says what the pull request is and whether it can merge,
+  in one verdict ([[file:decisions.org::*D66 A State row: the pull request's state and whether it can merge][D66]]); Status below it has the facts, good and bad.
+  #+begin_example
+   State       ⊘ Closed
+   State       ⮌ Merged
+   State       ◌ Draft
+   State       ⧗ Queued · 14 ahead
+   State       ✗ Blocked · conflicts · review required
+   State       ✗ Blocked · behind main · auto-merge (squash)
+   State       ✗ Blocked · rules of main
+   State       ✓ Ready to merge
+   State       ✓ Ready to merge · 1 check failing
+   State       ● Open · checking whether it can merge
+  #+end_example
+  Merged, closed and queued are the header line's badge; a draft is a
+  draft.  Else GitHub's =mergeStateStatus= decides: =BLOCKED=, =BEHIND=,
+  =DIRTY= or conflicts are "Blocked" with what blocks it (conflicts, the
+  review decision, failing and running checks, behind the base; "rules
+  of main" when none of these is why: a code owner, signed commits);
+  =CLEAN=, =HAS_HOOKS= and =UNSTABLE= are "Ready to merge", =UNSTABLE=
+  with the checks that fail or run without being required; =UNKNOWN= is
+  "Open" while GitHub works it out.  Auto-merge follows when it is on
+  ("queued when ready" where the base has a merge queue).  =RET= on it
+  opens the merge menu.
 - Metadata rows are one section each (=approve-meta-*=), so each has its own
   keys and eldoc (label descriptions, user names): =RET= on Labels,
   Assignees, Reviewers or Milestone changes it, as =l a A M= do anywhere,
@@ -1661,6 +1686,7 @@ inherit:
 | =approve-label=                                  | (colour from GitHub, readable fg)            | Labels as boxes           |
 | =approve-state-open/closed/merged/draft=         | =success= / =error= / =magit-tag= / =shadow= | State badges              |
 | =approve-state-queued=                           | =warning=                                    | In a merge queue (D65)    |
+| =approve-state-blocked= / =approve-state-ready=  | =error= / =success=                          | State row: can it merge   |
 | =approve-approved= / =approve-changes-requested= | =success= / =error=                          | Review marks              |
 | =approve-requested=                              | =warning=                                    | Reviewers asked, waiting  |
 | =approve-pending=                                | =warning=                                    | "Pending" label           |
@@ -1706,6 +1732,8 @@ rows align with =string-width=.  The other sets that were compared are on
 | =queued=               | =nf-oct-git_merge_queue=             | ⧗        |
 | =merged=               | =nf-md-source_merge=                 | ⮌        |
 | =closed=               | =nf-md-source_branch_remove=         | ⊘        |
+| =blocked=              | =nf-md-minus_circle=                 | ✗        |
+| =ready=                | =nf-md-source_branch_check=          | ✓        |
 | =approved=             | =nf-md-check_decagram=               | ✓        |
 | =changes-requested=    | =nf-md-alert_decagram=               | ✗        |
 | =commented=            | =nf-md-comment_text_outline=         | 💬       |

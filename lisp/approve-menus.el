@@ -289,6 +289,8 @@ empty; with \\[universal-argument], a question instead."
 
 (keymap-set approve-pr-mode-map "m" #'approve-merge)
 (put 'approve-merge 'approve-preflight #'approve-action-context)
+;; RET on the State row opens the menu that changes the state (D66).
+(setf (alist-get 'state approve-visit-row-commands) #'approve-merge)
 
 ;;; Filter (=)
 

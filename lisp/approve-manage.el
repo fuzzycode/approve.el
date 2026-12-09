@@ -579,6 +579,7 @@ It asks first: marking it ready tells its reviewers."
                       (format "Convert #%s to a draft? " number)))
       (approve-action-run
        :what (if draft "mark it ready for review" "convert it to a draft")
+       :marks '((section approve-meta-section state))
        :send (lambda (_text callback errorback)
                (approve-mutation-set-draft (not draft)
                                            :callback callback :errorback errorback))

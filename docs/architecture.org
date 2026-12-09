@@ -406,7 +406,7 @@ buffer, which the file list opens at a file (its key is chosen with F18).
 #+begin_example
  approve-root-section
  ├── approve-header-section          metadata rows (number, title, state: header line)
- │   └── approve-meta-section *      (value: author, repository, branch, opened, reviewers, …, status)
+ │   └── approve-meta-section *      (value: author, repository, branch, opened, reviewers, …, state, status)
  ├── approve-pending-review-section  only when the viewer has a pending review (value: review id)
  │   └── approve-pending-comment-section *  (value: comment id)
  ├── approve-description-section

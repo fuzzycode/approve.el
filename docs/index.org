@@ -343,6 +343,13 @@ task only needs the files it touches.
   comment box does.  It opens an input, which may be left empty; the
   comment is posted first (=addComment=), GitHub's close taking none.
   =C-u c= asks a question and sends no comment, as before.
+- Asked for by the author the same day ([[file:decisions.org::*D66 A State row: the pull request's state and whether it can merge][D66]]): the pull request's
+  state at a glance.  A State row, above Status, says it in one
+  verdict: Merged, Closed, Draft, Queued with its place, else
+  "Blocked" and what blocks it (=✗ Blocked · changes requested · 1
+  check failing=), "Ready to merge", or "Open" while GitHub works it
+  out, from GitHub's =mergeStateStatus=.  =RET= on it opens the merge
+  menu.  The header line and the lists keep their badges.
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last

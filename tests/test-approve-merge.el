@@ -145,6 +145,9 @@ Those of GitHub's merge button: the methods, auto-merge, the queue."
         (load "approve-evil" nil t))
       (expect (member '(normal "g m" approve-merge) bound) :to-be-truthy)))
 
+  (it "opens on RET on the State row"
+    (expect (alist-get 'state approve-visit-row-commands) :to-be 'approve-merge))
+
   (describe "its title line"
     (it "says what stands in the way, as GitHub's merge box does"
       (test-merge--with-pr
