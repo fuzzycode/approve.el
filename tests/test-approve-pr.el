@@ -329,6 +329,29 @@
                                                       "internal/parser/lexer.go")))
         (expect (current-column) :to-equal column))))
 
+  (it "keeps the lines of each window where they were on the screen"
+    (save-window-excursion
+      (with-temp-buffer
+        (magit-section-mode)
+        (let ((insert (lambda ()
+                        (dotimes (i 100)
+                          (magit-insert-section (approve-commit-section i)
+                            (insert (format "line %d\n" (1+ i))))))))
+          (approve-redraw-sections insert)
+          (set-window-buffer (selected-window) (current-buffer))
+          ;; Point at the start of a line, and inside one.
+          (dolist (column '(0 3))
+            (goto-char (point-min))
+            (forward-line 19)
+            (set-window-start (selected-window) (point))
+            (forward-line 5)
+            (move-to-column column)
+            (dotimes (_ 3)
+              (approve-redraw-sections insert))
+            (expect (line-number-at-pos (window-start)) :to-equal 20)
+            (expect (line-number-at-pos) :to-equal 25)
+            (expect (current-column) :to-equal column))))))
+
   (it "moves point to the same line when its section is gone"
     (test-pr--with-medium
       (test-pr--goto-text "Fix lexer edge cases")

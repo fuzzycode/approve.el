@@ -480,7 +480,8 @@ takes long to draw.  Calls before then share that one redraw."
 (defun approve-pr--position (window)
   "Return where point is in WINDOW, or in the buffer when WINDOW is nil.
 The value is a plist: :ident of the section, :offset in lines from
-its start, :column, :line, and :rows from the top of WINDOW."
+its start, :column, :line, and :rows, the screen lines of WINDOW
+above point's."
   (let ((pos (if window (window-point window) (point))))
     (save-excursion
       (goto-char pos)
@@ -492,9 +493,22 @@ its start, :column, :line, and :rows from the top of WINDOW."
                         0)
               :column (current-column)
               :line (line-number-at-pos)
-              :rows (and window
-                         (ignore-errors
-                           (count-screen-lines (window-start window) pos nil window))))))))
+              :rows (and window (approve-pr--rows-above window pos)))))))
+
+(defun approve-pr--rows-above (window pos)
+  "Return how many screen lines WINDOW shows above the one of POS, or nil.
+Nil when POS is above WINDOW's start.  They are counted up to the
+start of POS's screen line: `count-screen-lines' up to POS itself
+counts POS's own line unless POS starts it, so a redraw with point
+at the start of a line would scroll the window by one."
+  (ignore-errors
+    (let ((start (window-start window))
+          (line-start (save-excursion
+                        (goto-char pos)
+                        (vertical-motion 0 window)
+                        (point))))
+      (and (<= start line-start)
+           (count-screen-lines start line-start nil window)))))
 
 (defun approve-pr--find-section (ident)
   "Return the section with IDENT, or its nearest ancestor that exists.
@@ -619,7 +633,7 @@ the dashboard."
           (set-window-start window
                             (save-excursion
                               (goto-char point)
-                              (vertical-motion (- (max 0 (1- rows))) window)
+                              (vertical-motion (- rows) window)
                               (point))
                             t))))))
 
