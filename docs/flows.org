@@ -526,7 +526,8 @@ As GitHub's merge box, checked first ([[file:decisions.org::*D42 Merging as GitH
    ▼
  transient; title line: the merge box in one line (conflicts, checks, reviews,
  behind, auto-merge, queue) · only methods the repository allows · a command
- is dimmed where it would refuse
+ is dimmed where it would refuse · one way to merge apt, as GitHub's button:
+ m/s/r, a, x or Q (m/s/r besides for one who may bypass the rules)
    │
    ├── m / s / r (method) ──▶ ◇ can it merge now? ◇──no──▶ user-error with the reason and the key
    │                            │ yes                       that helps: closed (c), draft (D),
@@ -549,10 +550,13 @@ As GitHub's merge box, checked first ([[file:decisions.org::*D42 Merging as GitH
    │                            ▼
    │                load the PR again (F17 "g")
    │
-   ├── a auto-merge ──▶ the method (completing-read, your default first)
+   ├── a auto-merge ──▶ (no merge queue) the method (completing-read, your default first)
    │                    → the message as for m / s → enablePullRequestAutoMerge → patch
    ├── x ─────────────▶ disablePullRequestAutoMerge → patch
-   ├── Q merge queue ─▶ y-or-n-p → enqueuePullRequest / dequeuePullRequest → patch
+   ├── Q merge queue ─▶ y-or-n-p → queued? dequeuePullRequest
+   │                    · can merge now? enqueuePullRequest
+   │                    · else enablePullRequestAutoMerge, no method (queued once ready)
+   │                    → patch
    ├── u / U ─────────▶ y-or-n-p → updatePullRequestBranch(MERGE / REBASE, expectedHeadOid)
    │                    → wait for GitHub's head to move → load the PR again
    ├── D draft ───────▶ F12: convertPullRequestToDraft / markPullRequestReadyForReview → patch

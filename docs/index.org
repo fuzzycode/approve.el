@@ -332,6 +332,12 @@ task only needs the files it touches.
   ([[file:decisions.org::*D41 Suggestions are committed the way GitHub's button does (SP7)][D41]], amended), the Timeline says who added it to the
   queue and why it was taken out, and a =#123= reference and its
   completion say "queued pull request".
+- Asked for by the author the same day ([[file:decisions.org::*D42 Merging as GitHub's merge box does, checked first (F13)][D42]], amended): the merge
+  menu leaves one way to merge apt, as GitHub's merge button does one
+  thing.  Where the base has a merge queue that is =Q=, "Merge when
+  ready": a pull request that can merge now joins the queue at once,
+  one that can't yet gets auto-merge and GitHub queues it once it can.
+  A viewer who may bypass the rules keeps the methods besides.
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last

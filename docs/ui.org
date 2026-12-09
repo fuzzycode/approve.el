@@ -854,8 +854,22 @@ as GitHub refuses them ([[file:decisions.org::*D32 Reviews are written the way G
   r Rebase and merge                                          u Update branch
                                                               U Rebase branch
                                                               k Delete branch
- When blocked
+ Merge later
   a Enable auto-merge        x Disable auto-merge             Q Add to merge queue
+#+end_example
+
+Where the base has a merge queue, only =Q= of the ways to merge is apt
+(the others dimmed, shown here in brackets), as GitHub's button says
+"Merge when ready":
+#+begin_example
+ Merge #1234 into main     ✓ no conflicts · ◐ 2 checks running · ✓ 1 approval
+ Method                     Options                          State
+ [m Create merge commit]    -d Delete branch after merge     D Convert to draft
+ [s Squash and merge]                                        c Close pull request
+ [r Rebase and merge]                                        u Update branch
+ …
+ Merge later
+ [a Enable auto-merge]      [x Disable auto-merge]           Q Merge when ready
 #+end_example
 
 The title line is GitHub's merge box in one line ([[file:decisions.org::*D42 Merging as GitHub's merge box does, checked first (F13)][D42]]): conflicts,
@@ -869,6 +883,16 @@ it would refuse, saying why when run: a draft, conflicts, GitHub still
 working it out, the base's rules (unless the viewer may bypass them), a
 merge queue.
 
+As GitHub's merge button does one thing, one way to merge is apt at a
+time (D42, amended): the methods when the pull request can merge now,
+=a= while the base's rules block it, =x= while auto-merge is on, and
+where the base has a merge queue =Q=, "Merge when ready" ("Remove from
+merge queue" once it is queued).  A viewer who may bypass the rules has
+the methods besides, as GitHub's "Merge without waiting for requirements
+to be met".  =Q= adds a pull request that can merge now to the queue at
+once; one that can't yet gets auto-merge, and GitHub queues it once it
+can (the title line says "queued when ready").
+
 =m= and =s= open the commit message in an input buffer, starting from
 GitHub's (its first line is the title, the rest the body); =C-c C-c=
 merges.  =C-u m=, =C-u s= and =r= ask =y-or-n-p= and use GitHub's message.
@@ -879,7 +903,7 @@ the message.  =u= merges the base into the branch, =U= rebases it; the
 pull request loads again once GitHub has the new commits.  =k= deletes
 the branch of a merged or closed pull request.  =D=, =c= and =Q= say
 what they will do ("Mark ready for review", "Reopen pull request",
-"Remove from merge queue").
+"Merge when ready", "Remove from merge queue").
 
 ** Jump (=j=)
 #+begin_example

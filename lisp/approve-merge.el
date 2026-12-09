@@ -37,7 +37,8 @@
 ;;   -d                                delete the branch after the merge
 ;;   a   `approve-enable-auto-merge'   merge once the base's rules allow it
 ;;   x   `approve-disable-auto-merge'  no more
-;;   Q   `approve-toggle-merge-queue'  add to the merge queue, or take out
+;;   Q   `approve-toggle-merge-queue'  merge when ready, through the merge
+;;                                     queue, or take it out of the queue
 ;;   u   `approve-update-branch'       merge the base into the branch
 ;;   U   `approve-rebase-branch'       rebase the branch on the base
 ;;   c   `approve-toggle-closed'       close the pull request, or reopen it
@@ -52,7 +53,13 @@
 ;; GitHub's API merges a closed pull request, and says little more than
 ;; "Pull Request is not mergeable".  The menu dims each command where
 ;; it would refuse (decision D06), and its title line is the merge box
-;; in one line (`approve-merge-summary').
+;; in one line (`approve-merge-summary').  As GitHub's merge button
+;; does one thing, the menu leaves one way to merge apt: m, s and r
+;; when the PR can merge now, a while the base's rules block it, Q
+;; where the base has a merge queue, x while auto-merge waits, Q again
+;; to take it out of the queue.  Only a viewer who may bypass the
+;; rules has m, s and r besides, as GitHub's "Merge without waiting
+;; for requirements to be met" (decision D42).
 ;;
 ;; Layer rules: this is the actions layer.  The commands read the
 ;; store, ask, and leave the rest to the pipeline and the mutations,
@@ -119,11 +126,22 @@ That is what merging needs; GitHub refuses those the base's rules
 keep out."
   (member (approve-merge--repository 'viewerPermission) '("WRITE" "MAINTAIN" "ADMIN")))
 
+(defun approve-merge--queue-p ()
+  "Return non-nil if the PR's base merges through a merge queue."
+  (approve-pr-field 'isMergeQueueEnabled))
+
+(defun approve-merge--ready-p ()
+  "Return non-nil if GitHub says nothing keeps the PR from merging now."
+  (member (approve-pr-field 'mergeStateStatus) '("CLEAN" "UNSTABLE" "HAS_HOOKS")))
+
 (defun approve-merge--bypass-p ()
-  "Return non-nil if merging bypasses the base's rules.
-That is when they block the merge (BLOCKED, BEHIND) and the viewer
-may bypass them (`viewerCanMergeAsAdmin')."
-  (and (member (approve-pr-field 'mergeStateStatus) '("BLOCKED" "BEHIND"))
+  "Return non-nil if merging now bypasses the base's rules.
+That is when they keep the PR from merging (BLOCKED, BEHIND) or send
+it through a merge queue, and the viewer may bypass them
+\(`viewerCanMergeAsAdmin'), as GitHub's \"Merge without waiting for
+requirements to be met\"."
+  (and (or (member (approve-pr-field 'mergeStateStatus) '("BLOCKED" "BEHIND"))
+           (approve-merge--queue-p))
        (approve-pr-viewer-can 'merge-as-admin)))
 
 (defun approve-merge--state-why-not ()
@@ -131,6 +149,22 @@ may bypass them (`viewerCanMergeAsAdmin')."
   (pcase (approve-pr-field 'state)
     ("MERGED" (format "%s is merged already" (approve-merge--number)))
     ("CLOSED" (format "%s is closed; c reopens it" (approve-merge--number)))))
+
+(defun approve-merge--queued-why-not ()
+  "Return why the PR can't merge another way, being queued to merge, or nil."
+  (and (approve-pr-field 'isInMergeQueue)
+       (format "%s is queued to merge; Q takes it out" (approve-merge--number))))
+
+(defun approve-merge--queue-why-not ()
+  "Return why the PR merges only through its base's merge queue, or nil.
+That is where the base has one and the viewer may not bypass it."
+  (and (approve-merge--queue-p)
+       (not (approve-merge--bypass-p))
+       (if (approve-pr-field 'autoMergeRequest)
+           (format "%s joins the merge queue of %s once it is ready; x stops that"
+                   (approve-merge--number) (approve-merge--base))
+         (format "%s merges through a merge queue; Q merges %s when ready"
+                 (approve-merge--base) (approve-merge--number)))))
 
 (defun approve-merge-why-not (method)
   "Return why the PR can't be merged by METHOD now, or nil when it can.
@@ -140,6 +174,7 @@ which key helps when one does."
   (let ((number (approve-merge--number))
         (base (approve-merge--base)))
     (or (approve-merge--state-why-not)
+        (approve-merge--queued-why-not)
         (and (not (approve-merge-allowed-p method))
              (format "%s doesn't allow %s" (approve-merge--repository-name)
                      (nth 3 (assoc method approve-merge-methods))))
@@ -147,8 +182,7 @@ which key helps when one does."
              (format "You can't merge into %s" (approve-merge--repository-name)))
         (and (approve-pr-field 'isDraft)
              (format "%s is a draft; D marks it ready for review" number))
-        (and (approve-pr-field 'isMergeQueueEnabled)
-             (format "%s merges through a merge queue; Q adds %s to it" base number))
+        (approve-merge--queue-why-not)
         (and (equal (approve-pr-field 'mergeable) "CONFLICTING")
              (format "%s has conflicts with %s; resolve them first" number base))
         (and (equal method "REBASE") (not (approve-pr-field 'canBeRebased))
@@ -246,7 +280,9 @@ which key helps when one does."
           (approve-face "you may bypass the rules" 'approve-dim))
      (and auto
           (let-alist auto
-            (concat (approve-face (format "auto-merge (%s)" (downcase .mergeMethod))
+            (concat (approve-face (if (approve-merge--queue-p)
+                                      "queued when ready"
+                                    (format "auto-merge (%s)" (downcase .mergeMethod)))
                                   'approve-state-open)
                     (and .enabledBy
                          (concat " " (approve-face "by" 'approve-dim) " "
@@ -416,16 +452,21 @@ With -d in the merge menu, the branch is deleted after."
 ;;; Auto-merge (a, x)
 
 (defun approve-merge--auto-merge-preflight ()
-  "Return the methods auto-merge can use; signal why it can't be enabled."
+  "Return the methods auto-merge can use; signal why it can't be enabled.
+Where the base has a merge queue, Q is GitHub's auto-merge instead."
   (approve-action-context)
-  (when-let* ((why (approve-merge--state-why-not)))
+  (when-let* ((why (or (approve-merge--state-why-not) (approve-merge--queued-why-not))))
     (user-error "%s" why))
   (when (approve-pr-field 'autoMergeRequest)
     (user-error "%s" "Auto-merge is on already; x disables it"))
+  (when (approve-merge--queue-p)
+    (user-error "%s merges through a merge queue; Q merges %s when ready"
+                (approve-merge--base) (approve-merge--number)))
+  (when (approve-merge--ready-p)
+    (user-error "%s can be merged now; it needs no auto-merge" (approve-merge--number)))
   (unless (approve-pr-viewer-can 'enable-auto-merge)
     (user-error "%s" (if (approve-merge--repository 'autoMergeAllowed)
-                         (format "%s can be merged now, or you may not enable auto-merge"
-                                 (approve-merge--number))
+                         "You can't enable auto-merge"
                        (format "%s doesn't allow auto-merge"
                                (approve-merge--repository-name)))))
   (or (seq-filter #'approve-merge-allowed-p (mapcar #'car approve-merge-methods))
@@ -482,6 +523,8 @@ menu disables it."
 (defun approve-merge--disable-auto-merge-preflight ()
   "Signal why auto-merge can't be disabled, or return the context."
   (prog1 (approve-action-context)
+    (when-let* ((why (approve-merge--queued-why-not)))
+      (user-error "%s" why))
     (unless (approve-pr-field 'autoMergeRequest)
       (user-error "%s" "Auto-merge is off"))
     (unless (approve-pr-viewer-can 'disable-auto-merge)
@@ -491,7 +534,9 @@ menu disables it."
      #'approve-merge--disable-auto-merge-preflight)
 
 (defun approve-disable-auto-merge ()
-  "Merge the pull request no more once the base's rules allow it (flow F13)."
+  "Merge the pull request no more once the base's rules allow it (flow F13).
+Where the base has a merge queue, the pull request joins it no more
+once it is ready."
   (interactive)
   (approve-merge--disable-auto-merge-preflight)
   (let ((number (approve-merge--number)))
@@ -509,41 +554,64 @@ menu disables it."
   (prog1 (approve-action-context)
     (when-let* ((why (approve-merge--state-why-not)))
       (user-error "%s" why))
-    (unless (approve-pr-field 'isMergeQueueEnabled)
+    (unless (approve-merge--queue-p)
       (user-error "%s has no merge queue" (approve-merge--base)))
     (unless (approve-merge--can-write-p)
       (user-error "%s" (format "You can't merge into %s"
                                (approve-merge--repository-name))))
-    (when (and (approve-pr-field 'isDraft) (not (approve-pr-field 'isInMergeQueue)))
-      (user-error "%s is a draft; D marks it ready for review" (approve-merge--number)))))
+    (unless (approve-pr-field 'isInMergeQueue)
+      (when (approve-pr-field 'isDraft)
+        (user-error "%s is a draft; D marks it ready for review" (approve-merge--number)))
+      (when (approve-pr-field 'autoMergeRequest)
+        (user-error "%s joins the merge queue of %s once it is ready; x stops that"
+                    (approve-merge--number) (approve-merge--base)))
+      (when (equal (approve-pr-field 'mergeable) "CONFLICTING")
+        (user-error "%s has conflicts with %s; resolve them first"
+                    (approve-merge--number) (approve-merge--base))))))
 
 (put 'approve-toggle-merge-queue 'approve-preflight #'approve-merge--queue-preflight)
 
+(defun approve-merge--queued-message ()
+  "Return what to say once the PR asked to join the merge queue."
+  (if (approve-pr-field 'isInMergeQueue)
+      (format "Approve: %s is queued to merge%s" (approve-merge--number)
+              (if-let* ((place (approve-render-queue-place
+                                (approve-pr-field 'mergeQueueEntry))))
+                  (concat ", " place)
+                ""))
+    (format "Approve: %s joins the merge queue of %s once it is ready"
+            (approve-merge--number) (approve-merge--base))))
+
 (defun approve-toggle-merge-queue ()
-  "Add the pull request to its base's merge queue, or take it out (flow F13).
-It asks first: the queue merges it once its checks pass."
+  "Merge the pull request when ready, through its base's merge queue (flow F13).
+As GitHub's \"Merge when ready\": a pull request that is ready joins
+the queue now; one that isn't yet gets auto-merge, and GitHub adds it
+once it is.  The queue merges it by its own method and message.  In
+the queue, the pull request is taken out instead.  It asks first."
   (interactive)
   (approve-merge--queue-preflight)
   (let ((queued (approve-pr-field 'isInMergeQueue))
+        (ready (approve-merge--ready-p))
         (number (approve-merge--number))
         (base (approve-merge--base)))
-    (when (y-or-n-p (if queued
-                        (format "Take %s out of the merge queue? " number)
-                      (format "Add %s to the merge queue of %s? " number base)))
+    (when (y-or-n-p (cond (queued (format "Take %s out of the merge queue? " number))
+                          (ready (format "Add %s to the merge queue of %s? " number base))
+                          (t (format "Add %s to the merge queue of %s once it is ready? "
+                                     number base))))
       (approve-action-run
        :what (if queued "take it out of the merge queue" "add it to the merge queue")
        :marks '((section approve-meta-section status))
        :send (lambda (_text callback errorback)
-               (approve-mutation-set-queued (not queued)
-                                            :callback callback :errorback errorback))
+               (if (or queued ready)
+                   (approve-mutation-set-queued (not queued)
+                                                :callback callback :errorback errorback)
+                 ;; The queue's method and message are its own: none is sent.
+                 (approve-mutation-set-auto-merge t :callback callback
+                                                  :errorback errorback)))
        :done (lambda (_pr)
                (if queued
                    (message "Approve: %s is out of the merge queue" number)
-                 (message "Approve: %s is queued to merge%s" number
-                          (if-let* ((place (approve-render-queue-place
-                                            (approve-pr-field 'mergeQueueEntry))))
-                              (concat ", " place)
-                            ""))))))))
+                 (message "%s" (approve-merge--queued-message))))))))
 
 ;;; Updating the branch (u, U)
 

@@ -2037,6 +2037,41 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   messages are terse ("Pull Request is not mergeable"), so Approve says
   what stands in the way, and which key helps, before sending; the
   menu dims the same (D06).  The head the user read is the head merged.
+- Amended (2026-12-09, by the author) :: The menu leaves one way to
+  merge apt, as GitHub's merge button does one thing.  Found on
+  zed-industries/zed and in =gh pr merge='s source: where the base has
+  a merge queue, GitHub's button is "Merge when ready".  A pull request
+  that isn't ready gets auto-merge (=AutoMergeEnabledEvent=) and GitHub
+  adds it to the queue once it is (=AddedToMergeQueueEvent=); a ready
+  one joins the queue at once.  =gh= always calls
+  =enablePullRequestAutoMerge=, whose method and message GitHub
+  ignores with a queue ("NOTE: when merging with a merge queue any
+  input value for merge method is ignored").  Queued, the button is
+  "Remove from queue".  So:
+  - Of =m= =s= =r= =a= =x= =Q=, only what the button would do is apt:
+    the methods the repository allows when the pull request can merge
+    now; =a= while the base's rules block it (never when it can merge
+    now, whatever =viewerCanEnableAutoMerge= says); =x= while auto-merge
+    is on; =Q= where the base has a merge queue, as "Merge when ready",
+    and as "Remove from merge queue" once it is queued.  With a queue,
+    =a= is dimmed (=Q= is GitHub's auto-merge there), and so is =Q= while
+    auto-merge waits to queue it (=x= stops that).  Queued, all but =Q=
+    are dimmed.
+  - A viewer who may bypass the rules (=viewerCanMergeAsAdmin=) has the
+    methods besides, also past a merge queue, as GitHub's "Merge
+    without waiting for requirements to be met"; the question and the
+    input say it bypasses them.
+  - =Q= on a pull request GitHub says can merge now (=CLEAN=,
+    =UNSTABLE=, =HAS_HOOKS=) sends =enqueuePullRequest=, as GitHub's
+    button does, and says its place; on any other, it sends
+    =enablePullRequestAutoMerge= without method or message, as =gh=
+    does, and says "#12 joins the merge queue of main once it is
+    ready".  It refuses a draft and conflicts first.
+  - The title line says "queued when ready" for auto-merge where the
+    base has a merge queue: the method is the queue's.  The bottom
+    group of the menu is "Merge later" (it was "When blocked").
+  Neither can be tried on the scratch repository, which can't have a
+  merge queue (see Found).
 
 * Rendering
 ** D13 Full redraw, point restored by section ident

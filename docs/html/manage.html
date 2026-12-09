@@ -128,7 +128,7 @@ removed. Assignees, reviewers (GitHub's suggestions first) and the milestone wor
 <p> <span class="ina">r Rebase and merge</span>                                          <span class="k">u</span> Update branch</p>
 <p>                                                              <span class="k">U</span> Rebase branch</p>
 <p>                                                              <span class="ina">k Delete branch</span></p>
-<p><span class="kh">When blocked</span></p>
+<p><span class="kh">Merge later</span></p>
 <p> <span class="ina">a Enable auto-merge</span>        <span class="ina">x Disable auto-merge</span>             <span class="ina">Q Add to merge queue</span></p>
 </div>
 </div>
@@ -140,6 +140,14 @@ removed. Assignees, reviewers (GitHub's suggestions first) and the milestone wor
 <p><span class="kh">Merge #1234 into main</span>     <span class="ok"><i data-i="check-success">✓</i> no conflicts</span> <span class="d">·</span> <span class="wa"><i data-i="check-pending">◐</i> 2 checks running</span> <span class="d">·</span> <span class="er"><i data-i="changes-requested">✗</i> 1 change requested</span></p>
 <p> <span class="ina">m Create merge commit</span>     … <span class="d">(methods inapt)</span>                      <span class="k">u</span> Update branch</p>
 <p> <span class="k">a</span> Enable auto-merge        <span class="ina">x Disable auto-merge</span>             <span class="ina">Q Add to merge queue</span></p>
+</div>
+</div>
+<p>As GitHub's merge button does one thing, one way to merge is apt at a time. Where the base has a merge queue, it is <span class="k">Q</span>, GitHub's “Merge when ready”: a pull request that can merge now joins the queue at once, one that can't yet gets auto-merge and joins it once it can. Queued, <span class="k">Q</span> takes it out. Only a viewer who may bypass the rules has the methods besides:</p>
+<div class="emacs">
+<div class="tr">
+<p><span class="kh">Merge #1234 into main</span>     <span class="ok"><i data-i="check-success">✓</i> no conflicts</span> <span class="d">·</span> <span class="wa"><i data-i="check-pending">◐</i> 2 checks running</span> <span class="d">·</span> <span class="ok"><i data-i="approved">✓</i> 1 approval</span></p>
+<p> <span class="ina">m Create merge commit</span>     … <span class="d">(methods inapt)</span>                      <span class="k">u</span> Update branch</p>
+<p> <span class="ina">a Enable auto-merge</span>        <span class="ina">x Disable auto-merge</span>             <span class="k">Q</span> Merge when ready</p>
 </div>
 </div>
 <p><span class="k">s</span> on a mergeable pull request: the commit message, GitHub's to start with.</p>

@@ -341,7 +341,8 @@ schema on 2026-11-08.
 | Merge                           | =mergePullRequest(mergeMethod, commitHeadline, commitBody,=                 |
 |                                 | =expectedHeadOid)=: only an open pull request, checked first (D42)          |
 | Auto-merge                      | =enablePullRequestAutoMerge= / =disablePullRequestAutoMerge=                |
-| Merge queue                     | =enqueuePullRequest= / =dequeuePullRequest= (by the entry's id)             |
+| Merge queue                     | =enqueuePullRequest= / =dequeuePullRequest= (by the entry's id); one not    |
+|                                 | ready yet: =enablePullRequestAutoMerge= without a method (D42, amended)     |
 | Update branch                   | =updatePullRequestBranch(updateMethod: MERGE or REBASE, expectedHeadOid)=   |
 | Close / reopen                  | =closePullRequest= / =reopenPullRequest=                                    |
 | Delete the head branch          | =deleteRef(refId)=, once merged or closed (=viewerCanDeleteHeadRef=)        |

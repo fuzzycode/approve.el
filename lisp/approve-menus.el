@@ -235,17 +235,22 @@ review, a verdict adds a review and submits it at once."
     "Close pull request"))
 
 (defun approve-menus--queue-description ()
-  "Return the description of `approve-toggle-merge-queue': what it will do."
-  (if (and (approve-model-root-ref) (approve-pr-field 'isInMergeQueue))
-      "Remove from merge queue"
-    "Add to merge queue"))
+  "Return the description of `approve-toggle-merge-queue': what it will do.
+GitHub's \"Merge when ready\" where the base has a merge queue."
+  (cond ((not (approve-model-root-ref)) "Add to merge queue")
+        ((approve-pr-field 'isInMergeQueue) "Remove from merge queue")
+        ((approve-pr-field 'isMergeQueueEnabled) "Merge when ready")
+        (t "Add to merge queue")))
 
 ;;;###autoload (autoload 'approve-merge "approve-menus" nil t)
 (transient-define-prefix approve-merge ()
   "Merge the pull request, close it, or bring its branch up to date (flow F13).
 The title line says what stands in the way, as GitHub's merge box
-does; what can't run now is dimmed.  Merging with a merge commit or a
-squash asks for the commit message first, starting as GitHub's; with
+does; what can't run now is dimmed.  As GitHub's merge button, one
+way to merge is apt at a time: a method when it can merge now,
+auto-merge while the base's rules block it, the merge queue where
+the base has one.  Merging with a merge commit or a squash asks for
+the commit message first, starting as GitHub's; with
 \\[universal-argument] before the key, GitHub's is used after a question (decision D42)."
   [:description approve-menus--merge-heading
    ["Method"
@@ -270,7 +275,7 @@ squash asks for the commit message first, starting as GitHub's; with
      :inapt-if (lambda () (approve-action-why-not 'approve-rebase-branch)))
     ("k" "Delete branch" approve-delete-branch
      :inapt-if (lambda () (approve-action-why-not 'approve-delete-branch)))]]
-  [["When blocked"
+  [["Merge later"
     ("a" "Enable auto-merge" approve-enable-auto-merge
      :inapt-if (lambda () (approve-action-why-not 'approve-enable-auto-merge)))]
    [""

@@ -124,6 +124,11 @@ The PR can be merged: no conflicts, nothing blocks it."
       (walk (get 'approve-merge 'transient--layout)))
     (nreverse found)))
 
+(defun test-merge--ways ()
+  "Return the keys of the merge menu's ways to merge that are apt now.
+Those of GitHub's merge button: the methods, auto-merge, the queue."
+  (seq-difference '("m" "s" "r" "a" "x" "Q") (test-merge--dimmed)))
+
 (describe "The merge menu"
   (before-each
     (spy-on 'message)
@@ -156,7 +161,10 @@ The PR can be merged: no conflicts, nothing blocks it."
         (let ((title (substring-no-properties (approve-merge-summary))))
           (expect title :to-match "conflicts")
           (expect title :to-match "behind main")
-          (expect title :to-match "auto-merge (squash) by @vera-example"))))
+          (expect title :to-match "auto-merge (squash) by @vera-example"))
+        (test-merge--patch '(isMergeQueueEnabled . t))
+        (expect (substring-no-properties (approve-merge-summary))
+                :to-match "queued when ready by @vera-example")))
 
     (it "says who merged it, or that it is closed"
       (test-merge--with-pr
@@ -174,7 +182,7 @@ The PR can be merged: no conflicts, nothing blocks it."
         (expect (approve-merge-why-not "SQUASH") :to-be nil)
         (expect (approve-merge-why-not "REBASE")
                 :to-equal "acme-example/rocket doesn't allow rebase merging")
-        (expect (test-merge--dimmed) :to-equal '("r" "k" "x" "Q"))))
+        (expect (test-merge--dimmed) :to-equal '("r" "k" "a" "x" "Q"))))
 
     (it "says what stands in the way, and which key helps"
       (test-merge--with-pr
@@ -183,7 +191,7 @@ The PR can be merged: no conflicts, nothing blocks it."
                     (prog1 (approve-merge-why-not "SQUASH")
                       (test-merge--patch '(state . "OPEN") '(isDraft) '(mergeable . "MERGEABLE")
                                          '(mergeStateStatus . "CLEAN") '(isMergeQueueEnabled)
-                                         '(viewerCanMergeAsAdmin)))))
+                                         '(isInMergeQueue) '(viewerCanMergeAsAdmin)))))
           (expect (why '(state . "CLOSED")) :to-equal "#202 is closed; c reopens it")
           (expect (why '(state . "MERGED")) :to-equal "#202 is merged already")
           (expect (why '(isDraft . t)) :to-equal "#202 is a draft; D marks it ready for review")
@@ -192,7 +200,11 @@ The PR can be merged: no conflicts, nothing blocks it."
           (expect (why '(mergeStateStatus . "UNKNOWN"))
                   :to-equal "GitHub is still working out whether #202 can be merged; g refreshes")
           (expect (why '(isMergeQueueEnabled . t))
-                  :to-equal "main merges through a merge queue; Q adds #202 to it")
+                  :to-equal "main merges through a merge queue; Q merges #202 when ready")
+          (expect (why '(isMergeQueueEnabled . t) '(viewerCanMergeAsAdmin . t)) :to-be nil)
+          (expect (why '(isMergeQueueEnabled . t) '(isInMergeQueue . t)
+                       '(viewerCanMergeAsAdmin . t))
+                  :to-equal "#202 is queued to merge; Q takes it out")
           (expect (why '(mergeStateStatus . "BLOCKED"))
                   :to-equal "The rules of main don't allow merging #202 yet; a merges it once they do")
           (expect (why '(mergeStateStatus . "BEHIND"))
@@ -200,6 +212,49 @@ The PR can be merged: no conflicts, nothing blocks it."
           (expect (why '(mergeStateStatus . "BLOCKED") '(viewerCanMergeAsAdmin . t)) :to-be nil)
           (test-merge--patch-repository '(viewerPermission . "TRIAGE"))
           (expect (why) :to-equal "You can't merge into acme-example/rocket")))))
+
+  (describe "its ways to merge"
+    (it "leave one apt, as GitHub's merge button does one thing"
+      (test-merge--with-pr
+        (let ((auto '(autoMergeRequest (enabledAt . "2026-11-16T09:00:00Z"))))
+          ;; Nothing stands in the way: the methods the repository allows.
+          (expect (test-merge--ways) :to-equal '("m" "s"))
+          ;; The base's rules block it: auto-merge.
+          (test-merge--patch '(mergeStateStatus . "BLOCKED"))
+          (expect (test-merge--ways) :to-equal '("a"))
+          ;; Auto-merge is on: disabling it.
+          (test-merge--patch auto '(viewerCanDisableAutoMerge . t))
+          (expect (test-merge--ways) :to-equal '("x"))
+          ;; A merge queue: merge when ready, blocked or not.
+          (test-merge--patch '(autoMergeRequest) '(isMergeQueueEnabled . t))
+          (expect (test-merge--ways) :to-equal '("Q"))
+          (expect (approve-action-why-not 'approve-enable-auto-merge)
+                  :to-equal "main merges through a merge queue; Q merges #202 when ready")
+          (test-merge--patch '(mergeStateStatus . "CLEAN"))
+          (expect (test-merge--ways) :to-equal '("Q"))
+          (expect (approve-menus--queue-description) :to-equal "Merge when ready")
+          ;; Waiting to join the queue: stopping that.
+          (test-merge--patch auto)
+          (expect (test-merge--ways) :to-equal '("x"))
+          (expect (approve-action-why-not 'approve-toggle-merge-queue)
+                  :to-equal "#202 joins the merge queue of main once it is ready; x stops that")
+          ;; In the queue: taking it out.
+          (test-merge--patch '(autoMergeRequest) '(isInMergeQueue . t))
+          (expect (test-merge--ways) :to-equal '("Q"))
+          (expect (approve-menus--queue-description) :to-equal "Remove from merge queue")
+          (expect (approve-action-why-not 'approve-merge-squash)
+                  :to-equal "#202 is queued to merge; Q takes it out"))))
+
+    (it "leave the methods apt besides for one who may bypass the rules"
+      (test-merge--with-pr
+        (test-merge--patch '(isMergeQueueEnabled . t) '(viewerCanMergeAsAdmin . t))
+        (expect (test-merge--ways) :to-equal '("m" "s" "Q"))
+        (expect (substring-no-properties (approve-merge-summary))
+                :to-match "you may bypass the rules")
+        (spy-on 'y-or-n-p :and-return-value nil)
+        (approve-merge-commit '(4))
+        (expect 'y-or-n-p :to-have-been-called-with
+                "Create a merge commit #202 into main, bypassing its rules? "))))
 
   (describe "m and s (approve-merge-commit, approve-merge-squash)"
     (it "write the commit message from GitHub's, then merge the head the store holds"
@@ -306,9 +361,11 @@ The PR can be merged: no conflicts, nothing blocks it."
 
     (it "are dimmed where GitHub doesn't offer them"
       (test-merge--with-pr
-        (test-merge--patch '(viewerCanEnableAutoMerge))
         (expect (approve-action-why-not 'approve-enable-auto-merge)
-                :to-equal "#202 can be merged now, or you may not enable auto-merge")
+                :to-equal "#202 can be merged now; it needs no auto-merge")
+        (test-merge--patch '(mergeStateStatus . "BLOCKED") '(viewerCanEnableAutoMerge))
+        (expect (approve-action-why-not 'approve-enable-auto-merge)
+                :to-equal "You can't enable auto-merge")
         (test-merge--patch-repository '(autoMergeAllowed))
         (expect (approve-action-why-not 'approve-enable-auto-merge)
                 :to-equal "acme-example/rocket doesn't allow auto-merge")
@@ -316,13 +373,11 @@ The PR can be merged: no conflicts, nothing blocks it."
                 :to-equal "Auto-merge is off"))))
 
   (describe "Q (approve-toggle-merge-queue)"
-    (it "adds to the merge queue after asking, where the base has one"
+    (it "adds a ready pull request to the merge queue after asking"
       (test-merge--with-pr
         (expect (approve-action-why-not 'approve-toggle-merge-queue)
                 :to-equal "main has no merge queue")
         (test-merge--patch '(isMergeQueueEnabled . t))
-        (expect (approve-merge-why-not "SQUASH")
-                :to-equal "main merges through a merge queue; Q adds #202 to it")
         (setq test-merge--answer
               (lambda (_request)
                 `((enqueuePullRequest
@@ -337,11 +392,38 @@ The PR can be merged: no conflicts, nothing blocks it."
         (expect 'y-or-n-p :to-have-been-called-with "Add #202 to the merge queue of main? ")
         (test-merge--wait)
         (expect (car (car (test-merge--sent))) :to-equal "mutations/enqueue-pull-request.graphql")
+        (expect 'message :to-have-been-called-with "%s" "Approve: #202 is queued to merge, 2 ahead")
         (expect (approve-menus--queue-description) :to-equal "Remove from merge queue")
         (expect (substring-no-properties (approve-merge-summary))
                 :to-match "queued, 2 ahead")
         (expect (substring-no-properties approve-pr--header-line)
-                :to-match "Queued · 2 ahead\\'"))))
+                :to-match "Queued · 2 ahead\\'")))
+
+    (it "adds one that isn't ready once it is, by auto-merge, as GitHub's Merge when ready"
+      (test-merge--with-pr
+        (test-merge--patch '(isMergeQueueEnabled . t) '(mergeStateStatus . "BLOCKED")
+                           '(viewerCanEnableAutoMerge))
+        (test-merge--answer-with 'enablePullRequestAutoMerge
+                                 '(autoMergeRequest (enabledAt . "2026-11-16T09:00:00Z"))
+                                 '(viewerCanDisableAutoMerge . t))
+        (spy-on 'y-or-n-p :and-return-value t)
+        (call-interactively #'approve-toggle-merge-queue)
+        (expect 'y-or-n-p :to-have-been-called-with
+                "Add #202 to the merge queue of main once it is ready? ")
+        (test-merge--wait)
+        (expect (test-merge--sent)
+                :to-equal `(("mutations/enable-pull-request-auto-merge.graphql"
+                             ((expectedHeadOid . ,(approve-pr-field 'headRefOid))
+                              (pullRequestId . ,test-merge--pr)))))
+        (expect 'message :to-have-been-called-with
+                "%s" "Approve: #202 joins the merge queue of main once it is ready")
+        (expect (test-merge--ways) :to-equal '("x"))))
+
+    (it "refuses a pull request with conflicts"
+      (test-merge--with-pr
+        (test-merge--patch '(isMergeQueueEnabled . t) '(mergeable . "CONFLICTING"))
+        (expect (approve-action-why-not 'approve-toggle-merge-queue)
+                :to-equal "#202 has conflicts with main; resolve them first"))))
 
   (describe "u and U (update the branch)"
     (it "merge the base in, or rebase, after asking; the PR loads once the head moved"

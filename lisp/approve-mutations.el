@@ -60,7 +60,9 @@
 ;;   `approve-mutation-commit-files'            F23  commit files to the PR's branch
 ;;                                                   (a suggestion applied)
 ;;   `approve-mutation-merge'                   F13  merge the PR
-;;   `approve-mutation-set-auto-merge'          F13  merge it once it may, or no more
+;;   `approve-mutation-set-auto-merge'          F13  merge it once it may, or no more;
+;;                                                   where there is a merge queue,
+;;                                                   queue it once it is ready
 ;;   `approve-mutation-set-queued'              F13  in the merge queue, or out of it
 ;;   `approve-mutation-update-branch'           F13  bring its branch up to date
 ;;   `approve-mutation-set-closed'              F13  close or reopen it
@@ -1019,10 +1021,13 @@ Example:
                                                   callback errorback)
   "Merge the PR by METHOD once it may, when ENABLE is non-nil; else no more.
 That is auto-merge: GitHub merges it once the base's rules allow it.
-METHOD, HEADLINE and BODY are as for `approve-mutation-merge'.  Once
-GitHub has, the store has the PR's merge state, with its
-`autoMergeRequest', and CALLBACK gets the PR's ref.  ERRORBACK gets
-the error otherwise.  (Flow F13.)"
+METHOD, HEADLINE and BODY are as for `approve-mutation-merge'.  Where
+the base has a merge queue, the PR joins it now or once it is ready,
+and the queue merges it by its own method and message: leave METHOD,
+HEADLINE and BODY nil.  Once GitHub has, the store has the PR's merge
+state, with its `autoMergeRequest' (or `isInMergeQueue'), and
+CALLBACK gets the PR's ref.  ERRORBACK gets the error otherwise.
+\(Flow F13.)"
   (funcall (if enable
                (approve-mutation--step
                 "mutations/enable-pull-request-auto-merge.graphql"

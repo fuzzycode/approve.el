@@ -775,6 +775,12 @@ ANSWERS is an alist (QUERY-FILE . DATA)."
               :to-equal "mutations/enable-pull-request-auto-merge.graphql")
       (expect (alist-get 'mergeMethod (cadr (test-mutations--sent))) :to-equal "REBASE")
       (expect (let-alist (approve-pr-field 'autoMergeRequest) .mergeMethod) :to-equal "REBASE")
+      ;; Through a merge queue: its own method and message, none sent.
+      (test-mutations--run #'approve-mutation-set-auto-merge t)
+      (expect (test-mutations--sent)
+              :to-equal `("mutations/enable-pull-request-auto-merge.graphql"
+                          ((expectedHeadOid . ,(approve-pr-field 'headRefOid))
+                           (pullRequestId . ,test-mutations--pr))))
       (test-mutations--run #'approve-mutation-set-auto-merge nil)
       (expect (test-mutations--sent)
               :to-equal `("mutations/disable-pull-request-auto-merge.graphql"
