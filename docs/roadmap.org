@@ -648,7 +648,8 @@ Mockups: notifications, the mode-line count, a new pull request.
       clone's buffers: the feedback mode's tooltip says "queued, 14
       ahead", and the picker of a branch's pull requests "queued".
       Suggestions are refused while it is queued, in GitHub's words
-      ([[file:decisions.org::*D41 Suggestions are committed the way GitHub's button does (SP7)][D41]], amended).
+      ([[file:decisions.org::*D41 Suggestions are committed the way GitHub's button does (SP7)][D41]], amended).  The Timeline shows who added it to the
+      merge queue and why it was taken out, but for its merge.
       [[file:ui.org::*Header line][Mockup]].
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation

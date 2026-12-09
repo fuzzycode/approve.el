@@ -10,7 +10,8 @@ ${include:fragments/pull-request-review.graphql}
 # small inline selections: who, when, and what their line says.
 # MergedEvent's commit is aliased (mergeCommit): PullRequestCommit.commit is
 # non-null and MergedEvent.commit is nullable, and GraphQL rejects one
-# response name with two shapes.
+# response name with two shapes.  RemovedFromMergeQueueEvent's reason is
+# GitHub's word for why (merged, failed_checks, manual, …; D65).
 # No totalCount: GitHub counts every item type in it, itemTypes or not, so
 # a complete list would look truncated.  filteredCount honours itemTypes
 # but counts only the items after the cursor.  hasNextPage alone says
@@ -48,6 +49,8 @@ query PullRequestTimeline($owner: String!, $name: String!, $number: Int!, $after
           CLOSED_EVENT
           REOPENED_EVENT
           CROSS_REFERENCED_EVENT
+          ADDED_TO_MERGE_QUEUE_EVENT
+          REMOVED_FROM_MERGE_QUEUE_EVENT
         ]
       ) {
         pageInfo {
@@ -277,6 +280,19 @@ query PullRequestTimeline($owner: String!, $name: String!, $number: Int!, $after
               ...ActorFields
             }
             createdAt
+          }
+          ... on AddedToMergeQueueEvent {
+            actor {
+              ...ActorFields
+            }
+            createdAt
+          }
+          ... on RemovedFromMergeQueueEvent {
+            actor {
+              ...ActorFields
+            }
+            createdAt
+            reason
           }
           ... on CrossReferencedEvent {
             actor {

@@ -37,7 +37,9 @@
 ;; node id of its (first) timeline item.  Runs of small things are
 ;; folded into one item: consecutive commits into "pushed N commits",
 ;; consecutive replies of one person into one "reviewed".  The event
-;; types shown are `approve-timeline-event-types'.  A comment or review
+;; types shown are `approve-timeline-event-types'; the merge queue's
+;; say who added the pull request to it, and why it was taken out
+;; (decision D65).  A comment or review
 ;; that someone else published after the viewer's last review is new:
 ;; its heading says "new", the line beside it is heavy, ┃, in
 ;; `approve-new', and the section's heading counts them (decision D44).
@@ -69,8 +71,11 @@
     "ReadyForReviewEvent" "ConvertToDraftEvent"
     "ReviewRequestedEvent" "ReviewRequestRemovedEvent" "ReviewDismissedEvent"
     "BaseRefChangedEvent" "HeadRefDeletedEvent" "HeadRefRestoredEvent"
-    "MergedEvent" "ClosedEvent" "ReopenedEvent" "CrossReferencedEvent")
+    "MergedEvent" "ClosedEvent" "ReopenedEvent" "CrossReferencedEvent"
+    "AddedToMergeQueueEvent" "RemovedFromMergeQueueEvent")
   "Timeline items the Timeline section shows, by GraphQL type name.
+A pull request taken out of its merge queue because it merged never
+shows: GitHub's timeline leaves it out, as the merge says it.
 To hide label and assignment events:
 
   (setq approve-timeline-event-types
@@ -112,14 +117,23 @@ GitHub makes such a review for every reply to a thread."
       (and (equal (alist-get '__typename item) (alist-get '__typename last))
            (equal (let-alist item .actor.login) (let-alist last .actor.login)))))))
 
+(defun approve-timeline--shown-p (item)
+  "Return non-nil if the Timeline section shows ITEM.
+Its type must be one of `approve-timeline-event-types'.  Pending
+reviews, which only the viewer sees, and the merge queue's removal of
+a pull request it merged, which the merge says, are left out."
+  (let-alist item
+    (and (member .__typename approve-timeline-event-types)
+         (not (equal .state "PENDING"))
+         (not (and (equal .__typename "RemovedFromMergeQueueEvent")
+                   (member .reason '("merged" "merge")))))))
+
 (defun approve-timeline-items ()
   "Return the timeline as a list of runs, each a list of items in order.
-Items are filtered by `approve-timeline-event-types'; pending reviews,
-which only the viewer sees, are left out."
+Items are those `approve-timeline--shown-p' says are shown."
   (let ((runs nil))
     (dolist (item (approve-model-nodes (approve-pr-field 'timelineItems)))
-      (when (and (member (alist-get '__typename item) approve-timeline-event-types)
-                 (not (equal (alist-get 'state item) "PENDING")))
+      (when (approve-timeline--shown-p item)
         (if (and runs (approve-timeline--same-run-p (car runs) item))
             (push item (car runs))
           (push (list item) runs))))
@@ -170,6 +184,49 @@ which only the viewer sees, are left out."
     ("DISMISSED" (cons (approve-icon 'dismissed 'approve-dim)
                        (approve-face "reviewed (dismissed)" 'approve-dim)))
     (_ (cons (approve-icon 'commented 'approve-commented) "reviewed"))))
+
+(defconst approve-timeline--queue-removals
+  '(("already_merged" "due to" "it being already merged")
+    ("checks_timed_out" "due to" "no response for status checks")
+    ("failed_checks" "due to" "failed status checks")
+    ("ci_failure" "due to" "failed status checks")
+    ("merge_conflict" "due to" "a conflict with the base branch")
+    ("merged" "due to" "the pull request being merged")
+    ("merge" "due to" "the pull request being merged")
+    ("manual" "due to" "a manual request")
+    ("git_tree_invalid" "due to" "an unknown Git error")
+    ("queue_cleared" "due to" "the queue being cleared")
+    ("queue_clear" "due to" "the queue being cleared")
+    ("roll_back" "due to" "a roll back")
+    ("invalid_merge_commit" "due to" "invalid changes in the merge commit")
+    ("branch_protection_failure" "due to" "branch protection failures")
+    ("stack_invalidated" "because" "a pull request earlier in the stack was removed")
+    ("stack_parent_unmerged" "because"
+     "a pull request earlier in the stack was unmerged and was not in the queue")
+    ("stack_out_of_order" "because"
+     "the pull requests in the stack were not ordered correctly in the queue"))
+  "Why the merge queue removed a pull request, as GitHub's timeline says it.
+Each is (REASON CONNECTOR WORDS): GitHub's `reason' of a
+RemovedFromMergeQueueEvent, and how its timeline words it (decision
+D65).")
+
+(defun approve-timeline--queue-removal (reason)
+  "Return why the merge queue removed the pull request, for REASON.
+REASON is GitHub's, such as \"failed_checks\": \"due to failed status
+checks\", the words red when checks or the merge failed.  A reason
+GitHub doesn't word is said as it is; none is \"due to an unknown
+reason\", as GitHub says it."
+  (pcase-let ((`(,connector ,words) (cdr (assoc reason approve-timeline--queue-removals))))
+    (cond (words
+           (concat (approve-face (concat connector " ") 'approve-dim)
+                   (if (member reason '("failed_checks" "ci_failure" "checks_timed_out"
+                                        "merge_conflict" "invalid_merge_commit"
+                                        "branch_protection_failure" "git_tree_invalid"))
+                       (approve-face words 'approve-check-failure)
+                     (approve-face words 'approve-dim))))
+          ((and reason (not (string-empty-p reason)))
+           (approve-face (concat "due to " (string-replace "_" " " reason)) 'approve-dim))
+          (t (approve-face "due to an unknown reason" 'approve-dim)))))
 
 (defun approve-timeline--event-text (item)
   "Return the heading of the event ITEM, or nil for an unknown one."
@@ -249,6 +306,13 @@ which only the viewer sees, are left out."
         ("ReopenedEvent"
          (approve-timeline--line (approve-icon 'open 'approve-state-open) item
                                      (approve-face "reopened this" 'approve-state-open)))
+        ("AddedToMergeQueueEvent"
+         (approve-timeline--line (approve-icon 'queued 'approve-state-queued) item
+                                 (funcall dim "added this to the merge queue")))
+        ("RemovedFromMergeQueueEvent"
+         (approve-timeline--line (approve-icon 'queued 'approve-dim) item
+                                 (funcall dim "removed this from the merge queue ")
+                                 (approve-timeline--queue-removal .reason)))
         ("CrossReferencedEvent"
          ;; Like GitHub: "#12" from this repository, "owner/repo#12" from another.
          (approve-timeline--line

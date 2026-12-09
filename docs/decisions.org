@@ -1599,6 +1599,15 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   "queued".  =approve-render-state-words= says a state in words for the
   renderers and the feedback mode; =approve-clone.el=, in the
   operations layer below them, says "queued" without the place.
+- Amended (2026-12-09, by the author) :: The Timeline shows the merge
+  queue's events, as GitHub's does: "@alice added this to the merge
+  queue", and "@github-merge-queue removed this from the merge queue
+  due to failed status checks", the reason in GitHub's words
+  (=reason= is =failed_checks=, =manual=, =merge_conflict=, …; the
+  words come from GitHub's own timeline), red when checks or the merge
+  failed.  A removal because it merged is left out, as GitHub leaves
+  it out: the merge says it.  Both are in
+  =approve-timeline-event-types=.
 
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)

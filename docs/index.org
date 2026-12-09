@@ -329,7 +329,8 @@ task only needs the files it touches.
   pull request taken out of the queue.  The feedback mode's tooltip
   says it too, and the picker of a branch's pull requests "queued".
   Suggestions are refused while it is queued, as GitHub refuses them
-  ([[file:decisions.org::*D41 Suggestions are committed the way GitHub's button does (SP7)][D41]], amended).
+  ([[file:decisions.org::*D41 Suggestions are committed the way GitHub's button does (SP7)][D41]], amended), and the Timeline says who added it to the
+  queue and why it was taken out.
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last

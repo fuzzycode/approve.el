@@ -136,6 +136,14 @@ Notes:
   count of code comments; =RET= jumps to them), pushes, label/assignee/title
   changes, force pushes, ready-for-review, merges and closes.
   =approve-timeline-event-types= picks which.
+- The merge queue's events say who added the pull request to it, and why
+  it was taken out, in GitHub's words ([[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]); taken out because it
+  merged, it isn't shown, as on GitHub, where the merge says it:
+  #+begin_example
+   ├ ⧗ @alice added this to the merge queue · 2 hours ago
+   │
+   ├ ⧗ @github-merge-queue removed this from the merge queue due to failed status checks · 1 hour ago
+  #+end_example
 - Events by bots, and runs of small events, can be folded into one line
   ("github-actions added 3 labels").
 - Minimized (hidden) comments show as one dim line with the reason.  =H=

@@ -324,6 +324,42 @@
                             (repository (nameWithOwner . "other-example/tool"))))))
                 :to-match "mentioned this in other-example/tool#7 Slow on ARM")))
 
+    (it "says who added it to the merge queue, and why it was taken out (D65)"
+      (let ((approve-render-now approve-test-now)
+            (approve-use-nerd-icons nil)
+            (event (lambda (type &rest fields)
+                     `((__typename . ,type) (id . "E_1")
+                       (actor (__typename . "Bot") (login . "github-merge-queue"))
+                       (createdAt . "2026-10-04T10:00:00Z") ,@fields))))
+        (expect (substring-no-properties
+                 (approve-timeline--event-text
+                  (funcall event "AddedToMergeQueueEvent")))
+                :to-match "\\`⧗ @github-merge-queue added this to the merge queue · ")
+        (let ((text (approve-timeline--event-text
+                     (funcall event "RemovedFromMergeQueueEvent" '(reason . "failed_checks")))))
+          (expect (substring-no-properties text)
+                  :to-match "removed this from the merge queue due to failed status checks · ")
+          (expect (get-text-property (string-search "failed" text) 'face text)
+                  :to-equal 'approve-check-failure))
+        (expect (mapcar (lambda (reason)
+                          (substring-no-properties
+                           (approve-timeline--queue-removal reason)))
+                        '("manual" "stack_invalidated" "something_new" nil))
+                :to-equal '("due to a manual request"
+                            "because a pull request earlier in the stack was removed"
+                            "due to something new" "due to an unknown reason"))))
+
+    (it "leaves out the merge queue's removal of a pull request it merged, as GitHub does"
+      (let ((removed (lambda (reason)
+                       `((__typename . "RemovedFromMergeQueueEvent") (reason . ,reason)))))
+        (expect (approve-timeline--shown-p (funcall removed "merged")) :to-be nil)
+        (expect (approve-timeline--shown-p (funcall removed "failed_checks")) :to-be-truthy)
+        (expect (approve-timeline--shown-p '((__typename . "AddedToMergeQueueEvent")))
+                :to-be-truthy)
+        (expect (approve-timeline--shown-p '((__typename . "PullRequestReview")
+                                             (state . "PENDING")))
+                :to-be nil)))
+
     (it "draws the timeline's line left of comment bodies, left out on copy"
       (with-current-buffer test-sections--buffer
         (goto-char (point-min))

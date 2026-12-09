@@ -262,6 +262,11 @@ everything in the eldoc buffer (<a href="manage.html#eldoc-buffer">mockup</a>).<
     (<span class="wa">┃</span>) beside them. The Commits, Timeline and Diff headings count them, a file's heading its own.
     Your own and pending ones never are; before your first review nothing is. <code>j n</code> / <code>j N</code> go to the
     next and previous new comment, opening what hides it.</li>
+  <li>The merge queue's events say who added the pull request to it and why it was taken out, in GitHub's words (D65):
+    <span class="d">├</span> <span class="wa"><i data-i="queued">⧗</i></span> <span class="u">@alice</span> <span class="d">added this to the merge queue · 2 hours ago</span>,
+    <span class="d">├ <i data-i="queued">⧗</i></span> <span class="u">@github-merge-queue</span> <span class="d">removed this from the merge queue due to</span>
+    <span class="er">failed status checks</span> <span class="d">· 1 hour ago</span>. Taken out because it merged, it isn't shown, as on
+    GitHub: the merge says it.</li>
   <li><code>=</code> filters the diff (D54): it then draws only the files that pass, its heading reads
     <span class="h">Diff</span> (6 of 30) and names the filters, and its counts are those of the files shown
     (<a href="manage.html#filter">Filter the diff</a>). Its <code>s</code> puts the files in another order, headers before
