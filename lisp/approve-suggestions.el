@@ -229,10 +229,15 @@ the comment is not in the store."
                 :path .path :start (or .startLine .line) :end .line))))))
 
 (defun approve-suggestions--pr-why-not ()
-  "Return why no suggestion can be committed to this PR, or nil."
-  (let-alist (approve-pr-fields '(state viewerCanApplySuggestion headRepository))
+  "Return why no suggestion can be committed to this PR, or nil.
+GitHub refuses while the pull request is in its merge queue: the
+commit would change what the queue tests (decision D65)."
+  (let-alist (approve-pr-fields '(state isInMergeQueue viewerCanApplySuggestion
+                                        headRepository))
     (cond ((equal .state "MERGED") "Suggestions can't be applied: the pull request is merged")
           ((not (equal .state "OPEN")) "Suggestions can't be applied: the pull request is closed")
+          ((eq .isInMergeQueue t)
+           "Suggestions cannot be applied while the pull request is queued to merge")
           ((not .viewerCanApplySuggestion) "You can't change the pull request's branch")
           ((null .headRepository) "The pull request's branch is gone"))))
 

@@ -1838,7 +1838,8 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   may be stale then.
 
 ** D41 Suggestions are committed the way GitHub's button does (SP7)
-- Status :: accepted (2026-11-15, by the author; answers [[file:roadmap.org::*SP7 Applying suggestions][SP7]], except forks)
+- Status :: accepted (2026-11-15, by the author; answers [[file:roadmap.org::*SP7 Applying suggestions][SP7]], except forks);
+  amended 2026-11-16 and 2026-12-09
 - Found :: On the scratch repository (fuzzycode/test-approve #10, "SP7:
   applying suggestions"; github-actions[bot] suggests through the "Bot
   review comment" workflow), committing in the browser and through
@@ -1924,6 +1925,11 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   own commit.  Approve asks for the head (the change detection query)
   once a second, ten times at most, until it is the new commit, and
   loads the PR then (=approve-query-await-head=).
+- Amended (2026-12-09, by the author) :: Found on a queued pull
+  request's page: GitHub refuses "Suggestions cannot be applied while
+  the pull request is queued to merge."  Approve refuses before anything
+  is sent, in those words, while =isInMergeQueue= ([[*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]): =x=, =b=
+  and the batch's commit are dimmed in the dispatch and say why.
 
 ** D42 Merging as GitHub's merge box does, checked first (F13)
 - Status :: accepted (2026-11-16; the author chose how the message is
