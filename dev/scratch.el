@@ -88,8 +88,11 @@ for a request whose :reader is `text' (/markdown's HTML)."
          (out (generate-new-buffer " *approve-gh*"))
          (err (generate-new-buffer " *approve-gh-error*")))
     (when input
-      (with-temp-file input
-        (insert (json-serialize payload :null-object :null :false-object nil))))
+      ;; json-serialize gives UTF-8 bytes (a unibyte string) since Emacs 30.
+      (let ((json (json-serialize payload :null-object :null :false-object nil))
+            (coding-system-for-write 'no-conversion))
+        (write-region (if (multibyte-string-p json) (encode-coding-string json 'utf-8) json)
+                      nil input nil 'silent)))
     (let ((process
            (let ((process-environment
                   (append '("NO_COLOR=1" "GH_NO_UPDATE_NOTIFIER=1" "GH_PROMPT_DISABLED=1")
