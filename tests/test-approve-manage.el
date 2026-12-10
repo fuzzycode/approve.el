@@ -342,7 +342,27 @@
                              ((botIds . []) (pullRequestId . ,test-manage--pr)
                               (teamIds . ["T_docs"]) (userIds . ["U_erin"])))))
         (expect (test-manage--row 'reviewers) :to-match "@acme-example/docs")
-        (expect (test-manage--row 'reviewers) :not :to-match "dave"))))
+        ;; Dave isn't asked any more; his latest review, a reply, still shows.
+        (expect (test-manage--row 'reviewers)
+                :not :to-match (regexp-quote (concat (approve-icon 'requested)
+                                                     " @dave-example")))
+        (expect (test-manage--row 'reviewers)
+                :to-match (regexp-quote (concat (approve-icon 'commented)
+                                                " @dave-example"))))))
+
+    (it "notes once that a suggested reviewer commented"
+      (test-manage--with-pr
+        (approve-model-patch
+         `((__typename . "PullRequest") (id . ,test-manage--pr)
+           (suggestedReviewers ((isAuthor) (isCommenter . t)
+                                (reviewer ,@(test-manage--user "erin-example" "U_erin"))))
+           (latestReviews
+            (nodes ((__typename . "PullRequestReview") (id . "PRR_erin")
+                    (state . "COMMENTED")
+                    (author ,@(test-manage--user "erin-example" "U_erin")))))))
+        (let ((erin (assoc "@erin-example" (approve-manage--reviewer-candidates))))
+          (expect (substring-no-properties (nth 3 erin))
+                  :to-match "Erin  suggested  commented\\'"))))
 
   (describe "M (approve-set-milestone)"
     (it "offers the open milestones, those due first first, and takes the milestone away"

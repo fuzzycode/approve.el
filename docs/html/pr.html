@@ -229,7 +229,11 @@ everything in the eldoc buffer (<a href="manage.html#eldoc-buffer">mockup</a>).<
 </div>
 
 <ul>
-  <li>Reviewer marks: <span class="ok"><i data-i="approved">✓</i></span> approved, <span class="er"><i data-i="changes-requested">✗</i></span> changes requested, <i data-i="commented">💬</i> commented, <span class="wa"><i data-i="requested">○</i></span> requested.</li>
+  <li>Reviewer marks: <span class="ok"><i data-i="approved">✓</i></span> approved, <span class="er"><i data-i="changes-requested">✗</i></span> changes requested, <i data-i="commented">💬</i> commented, <span class="wa"><i data-i="requested">○</i></span> requested.
+    Each reviewer comes once, with their latest review that counts: a verdict stands whatever comments follow it, and
+    who only commented shows <i data-i="commented">💬</i>. Then the teams they reviewed on behalf of, with that review's
+    mark (GitHub drops a team's request once a member reviews, though its page still lists the team). Then who is
+    asked; one asked again after reviewing shows <span class="wa"><i data-i="requested">○</i></span>.</li>
   <li>Reviewers, Assignees, Labels and Issues that don't fit on one line wrap between items, each next line under the
     first item. A row ends by the narrowest window that shows the buffer (or <code>approve-page-width</code> when it is
     set and less), as it is when the buffer is drawn.</li>

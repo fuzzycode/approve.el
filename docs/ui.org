@@ -122,7 +122,12 @@ Notes:
                ○ @fuzzycode/core
   #+end_example
 - Reviewer marks: ✓ approved, ✗ changes requested, 💬 commented, ○ requested
-  but not reviewed yet.
+  but not reviewed yet.  Each reviewer comes once, with their latest review
+  that counts: a verdict stands whatever comments follow it, and who only
+  commented shows 💬.  Then the teams they reviewed on behalf of, with that
+  review's mark: a member's review fulfils the team's request, which GitHub
+  then drops from the requests (=onBehalfOf=), though its page still lists
+  the team.  Then who is asked; one asked again after reviewing shows ○.
 - "Your pending review" appears only when one exists.  It lists the pending
   comments, and its heading counts them, replies included; =RET= jumps to
   one in the diff.

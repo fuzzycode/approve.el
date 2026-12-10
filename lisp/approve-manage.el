@@ -372,10 +372,11 @@ one on GitHub, or one to be (approve-create.el)."
                 (approve-pr-field 'reviewRequests))))
 
 (defun approve-manage--verdicts ()
-  "Return each reviewer's latest verdict, an alist (LOGIN . STATE)."
+  "Return each reviewer's latest review that counts, an alist (LOGIN . STATE).
+A verdict, else a comment (`approve-pr-latest-reviews')."
   (mapcar (lambda (review)
             (cons (let-alist review .author.login) (alist-get 'state review)))
-          (approve-pr-field 'latestOpinionatedReviews)))
+          (approve-pr-latest-reviews)))
 
 (defun approve-manage--verdict-note (state)
   "Return what the latest review STATE of a reviewer says, or nil."
@@ -410,9 +411,13 @@ never one: GitHub refuses."
                           found)))))
       (dolist (suggestion suggested)
         (let-alist suggestion
-          (add (concat "@" .reviewer.login) 'user .reviewer .reviewer.name
-               (if .isCommenter "suggested, commented" "suggested")
-               (approve-manage--verdict-note (cdr (assoc .reviewer.login verdicts))))))
+          (let ((verdict (cdr (assoc .reviewer.login verdicts))))
+            ;; A comment review says "commented" already.
+            (add (concat "@" .reviewer.login) 'user .reviewer .reviewer.name
+                 (if (and .isCommenter (not (equal verdict "COMMENTED")))
+                     "suggested, commented"
+                   "suggested")
+                 (approve-manage--verdict-note verdict)))))
       (dolist (request (approve-pr-field 'reviewRequests))
         (let ((reviewer (alist-get 'requestedReviewer request)))
           (when-let* ((entry (approve-manage--reviewer-entry reviewer)))

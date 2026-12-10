@@ -484,6 +484,31 @@ K count from 0."
                           (and (equal (approve-fixtures--review-state review) "APPROVED")
                                '(("HOORAY" 1 nil))))))))
 
+(defun approve-fixtures--latest-review-object (review)
+  "Return REVIEW as the PR's lists of latest reviews select it.
+No review of the scenarios is made on behalf of a team."
+  `((__typename . "PullRequestReview")
+    (id . ,(approve-fixtures--review-id review))
+    (state . ,(approve-fixtures--review-state review))
+    (submittedAt . ,(approve-fixtures--time (approve-fixtures--review-at review)))
+    (author . ,(approve-fixtures--actor (approve-fixtures--review-who review)))
+    (onBehalfOf (nodes . ,(approve-fixtures--array nil)))))
+
+(defun approve-fixtures--latest-reviews ()
+  "Return each person's latest submitted review, as GitHub's `latestReviews'.
+The author's own reviews are left out, as GitHub does; the reviews
+come in the order they were made."
+  (let ((latest nil))
+    (dolist (review approve-fixtures--reviews)
+      (let ((who (approve-fixtures--review-who review)))
+        (unless (or (equal (approve-fixtures--review-state review) "PENDING")
+                    (eq who (approve-fixtures--get :author)))
+          (setq latest (cons review (seq-remove (lambda (other)
+                                                  (eq (approve-fixtures--review-who other) who))
+                                                latest))))))
+    (sort latest (lambda (a b) (< (approve-fixtures--review-at a)
+                                  (approve-fixtures--review-at b))))))
+
 (defvar approve-fixtures--threads nil
   "Thread objects of the scenario being built, in order.")
 
@@ -904,7 +929,8 @@ alist), OPINIONATED (review keys), DECISION, MERGEABLE, MERGE-STATE,
 ROLLUP (the head commit's rollup), CONTEXTS (its checks), CLOSING
 (issues), BASE-REF and HEAD-REF names, COMMITS (to count and take the
 head from), PENDING (the pending review) and VIEWER-LATEST (a review
-key and the commit it was made on)."
+key and the commit it was made on).  Each person's latest review is
+taken from the reviews added so far (`approve-fixtures--latest-reviews')."
   (let* ((files approve-fixtures--files)
          (head (alist-get 'commit (car (last commits))))
          (author (approve-fixtures--get :author))
@@ -995,15 +1021,13 @@ key and the commit it was made on)."
       (latestOpinionatedReviews
        (nodes . ,(approve-fixtures--array
                   (mapcar (lambda (key)
-                            (let ((review (approve-fixtures--review key)))
-                              `((__typename . "PullRequestReview")
-                                (id . ,(approve-fixtures--review-id review))
-                                (state . ,(approve-fixtures--review-state review))
-                                (submittedAt . ,(approve-fixtures--time
-                                                 (approve-fixtures--review-at review)))
-                                (author . ,(approve-fixtures--actor
-                                            (approve-fixtures--review-who review))))))
+                            (approve-fixtures--latest-review-object
+                             (approve-fixtures--review key)))
                           opinionated))))
+      (latestReviews
+       (nodes . ,(approve-fixtures--array
+                  (mapcar #'approve-fixtures--latest-review-object
+                          (approve-fixtures--latest-reviews)))))
       (reviewDecision . ,decision)
       (mergeable . ,mergeable)
       (mergeStateStatus . ,merge-state)

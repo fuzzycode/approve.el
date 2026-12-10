@@ -224,6 +224,9 @@
                         "url": "https://github.com/bob-example",
                         "databaseId": 1015838,
                         "name": "Bob Example"
+                      },
+                      "onBehalfOf": {
+                        "nodes": []
                       }
                     },
                     {
@@ -238,6 +241,81 @@
                         "url": "https://github.com/carol-example",
                         "databaseId": 1023757,
                         "name": "Carol Example"
+                      },
+                      "onBehalfOf": {
+                        "nodes": []
+                      }
+                    }
+                  ]
+                },
+                "latestReviews": {
+                  "nodes": [
+                    {
+                      "__typename": "PullRequestReview",
+                      "id": "PRR_kwDON9h0Cpq3q48Zx_",
+                      "state": "COMMENTED",
+                      "submittedAt": "2026-10-01T15:40:00Z",
+                      "author": {
+                        "__typename": "User",
+                        "id": "U_kgDOiG_tAXiSV0JCKN",
+                        "login": "vera-example",
+                        "url": "https://github.com/vera-example",
+                        "databaseId": 1039595,
+                        "name": "Vera Example"
+                      },
+                      "onBehalfOf": {
+                        "nodes": []
+                      }
+                    },
+                    {
+                      "__typename": "PullRequestReview",
+                      "id": "PRR_kwDOMtF71feahAsG_e",
+                      "state": "COMMENTED",
+                      "submittedAt": "2026-10-01T18:50:00Z",
+                      "author": {
+                        "__typename": "User",
+                        "id": "U_kgDOKLkrVu5kuS67ct",
+                        "login": "carol-example",
+                        "url": "https://github.com/carol-example",
+                        "databaseId": 1023757,
+                        "name": "Carol Example"
+                      },
+                      "onBehalfOf": {
+                        "nodes": []
+                      }
+                    },
+                    {
+                      "__typename": "PullRequestReview",
+                      "id": "PRR_kwDOZhxDBcJJ7YEk5y",
+                      "state": "COMMENTED",
+                      "submittedAt": "2026-10-01T19:40:00Z",
+                      "author": {
+                        "__typename": "User",
+                        "id": "U_kgDOSBgazSKz7a68ik",
+                        "login": "bob-example",
+                        "url": "https://github.com/bob-example",
+                        "databaseId": 1015838,
+                        "name": "Bob Example"
+                      },
+                      "onBehalfOf": {
+                        "nodes": []
+                      }
+                    },
+                    {
+                      "__typename": "PullRequestReview",
+                      "id": "PRR_kwDO203JkwIsgtc4PK",
+                      "state": "COMMENTED",
+                      "submittedAt": "2026-10-01T19:50:00Z",
+                      "author": {
+                        "__typename": "User",
+                        "id": "U_kgDOv83z5sps70VUO_",
+                        "login": "dave-example",
+                        "url": "https://github.com/dave-example",
+                        "databaseId": 1031676,
+                        "name": "Dave Example"
+                      },
+                      "onBehalfOf": {
+                        "nodes": []
                       }
                     }
                   ]

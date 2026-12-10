@@ -165,6 +165,27 @@
                 "latestOpinionatedReviews": {
                   "nodes": []
                 },
+                "latestReviews": {
+                  "nodes": [
+                    {
+                      "__typename": "PullRequestReview",
+                      "id": "PRR_kwDOuWT3OzpBaxs5r9",
+                      "state": "COMMENTED",
+                      "submittedAt": "2026-10-01T10:00:00Z",
+                      "author": {
+                        "__typename": "User",
+                        "id": "U_kgDOSBgazSKz7a68ik",
+                        "login": "bob-example",
+                        "url": "https://github.com/bob-example",
+                        "databaseId": 1015838,
+                        "name": "Bob Example"
+                      },
+                      "onBehalfOf": {
+                        "nodes": []
+                      }
+                    }
+                  ]
+                },
                 "reviewDecision": "REVIEW_REQUIRED",
                 "mergeable": "MERGEABLE",
                 "mergeStateStatus": "BLOCKED",

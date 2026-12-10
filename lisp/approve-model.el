@@ -51,6 +51,10 @@
 ;; root, so every PR-level query loads its pullRequest with SET-ROOT
 ;; (see `approve-model-load'): any of them may arrive first or alone.
 ;;
+;; Who reviews a pull request (`approve-model-reviewers') is worked
+;; out from its lists alone, so the eldoc details of a list's row,
+;; which never enter a store, read it the way the PR buffer does.
+;;
 ;; The split layout's diff buffer sets `approve-model-store-buffer' to
 ;; its PR buffer; every function here then reads and writes the state
 ;; of that buffer.
@@ -632,6 +636,83 @@ Refs to it elsewhere stay; remove them from their lists with
       (remhash (approve-model-ref-id ref) table)
       t)))
 
+;;; Reviewers
+
+;; Who reviews a pull request is read from three of its lists, in the
+;; store (the PR buffer) or as GitHub sends them (the eldoc details of
+;; a row in a list), so these functions take the lists rather than
+;; reading the store.
+
+(defun approve-model--node-list (value)
+  "Return the nodes of VALUE, a connection or a plain list.
+Unlike `approve-model-nodes', it also unwraps a connection as GitHub
+sends it without paging data, ((nodes . LIST))."
+  (if (and (approve-model--object-p value) (assq 'nodes value))
+      (alist-get 'nodes value)
+    value))
+
+(defun approve-model-latest-reviews (verdicts reviews)
+  "Return each reviewer's latest review that counts: a verdict, else a comment.
+VERDICTS are a pull request's `latestOpinionatedReviews', each
+reviewer's latest approval or request for changes, and REVIEWS its
+`latestReviews', each reviewer's latest review of any kind; both are
+connections or lists of reviews.  A verdict stands whatever comments
+follow it, as on GitHub, so the verdicts come first, then the reviews
+of those without one: the people who only commented.  A pending
+review is left out."
+  (let* ((verdicts (approve-model--node-list verdicts))
+         (author (lambda (review) (alist-get 'login (alist-get 'author review))))
+         (logins (delq nil (mapcar author verdicts)))
+         (ids (delq nil (mapcar (lambda (review) (alist-get 'id review)) verdicts))))
+    (append verdicts
+            (seq-remove (lambda (review)
+                          (or (equal (alist-get 'state review) "PENDING")
+                              (member (funcall author review) logins)
+                              (member (alist-get 'id review) ids)))
+                        (approve-model--node-list reviews)))))
+
+(defun approve-model--reviewer-key (reviewer)
+  "Return what tells REVIEWER, a person or a team, from the others, or nil.
+That is a person's login or a team's combined slug; nil for a deleted
+account or a team the viewer may not see, which GitHub sends as null."
+  (or (alist-get 'login reviewer) (alist-get 'combinedSlug reviewer)))
+
+(defun approve-model-reviewers (verdicts reviews requests)
+  "Return who reviews a pull request, each once, as a list of (STATE . REVIEWER).
+VERDICTS, REVIEWS and REQUESTS are its `latestOpinionatedReviews',
+`latestReviews' and `reviewRequests', connections or lists.  First
+come the people who reviewed, with the state of their latest review
+that counts (`approve-model-latest-reviews'); then the teams they
+reviewed on behalf of, with the state of that review: a member's
+review fulfils a team's request, so GitHub takes the team out of
+`reviewRequests' and names it in the review's `onBehalfOf'; then
+whoever is asked, with STATE nil.  A review drops its reviewer's
+request, so a request that stands came after their review: they are
+asked again, and show as asked, as on GitHub.  REVIEWER is the person
+or team, an alist, or nil for a deleted account or a team the viewer
+may not see."
+  (let* ((latest (approve-model-latest-reviews verdicts reviews))
+         (people (mapcar (lambda (review)
+                           (cons (alist-get 'state review) (alist-get 'author review)))
+                         latest))
+         (teams (mapcan (lambda (review)
+                          (mapcar (lambda (team) (cons (alist-get 'state review) team))
+                                  (approve-model--node-list
+                                   (alist-get 'onBehalfOf review))))
+                        latest))
+         (asked (mapcar (lambda (request)
+                          (cons nil (alist-get 'requestedReviewer request)))
+                        (approve-model--node-list requests)))
+         (seen (mapcar (lambda (entry) (approve-model--reviewer-key (cdr entry)))
+                       asked))
+         (reviewers nil))
+    (dolist (entry (append people teams))
+      (let ((key (approve-model--reviewer-key (cdr entry))))
+        (unless (and key (member key seen))
+          (push key seen)
+          (push entry reviewers))))
+    (append (nreverse reviewers) asked)))
+
 ;;; Selectors
 
 (defun approve-model--root-field (field)
@@ -817,6 +898,24 @@ reviewer who approved later, or a dismissed review, has none."
                       (and (equal (alist-get 'state review) "CHANGES_REQUESTED")
                            (alist-get 'id review)))
                     (approve-pr-list-fields 'latestOpinionatedReviews '(id state)))))
+
+(defun approve-pr-latest-reviews ()
+  "Return each reviewer's latest review that counts, resolved.
+A verdict, else a comment (`approve-model-latest-reviews'): each has
+`id', `state', `submittedAt', `author' and `onBehalfOf'."
+  (let ((fields (approve-pr-fields '(latestOpinionatedReviews latestReviews))))
+    (approve-model-latest-reviews (alist-get 'latestOpinionatedReviews fields)
+                                  (alist-get 'latestReviews fields))))
+
+(defun approve-pr-reviewers ()
+  "Return who reviews the PR, each once, as a list of (STATE . REVIEWER).
+The people who reviewed, the teams they reviewed on behalf of, then
+who is asked, with STATE nil (`approve-model-reviewers')."
+  (let ((fields (approve-pr-fields
+                 '(latestOpinionatedReviews latestReviews reviewRequests))))
+    (approve-model-reviewers (alist-get 'latestOpinionatedReviews fields)
+                             (alist-get 'latestReviews fields)
+                             (alist-get 'reviewRequests fields))))
 
 (defun approve-pr-threads-asking-for-changes ()
   "Return the review threads that ask for changes that still stand.

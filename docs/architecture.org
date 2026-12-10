@@ -262,6 +262,7 @@ schema on 2026-11-08.
 | Viewer                 | =viewer { login name }=                                                                                      |
 | PR core                | =repository.pullRequest(number)=: title, state, isDraft, author, refs, oids, body/bodyHTML, labels,          |
 |                        | assignees, milestone, reviewRequests, latestOpinionatedReviews, reviewDecision, mergeable, mergeStateStatus, |
+|                        | latestReviews (who only commented) and each latest review's onBehalfOf (the teams it fulfils),               |
 |                        | statusCheckRollup.state, closingIssuesReferences, viewerCan*, viewerLatestReview, reactionGroups, counts,    |
 |                        | merge state (auto-merge, merge queue), =baseRepository=: the merge methods it allows, auto-merge, deleting   |
 |                        | merged branches, the viewer's default method and permission                                                  |

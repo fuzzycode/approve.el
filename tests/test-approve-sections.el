@@ -73,9 +73,34 @@
                 :to-match "/acme-example/rocket\\'"))
       (expect (plist-get (test-sections--thing-at "parser-rewrite →") :kind) :to-be 'branch))
 
-    (it "shows reviewers with their verdicts, then who is asked"
+    (it "shows reviewers with their verdicts, who only commented, then who is asked"
+      ;; Dave's review was dismissed and he is asked again: asked wins.
       (expect (test-sections--text 'approve-meta-section 'reviewers)
-              :to-equal "Reviewers   ✓ @bob-example   ✗ @carol-example   ○ @dave-example   ○ @acme-example/core\n"))
+              :to-equal "Reviewers   ✓ @bob-example   ✗ @carol-example   💬 @vera-example   ○ @dave-example   ○ @acme-example/core\n"))
+
+    (it "shows a team a member reviewed on behalf of, with that review's mark"
+      (cl-letf (((symbol-function 'approve-pr-fields)
+                 (lambda (_fields)
+                   `((latestOpinionatedReviews
+                      ((state . "APPROVED") (author (login . "ann"))
+                       (onBehalfOf ((__typename . "Team") (id . "T_core")
+                                    (combinedSlug . "acme/core")))))
+                     (latestReviews
+                      ((state . "COMMENTED") (author (login . "ann")))
+                      ((state . "COMMENTED") (author (login . "bob"))
+                       (onBehalfOf ((__typename . "Team") (id . "T_docs")
+                                    (combinedSlug . "acme/docs")))))
+                     (reviewRequests
+                      ((requestedReviewer (__typename . "Team") (id . "T_web")
+                                          (combinedSlug . "acme/web"))))))))
+        (let ((approve-use-nerd-icons nil))
+          (let ((row (approve-sections--reviewers)))
+            (expect (substring-no-properties row)
+                    :to-equal "✓ @ann   💬 @bob   ✓ @acme/core   💬 @acme/docs   ○ @acme/web")
+            (expect (plist-get (get-text-property (string-search "@acme/core" row)
+                                                  'approve-thing row)
+                               :kind)
+                    :to-be 'team)))))
 
     (it "wraps reviewers that don't fit, the next lines under the first one"
       (cl-letf (((symbol-function 'approve-pr-fields)

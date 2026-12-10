@@ -766,6 +766,94 @@ The check list carries HAS-NEXT and CURSOR."
         (expect (approve-pr-viewer-can 'merge-as-admin) :to-be t)
         (expect (approve-pr-viewer-can 'not-loaded) :to-be nil))))
 
+  (describe "reviewers"
+    (let ((review (lambda (id login state &rest teams)
+                    `((__typename . "PullRequestReview") (id . ,id) (state . ,state)
+                      (author . ,(and login `((login . ,login))))
+                      (onBehalfOf . ,teams))))
+          (team (lambda (slug)
+                  `((__typename . "Team") (id . ,(concat "T_" slug))
+                    (combinedSlug . ,(concat "acme/" slug)))))
+          (request (lambda (reviewer) `((requestedReviewer . ,reviewer))))
+          (who (lambda (entries)
+                 (mapcar (lambda (entry)
+                           (cons (car entry)
+                                 (let ((reviewer (cdr entry)))
+                                   (or (alist-get 'login reviewer)
+                                       (alist-get 'combinedSlug reviewer)))))
+                         entries))))
+      (it "keep a verdict over later comments, then add who only commented"
+        (expect (mapcar (lambda (review) (alist-get 'id review))
+                        (approve-model-latest-reviews
+                         (list (funcall review "R_ann" "ann" "APPROVED"))
+                         (list (funcall review "R_ann2" "ann" "COMMENTED")
+                               (funcall review "R_bob" "bob" "COMMENTED")
+                               (funcall review "R_cid" "cid" "DISMISSED")
+                               (funcall review "R_dan" "dan" "PENDING"))))
+                :to-equal '("R_ann" "R_bob" "R_cid")))
+
+      (it "list the people, the teams they reviewed for, then who is asked"
+        (expect (funcall who (approve-model-reviewers
+                              (list (funcall review "R_ann" "ann" "APPROVED"
+                                             (funcall team "core")))
+                              (list (funcall review "R_ann2" "ann" "COMMENTED")
+                                    (funcall review "R_bob" "bob" "COMMENTED"
+                                             (funcall team "docs") (funcall team "core")))
+                              (list (funcall request `((__typename . "User")
+                                                       (login . "eve")))
+                                    (funcall request (funcall team "web")))))
+                :to-equal '(("APPROVED" . "ann") ("COMMENTED" . "bob")
+                            ("APPROVED" . "acme/core") ("COMMENTED" . "acme/docs")
+                            (nil . "eve") (nil . "acme/web"))))
+
+      (it "show whoever is asked again as asked"
+        (expect (funcall who (approve-model-reviewers
+                              (list (funcall review "R_ann" "ann" "APPROVED"
+                                             (funcall team "core")))
+                              nil
+                              (list (funcall request `((__typename . "User")
+                                                       (login . "ann")))
+                                    (funcall request (funcall team "core")))))
+                :to-equal '((nil . "ann") (nil . "acme/core"))))
+
+      (it "keep a team asked when a deleted account reviewed"
+        (expect (funcall who (approve-model-reviewers
+                              (list (funcall review "R_ghost" nil "APPROVED"))
+                              (list (funcall review "R_ghost" nil "APPROVED")
+                                    (funcall review "R_ghost2" nil "COMMENTED"))
+                              (list (funcall request (funcall team "core"))
+                                    (funcall request nil))))
+                :to-equal '(("APPROVED" . nil) ("COMMENTED" . nil)
+                            (nil . "acme/core") (nil . nil))))
+
+      (it "read connections as GitHub sends them, with or without paging data"
+        (expect (funcall who (approve-model-reviewers
+                              `((nodes ,(funcall review "R_ann" "ann" "APPROVED")))
+                              `((nodes ,(cons `(onBehalfOf (nodes ,(funcall team "docs")))
+                                              (funcall review "R_bob" "bob" "COMMENTED")))
+                                (totalCount . 1))
+                              `((nodes ,(funcall request (funcall team "web"))))))
+                :to-equal '(("APPROVED" . "ann") ("COMMENTED" . "bob")
+                            ("COMMENTED" . "acme/docs") (nil . "acme/web"))))
+
+      (it "approve-pr-reviewers reads them from the store"
+        (test-approve-model--load-pr)
+        (approve-model-patch
+         `((__typename . "PullRequest") (id . "PR_1")
+           (latestReviews
+            (nodes ((__typename . "PullRequestReview") (id . "PRR_dave")
+                    (state . "COMMENTED")
+                    (author . ,(test-approve-model--user "U_dave" "dave"))
+                    (onBehalfOf
+                     (nodes ((__typename . "Team") (id . "T_core")
+                             (combinedSlug . "o/core")))))))))
+        (expect (funcall who (approve-pr-reviewers))
+                :to-equal '(("APPROVED" . "carol") ("COMMENTED" . "dave")
+                            ("COMMENTED" . "o/core")))
+        (expect (mapcar (lambda (review) (alist-get 'id review))
+                        (approve-pr-latest-reviews))
+                :to-equal '("PRR_done" "PRR_dave")))))
+
   (describe "connection helpers"
     (let ((connection '((nodes . ((a . 1) (b . 2)))
                         (totalCount . 5)

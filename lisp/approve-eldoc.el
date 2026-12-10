@@ -137,11 +137,10 @@ Parts that are nil or empty are left out."
 
 (defun approve-eldoc--pr-role (login)
   "Return what LOGIN does in this PR, as lines, or nil."
-  (let ((pr (approve-pr-fields '(author assignees latestOpinionatedReviews reviewRequests
-                                        authorAssociation))))
+  (let ((pr (approve-pr-fields '(author assignees reviewRequests authorAssociation))))
     (let-alist pr
       (let ((review (seq-find (lambda (review) (equal (let-alist review .author.login) login))
-                              .latestOpinionatedReviews)))
+                              (approve-pr-latest-reviews))))
         (delq nil
               (list (and (equal .author.login login)
                          (format "opened this pull request (%s)"
@@ -151,6 +150,7 @@ Parts that are nil or empty are left out."
                            (format "%s %s" (pcase .state
                                              ("APPROVED" "approved")
                                              ("CHANGES_REQUESTED" "requested changes")
+                                             ("COMMENTED" "commented")
                                              (_ "reviewed"))
                                    (approve-render-relative-time .submittedAt))))
                     (and (seq-find (lambda (request)
@@ -458,27 +458,19 @@ and gh-dash count the two together."
 
 (defun approve-eldoc--pr-reviewers (details)
   "Return who reviews the pull request of DETAILS, or nil.
-Each reviewer's latest verdict comes first, then who is asked."
+Each reviewer comes once, after the mark of their latest review: the
+people, the teams they reviewed on behalf of, then who is asked, as
+in the PR buffer's Reviewers row (`approve-model-reviewers')."
   (let-alist details
-    (let ((verdicts
-           (mapcar (lambda (review)
-                     (let-alist review
-                       (concat (pcase .state
-                                 ("APPROVED" (approve-icon 'approved 'approve-approved))
-                                 ("CHANGES_REQUESTED"
-                                  (approve-icon 'changes-requested 'approve-changes-requested))
-                                 ("DISMISSED" (approve-icon 'dismissed 'approve-dismissed))
-                                 (_ (approve-icon 'commented 'approve-commented)))
-                               " " (approve-eldoc--login .author.login))))
-                   .latestOpinionatedReviews.nodes))
-          (asked
-           (mapcar (lambda (request)
-                     (let-alist request
-                       (concat (approve-icon 'requested 'approve-requested) " "
-                               (approve-eldoc--login (or .requestedReviewer.login
-                                                         .requestedReviewer.combinedSlug)))))
-                   .reviewRequests.nodes)))
-      (and (or verdicts asked) (string-join (append verdicts asked) "  ")))))
+    (when-let* ((reviewers (approve-model-reviewers .latestOpinionatedReviews
+                                                    .latestReviews .reviewRequests)))
+      (mapconcat (lambda (entry)
+                   (let ((reviewer (cdr entry)))
+                     (concat (approve-sections-review-mark (car entry)) " "
+                             (approve-eldoc--login
+                              (or (alist-get 'login reviewer)
+                                  (alist-get 'combinedSlug reviewer))))))
+                 reviewers "  "))))
 
 (defun approve-eldoc--pr-closes (pr details)
   "Return the issues the pull request PR closes, from its DETAILS, or nil.

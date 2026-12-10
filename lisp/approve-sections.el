@@ -402,8 +402,9 @@ The value wraps between items so that the row ends by
                        (approve-render-decoration
                         (make-string approve-sections--meta-width ?\s))))
 
-(defun approve-sections--review-mark (state)
-  "Return the icon of a reviewer whose latest review is in STATE."
+(defun approve-sections-review-mark (state)
+  "Return the icon of a reviewer whose latest review is in STATE.
+STATE nil is a reviewer asked who hasn't reviewed yet."
   (pcase state
     ("APPROVED" (approve-icon 'approved 'approve-approved))
     ("CHANGES_REQUESTED" (approve-icon 'changes-requested 'approve-changes-requested))
@@ -412,7 +413,7 @@ The value wraps between items so that the row ends by
     (_ (approve-icon 'requested 'approve-requested))))
 
 (defun approve-sections--reviewer (reviewer)
-  "Return REVIEWER, a user or team that was asked for a review, as text."
+  "Return REVIEWER, a person or team who reviews or is asked to, as text."
   (let-alist reviewer
     (if (member .__typename '("Team" "EnterpriseTeam"))
         (approve-thing (approve-face (concat "@" (or .combinedSlug .slug)) 'approve-user)
@@ -422,24 +423,16 @@ The value wraps between items so that the row ends by
 
 (defun approve-sections--reviewers ()
   "Return the reviewers row's value: who reviewed, then who is asked.
-It wraps when they don't fit on one line (`approve-sections-meta-list')."
-  (let-alist (approve-pr-fields '(latestOpinionatedReviews reviewRequests))
-    (let* ((reviewed (mapcar (lambda (review)
-                               (let-alist review
-                                 (concat (approve-sections--review-mark .state) " "
-                                         (approve-render-user .author))))
-                             .latestOpinionatedReviews))
-           (logins (mapcar (lambda (review) (let-alist review .author.login))
-                           .latestOpinionatedReviews))
-           (asked (delq nil
-                        (mapcar (lambda (request)
-                                  (let-alist request
-                                    (unless (member .requestedReviewer.login logins)
-                                      (concat (approve-sections--review-mark nil) " "
-                                              (approve-sections--reviewer
-                                               .requestedReviewer)))))
-                                .reviewRequests))))
-      (approve-sections-meta-list (append reviewed asked) "   "))))
+Each comes once, after the mark of their latest review: the people,
+the teams they reviewed on behalf of, then who is asked
+\(`approve-pr-reviewers').  It wraps when they don't fit on one line
+\(`approve-sections-meta-list')."
+  (approve-sections-meta-list
+   (mapcar (lambda (entry)
+             (concat (approve-sections-review-mark (car entry)) " "
+                     (approve-sections--reviewer (cdr entry))))
+           (approve-pr-reviewers))
+   "   "))
 
 (defun approve-sections--label (label)
   "Return LABEL as a coloured box."
