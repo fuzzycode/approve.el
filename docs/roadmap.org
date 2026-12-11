@@ -591,7 +591,8 @@ Mockups: notifications, the mode-line count, a new pull request.
       u= its URL, =y s= =y S= its head commit's sha, short and whole, =y
       d= its title, =y r= its repository, =y a= its author.  On a
       search's heading, =y y= and =y u= copy the search and its page on
-      GitHub.  =PullRequestSummaryFields= has =headRefOid=.
+      GitHub.  =PullRequestSummaryFields= has =headRefOid=.  =y b=, its
+      head branch, added at the author's request (2026-12-11).
       [[file:ui.org::*Dashboard][Mockup]].
 - [X] Create a pull request, moved from [[*Ideas][Ideas]] (2026-11-29) at the
       author's request, "the last piece": the diff shown, GitHub's

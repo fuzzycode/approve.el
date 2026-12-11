@@ -221,9 +221,10 @@ list at point in Emacs, is evil's motion, so gR does it.  + shows
 more of the list at point, as in Emacs.  y is not here:
 `approve-evil-setup' binds it to `approve-dashboard-copy-map', as in
 Emacs and in evil-collection's Magit (decision D59), so yy copies
-the pull request's line, yu its URL, ys and yS its sha, yd its title,
-yr its repository and ya its author, and the dispatch menu shows
-those keys; visual state's y still yanks the selection.  The z keys
+the pull request's line, yu its URL, ys and yS its sha, yb its head
+branch, yd its title, yr its repository and ya its author, and the
+dispatch menu shows those keys; visual state's y still yanks the
+selection.  The z keys
 fold as in vim: za, zo and zc the list at point (zO and zC too, as
 lists hold no folds), zM and zm every list; zR and zr unfold them.
 O and zp fold every list but the one at point, as in a PR buffer.")

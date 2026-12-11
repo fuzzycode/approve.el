@@ -61,9 +61,9 @@
 ;; - y is a prefix of keys that copy a part of the pull request at
 ;;   point, in evil's normal state too (decision D59): y y the line of
 ;;   `approve-dashboard-copy-line-format', y u its URL, y s and y S its
-;;   head commit's sha, short and whole, y d its title, y r its
-;;   repository and y a its author.  On the heading of a search, y y
-;;   copies the search and y u its URL on GitHub.
+;;   head commit's sha, short and whole, y b its head branch, y d its
+;;   title, y r its repository and y a its author.  On the heading of a
+;;   search, y y copies the search and y u its URL on GitHub.
 ;; - Like a PR buffer, the dashboard shows a token error once, instead
 ;;   of in every list.
 ;;
@@ -678,6 +678,12 @@ A search's URL is its page on GitHub."
   (interactive)
   (approve-dashboard--copy-part (lambda (pr) (alist-get 'headRefOid pr))))
 
+(defun approve-dashboard-copy-branch ()
+  "Copy the name of the head branch of the pull request at point.
+It is the branch's name alone, without the owner of a fork."
+  (interactive)
+  (approve-dashboard--copy-part (lambda (pr) (alist-get 'headRefName pr))))
+
 (defun approve-dashboard-copy-title ()
   "Copy the title of the pull request at point."
   (interactive)
@@ -699,8 +705,8 @@ account's is ghost, as GitHub shows it."
        (if bare login (concat "@" login))))))
 
 (dolist (command '(approve-dashboard-copy-short-sha approve-dashboard-copy-sha
-                   approve-dashboard-copy-title approve-dashboard-copy-repository
-                   approve-dashboard-copy-author))
+                   approve-dashboard-copy-branch approve-dashboard-copy-title
+                   approve-dashboard-copy-repository approve-dashboard-copy-author))
   (put command 'approve-preflight #'approve-dashboard--pr-preflight))
 
 (dolist (command '(approve-dashboard-copy-line approve-dashboard-copy-url))
@@ -722,6 +728,7 @@ which which-key and the like show instead of the command's name.")
 (keymap-set approve-dashboard-copy-map "u" '("URL" . approve-dashboard-copy-url))
 (keymap-set approve-dashboard-copy-map "s" '("Short sha" . approve-dashboard-copy-short-sha))
 (keymap-set approve-dashboard-copy-map "S" '("Sha" . approve-dashboard-copy-sha))
+(keymap-set approve-dashboard-copy-map "b" '("Branch" . approve-dashboard-copy-branch))
 (keymap-set approve-dashboard-copy-map "d" '("Title" . approve-dashboard-copy-title))
 (keymap-set approve-dashboard-copy-map "r" '("Repository" . approve-dashboard-copy-repository))
 (keymap-set approve-dashboard-copy-map "a" '("Author" . approve-dashboard-copy-author))

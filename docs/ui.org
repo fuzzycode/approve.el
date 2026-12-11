@@ -518,6 +518,7 @@ state too ([[file:decisions.org::*D59 Copying in the dashboard: y is a prefix, i
 | =y u= | its URL                                         | its page on GitHub    |
 | =y s= | its head commit's sha, short: 7 characters      |                       |
 | =y S= | its head commit's sha, whole                    |                       |
+| =y b= | its head branch's name                          |                       |
 | =y d= | its title                                       |                       |
 | =y r= | its repository, owner/name                      |                       |
 | =y a= | its author, @login; with =C-u=, the login alone |                       |
@@ -540,8 +541,9 @@ them all, and =O= or =zp= folds the others.  =?= opens the dashboard's dispatch:
   o   Open in browser       yu URL                  G Refresh list at point
   K   Details (eldoc)       ys Short sha            + Show more of the list
                             yS Sha                  T Fold all lists
-                            yd Title                O Fold other lists
-                            yr Repository           N New pull request
+                            yb Branch               O Fold other lists
+                            yd Title                N New pull request
+                            yr Repository
                             ya Author
 #+end_example
 
@@ -1560,8 +1562,8 @@ Keys are a draft to check in Phases 1–2.  Principles:
 | Open in browser               | =o=             | =o= =go=                | any (thing or PR)          |
 | Copy URL / sha / value        | =y=             | =gy=                    | any (dashboard: =gy= only) |
 | Copy a part of a PR: line,    | =y= then        | =y= then                | dashboard row; =y y= =y u= |
-| URL, sha, title, repository,  | =y u s S d r a= | =y u s S d r a=         | a search's heading (D59)   |
-| author                        |                 |                         |                            |
+| URL, sha, branch, title,      | =y u s S b d=   | =y u s S b d=           | a search's heading (D59)   |
+| repository, author            | =r a=           | =r a=                   |                            |
 | New pull request (F24)        | =N=             | via =?= (=N=)           | dashboard; =M-x= anywhere  |
 | Comment at point (DWIM)       | =c=             | =c=                     | line, region, file, PR     |
 | Suggest change                | =s=             | =s=                     | line, region (new side)    |

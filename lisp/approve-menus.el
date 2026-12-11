@@ -588,6 +588,8 @@ visual states, the keys are normal state's."
      :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-short-sha)))
     ("yS" "Sha" approve-dashboard-copy-sha
      :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-sha)))
+    ("yb" "Branch" approve-dashboard-copy-branch
+     :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-branch)))
     ("yd" "Title" approve-dashboard-copy-title
      :inapt-if (lambda () (approve-action-why-not 'approve-dashboard-copy-title)))
     ("yr" "Repository" approve-dashboard-copy-repository

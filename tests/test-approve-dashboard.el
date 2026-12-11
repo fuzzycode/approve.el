@@ -622,13 +622,14 @@ A later page's is (SEARCH FIRST . AFTER)."
       (goto-char (point-min))
       (expect (approve-browse) :to-throw 'user-error)))
 
-  (it "copies a pull request's line, URL, sha, title, repository and author under y"
+  (it "copies a pull request's line, URL, sha, branch, title, repository and author under y"
     (test-dashboard--with test-dashboard--two
       (test-dashboard--open)
       (dolist (key '(("y y" . approve-dashboard-copy-line)
                      ("y u" . approve-dashboard-copy-url)
                      ("y s" . approve-dashboard-copy-short-sha)
                      ("y S" . approve-dashboard-copy-sha)
+                     ("y b" . approve-dashboard-copy-branch)
                      ("y d" . approve-dashboard-copy-title)
                      ("y r" . approve-dashboard-copy-repository)
                      ("y a" . approve-dashboard-copy-author)))
@@ -639,7 +640,7 @@ A later page's is (SEARCH FIRST . AFTER)."
                       (push (cons (single-key-description event) (car binding)) labels))
                     approve-dashboard-copy-map)
         (expect (sort labels (lambda (a b) (string< (car a) (car b))))
-                :to-equal '(("S" . "Sha") ("a" . "Author") ("d" . "Title")
+                :to-equal '(("S" . "Sha") ("a" . "Author") ("b" . "Branch") ("d" . "Title")
                             ("r" . "Repository") ("s" . "Short sha") ("u" . "URL")
                             ("y" . "Line / search"))))
       (let ((y nil))
@@ -662,6 +663,7 @@ A later page's is (SEARCH FIRST . AFTER)."
         (expect (copied #'approve-dashboard-copy-short-sha) :to-equal "c0ffee0")
         (expect (copied #'approve-dashboard-copy-sha)
                 :to-equal "c0ffee0000000000000000000000000000001234")
+        (expect (copied #'approve-dashboard-copy-branch) :to-equal "feature/retry")
         (expect (copied #'approve-dashboard-copy-title)
                 :to-equal "Add retry logic to the GraphQL client")
         (expect (copied #'approve-dashboard-copy-repository) :to-equal "fuzzycode/approve")
@@ -681,8 +683,8 @@ A later page's is (SEARCH FIRST . AFTER)."
       (expect (current-kill 0)
               :to-equal "https://github.com/search?q=is%3Apr%20is%3Aopen%20author%3A%40me&type=pullrequests")
       (dolist (command '(approve-dashboard-copy-short-sha approve-dashboard-copy-sha
-                         approve-dashboard-copy-title approve-dashboard-copy-repository
-                         approve-dashboard-copy-author))
+                         approve-dashboard-copy-branch approve-dashboard-copy-title
+                         approve-dashboard-copy-repository approve-dashboard-copy-author))
         (expect (approve-action-why-not command) :to-equal "Put point on a pull request")
         (expect (funcall command) :to-throw 'user-error '("Put point on a pull request")))
       ;; The title line is neither.
@@ -708,12 +710,13 @@ A later page's is (SEARCH FIRST . AFTER)."
 
   (it "says there is nothing to copy when GitHub didn't send it"
     (setcdr (assoc "is:pr is:open author:@me" test-dashboard--searches)
-            (list 1 (test-dashboard--pr 7 'headRefOid nil 'author nil)))
+            (list 1 (test-dashboard--pr 7 'headRefOid nil 'headRefName nil 'author nil)))
     (test-dashboard--with test-dashboard--two
       (test-dashboard--open)
       (test-dashboard--goto "#7")
       (expect (approve-dashboard-copy-short-sha) :to-throw 'user-error '("Nothing to copy here"))
       (expect (approve-dashboard-copy-sha) :to-throw 'user-error '("Nothing to copy here"))
+      (expect (approve-dashboard-copy-branch) :to-throw 'user-error '("Nothing to copy here"))
       (approve-dashboard-copy-author)
       (expect (current-kill 0) :to-equal "@ghost")
       (approve-dashboard-copy-author t)

@@ -280,8 +280,9 @@ task only needs the files it touches.
   in the dashboard is a prefix of keys that copy a part of the pull
   request at point, in evil's normal state too, as in evil-collection's
   Magit: =y y= a line (=approve-dashboard-copy-line-format=), =y u= its
-  URL, =y s= =y S= its sha, =y d= its title, =y r= its repository, =y a=
-  its author.  On a search's heading, =y y= and =y u= copy the search.
+  URL, =y s= =y S= its sha, =y b= its head branch (added 2026-12-11),
+  =y d= its title, =y r= its repository, =y a= its author.  On a
+  search's heading, =y y= and =y u= copy the search.
 - Asked for by the author on 2026-11-29, for the text of a new pull
   request ([[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]): every input buffer knows a template's shape.
   =C-c C-n= / =C-c C-p= go from place to place (under a heading past its

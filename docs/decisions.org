@@ -1281,6 +1281,11 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   title, and each part is one key away.  Magit's evil users already
   know =y= as a prefix, and a list of pull requests has no text worth
   yanking by motions; visual state keeps that.
+- Amended (2026-12-11, by the author) :: =y b= copies the head
+  branch's name (=headRefName=, without a fork's owner), as =yb= does
+  in evil-collection's Magit: a branch is checked out, pushed or
+  named in a terminal as often as a sha is.  The heading of a search
+  dims it with the other keys that want a pull request.
 ** D60 Input buffers: places to write, tasks and details; the preview on C-c C-v
 - Status :: accepted (2026-11-29, by the author, who asked for easy
   navigation, tasks and details in the text of a new pull request, and
