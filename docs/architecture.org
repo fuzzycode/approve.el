@@ -276,14 +276,14 @@ schema on 2026-11-08.
 | Patch text             | REST =GET /repos/{o}/{r}/pulls/{n}/files?per_page=100&page=…= (≤ 3000 files)                                 |
 | Commit range diff      | REST =GET /repos/{o}/{r}/compare/{base}...{head}=                                                            |
 | File contents          | =repository.object(expression: "OID:path") { ... on Blob { text isBinary byteSize } }=                       |
-| Search                 | =search(type: ISSUE, query: "is:pr …", first:, after:)= → rows (=PullRequestSummaryFields=)                  |
+| Search                 | =search(type: ISSUE_ADVANCED, query: "is:pr …", first:, after:)= → rows (=PullRequestSummaryFields=)         |
 | Recently viewed        | =repository.pullRequest(number)= → a row (=PullRequestSummaryFields=), one query per PR (D39)                |
 | Viewer (dashboard)     | =viewer { login name }=, for the dashboard's title line                                                      |
 | Repo metadata (lazy)   | =repository.labels / assignableUsers / mentionableUsers / milestones(states: OPEN)=                          |
 | Teams (lazy)           | =repositoryOwner(login)=, then =organization(login).teams= when it is an Organization                        |
 | Viewer's teams (lazy)  | =organization(login).teams(userLogins: [viewer])= with their =ancestors=, for the filters (D54)              |
 | CODEOWNERS (lazy)      | =repository { github: object("BRANCH:.github/CODEOWNERS") root: … docs: … }=, the base branch (D54)          |
-| Recent refs (lazy)     | =search(type: ISSUE, query: "repo:o/r sort:updated-desc", first: 100)=, for =#123= completion               |
+| Recent refs (lazy)     | =search(type: ISSUE_ADVANCED, query: "repo:o/r sort:updated-desc", first: 100)=, for =#123= completion       |
 | Emoji (lazy)           | REST =GET /emojis= (name → image URL; the glyph is in a Unicode emoji's URL)                                 |
 | Change detection       | =pullRequest { headRefOid commitCount: commits { totalCount } title state isDraft lastEditedAt=              |
 |                        | =comments(last: 20) reviews(last: 20) { id lastEditedAt } }=, compared with the store (D23)                  |
