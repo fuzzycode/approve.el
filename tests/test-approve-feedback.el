@@ -876,7 +876,7 @@ The buffer the input was for is current after."
       (map-keymap (lambda (_event binding) (push binding bound))
                   approve-feedback-command-map)
       (dolist (suffix suffixes)
-        ;; U, the fetch into the clones, is in the dispatch alone (D53).
+        ;; G, the fetch into the clones, is in the dispatch alone (D53).
         (expect (keymap-lookup approve-feedback-command-map (plist-get suffix :key))
                 :to-be (unless (eq (plist-get suffix :command) 'approve-fetch-pull-request)
                          (plist-get suffix :command))))
@@ -1389,9 +1389,9 @@ The buffer the input was for is current after."
     (with-temp-buffer
       (expect (approve-fetch-pull-request) :to-throw 'user-error)))
 
-  (it "is U in the dispatches, with no key of its own"
+  (it "is G in the dispatches, with no key of its own"
     (dolist (prefix '(approve-dispatch approve-file-dispatch approve-feedback-dispatch))
-      (expect (plist-get (cdr (transient-get-suffix prefix "U")) :command)
+      (expect (plist-get (cdr (transient-get-suffix prefix "G")) :command)
               :to-be 'approve-fetch-pull-request))
     (dolist (map (list approve-pr-mode-map approve-file-mode-map approve-feedback-command-map))
       (expect (where-is-internal 'approve-fetch-pull-request map) :to-be nil))))

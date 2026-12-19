@@ -131,7 +131,7 @@ The diff of `test-menus--path' is expanded first, for its threads."
       (expect (test-menus--dimmed) :to-equal '("s" "x" "b" "e" "k" "+" "H"))
       ;; On the description, which can be edited.
       (goto-char (oref (approve-test-find-section 'approve-description-section) start))
-      (expect (test-menus--dimmed) :to-equal '("s" "x" "b" "v" "r" "R" "k" "H" "F" "f"))))
+      (expect (test-menus--dimmed) :to-equal '("s" "x" "b" "u" "U" "r" "R" "k" "H" "F" "f"))))
 
   (it "follows a selection of diff lines, for the command picked in it"
     (test-menus--with-medium
@@ -162,7 +162,7 @@ The diff of `test-menus--path' is expanded first, for its threads."
         (unwind-protect
             (with-current-buffer buffer
               (expect (test-menus--dimmed)
-                      :to-equal '("c" "s" "x" "b" "v" "S" "X" "r" "R" "e" "k" "+" "H" "C" "t" "d" "l" "a" "A" "M" "D" "w" "#" "m" "F" "f"))
+                      :to-equal '("c" "s" "x" "b" "u" "U" "S" "X" "r" "R" "e" "k" "+" "H" "C" "t" "d" "l" "a" "A" "M" "D" "w" "#" "m" "F" "f"))
               (expect (approve-action-why-not 'approve-comment)
                       :to-equal "Wait until the pull request has loaded"))
           (kill-buffer buffer)))))
@@ -241,37 +241,39 @@ The diff of `test-menus--path' is expanded first, for its threads."
     (test-menus--in-evil-state 'normal
       (approve-menus--set-keys 'approve-dispatch)
       (expect (mapcar (lambda (command) (test-menus--key 'approve-dispatch command))
-                      '(approve-toggle-viewed approve-commit-suggestion approve-batch-suggestion
+                      '(approve-toggle-viewed approve-mark-viewed-and-next
+                        approve-commit-suggestion approve-batch-suggestion
                         approve-edit approve-delete approve-browse approve-fold-others
                         approve-pr-refresh approve-jump approve-visit-file approve-merge
                         approve-set-assignees approve-request-reviewers approve-toggle-draft
-                        approve-comment approve-toggle-lock))
-              :to-equal '("x" "a" "A" "i" "D" "o" "O" "g r" "J" "g f" "g m"
-                          "@" "W" "P" "c" "#"))
+                        approve-comment approve-toggle-lock approve-fetch-pull-request))
+              :to-equal '("u" "U" "a" "A" "i" "D" "o" "O" "g r" "J" "g f" "g m"
+                          "@" "W" "P" "c" "#" "G"))
       (approve-menus--set-keys 'approve-file-dispatch)
       (expect (mapcar (lambda (command) (test-menus--key 'approve-file-dispatch command))
                       '(approve-file-next-change approve-file-previous-change
-                        approve-toggle-viewed approve-file-toggle-version approve-browse))
-              :to-equal '("] c" "[ c" "x" "g b" "o"))))
+                        approve-toggle-viewed approve-mark-viewed-and-next
+                        approve-file-toggle-version approve-browse approve-fetch-pull-request))
+              :to-equal '("] c" "[ c" "u" "U" "g b" "o" "G"))))
 
   (it "open with the keys of the buffer's state, and their own outside evil's"
     (spy-on 'transient-setup)
     (test-menus--in-evil-state 'visual
       (call-interactively #'approve-dispatch)
       (expect 'transient-setup :to-have-been-called-with 'approve-dispatch)
-      (expect (test-menus--key 'approve-dispatch 'approve-toggle-viewed) :to-equal "x")
+      (expect (test-menus--key 'approve-dispatch 'approve-commit-suggestion) :to-equal "a")
       (setq-local evil-state 'emacs)
       (call-interactively #'approve-dispatch)
-      (expect (test-menus--key 'approve-dispatch 'approve-toggle-viewed) :to-equal "v")
+      (expect (test-menus--key 'approve-dispatch 'approve-commit-suggestion) :to-equal "x")
       (setq-local evil-state 'normal)
       (call-interactively #'approve-dashboard-dispatch)
       (expect (test-menus--key 'approve-dashboard-dispatch 'approve-dashboard-refresh)
               :to-equal "g r"))
     ;; Without evil, the keys the menus define.
     (expect (mapcar (lambda (command) (test-menus--key 'approve-dispatch command))
-                    '(approve-toggle-viewed approve-commit-suggestion approve-set-assignees
-                      approve-pr-refresh))
-            :to-equal '("v" "x" "a" "g"))
+                    '(approve-toggle-viewed approve-mark-viewed-and-next
+                      approve-commit-suggestion approve-set-assignees approve-pr-refresh))
+            :to-equal '("u" "U" "x" "a" "g"))
     (expect (test-menus--key 'approve-dashboard-dispatch 'approve-dashboard-refresh)
             :to-equal "g")))
 

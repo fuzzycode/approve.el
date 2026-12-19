@@ -675,6 +675,14 @@ Mockups: notifications, the mode-line count, a new pull request.
       it out; auto-merge after it.  =RET= on it opens the merge menu,
       whose actions mark it while they wait.  The header line and the
       lists keep their badges.  [[file:ui.org::*Top: header, metadata, pending review, description][Mockup]].
+- [X] Two keys to mark a file viewed ([[file:decisions.org::*D67 Two keys mark a file viewed: u stays on it, U goes on to the next][D67]]), added and done
+      (2026-12-19) at the author's request: =u= marks the file at point
+      viewed, or not viewed when it is, and stays on it; =U= marks it
+      viewed and goes on to the next unviewed file, in the diff, in the
+      file list, and in the file view, which shows that file.  The same
+      keys in Emacs and in evil, visual state included (D62).
+      =approve-viewed-advance= is gone, and the fetch into the clones is
+      =G= in the dispatches.  [[file:ui.org::*Keys][Keys]].
 - [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation
       are written after it, on =main=.
@@ -852,7 +860,8 @@ Not planned yet.  Each needs a decision before it enters a phase.
 - Create a PR: moved to [[*Phase 8 — Notifications, polish, release][Phase 8]] (2026-11-29), at the author's request.
 - Org links to PRs, threads and comments (=approve:owner/repo#123=).
 - A "review queue" mode: walk unviewed files one by one, full-screen, with
-  =v= advancing to the next.
+  =U= advancing to the next (the file view's =U= does it already, one
+  file's view after another, D67).
 - Avatars (shr images, cached) next to authors, behind a defcustom.
 - Filters on the file list and the diff: moved to [[*Phase 8 — Notifications, polish, release][Phase 8]] and done
   (2026-11-21, [[file:decisions.org::*D54 Filters on the diff, registered by the user, toggled from a menu][D54]]), with a regexp on the path and the code

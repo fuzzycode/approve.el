@@ -39,10 +39,10 @@
 ;; request at point, as in Emacs and in evil-collection's Magit (yy,
 ;; ys; decision D59): a list of pull requests has little text to
 ;; yank, and visual state's y still yanks it.  Keys
-;; that would edit text in a file buffer (c s r R x D C S X i a A)
+;; that would edit text in a file buffer (c s r R u U D C S X i a A)
 ;; are free in a read-only buffer, so the
 ;; commands that change the pull request take them; in visual state,
-;; x c s r C act on the selection, and ? opens the dispatch menu on it.
+;; u U c s r C act on the selection, and ? opens the dispatch menu on it.
 ;; So are o and O, which open a line: they are Emacs's o and O there,
 ;; open in the browser and fold all but this (go and zp too).  And =,
 ;; the operator that indents, opens the filter menu as in Emacs
@@ -116,7 +116,8 @@
     ("[u" . approve-previous-unviewed-file)
     ("]t" . approve-next-thread)
     ("[t" . approve-previous-thread)
-    ("x" . approve-toggle-viewed)
+    ("u" . approve-toggle-viewed)
+    ("U" . approve-mark-viewed-and-next)
     ("c" . approve-comment)
     ("s" . approve-suggest)
     ("r" . approve-reply)
@@ -138,7 +139,8 @@
 The first key of a command is the one its dispatch menu shows.")
 
 (defconst approve-evil-visual-bindings
-  '(("x" . approve-toggle-viewed)
+  '(("u" . approve-toggle-viewed)
+    ("U" . approve-mark-viewed-and-next)
     ("c" . approve-comment)
     ("s" . approve-suggest)
     ("r" . approve-reply)
@@ -148,12 +150,12 @@ The first key of a command is the one its dispatch menu shows.")
     ("?" . approve-dispatch))
   "Keys of `approve-pr-mode' in evil's visual state: (KEY . COMMAND).
 They act on the selection: the files it touches are marked viewed
-\(\\`V' on a file's heading, ]u to the next unviewed one, then x;
-decision D62), a comment or suggestion on the selected lines of the
-diff (\\`V' picks them), or a reply or conversation comment quoting
-the selected text.  ]u and [u extend it, as in normal state they
-move.  The dispatch menu keeps the selection for the command picked
-in it.")
+\(\\`V' on a file's heading, ]u to the next unviewed one, then u, or
+U to go on after them; decisions D62 and D67), a comment or
+suggestion on the selected lines of the diff (\\`V' picks them), or
+a reply or conversation comment quoting the selected text.  ]u and
+[u extend it, as in normal state they move.  The dispatch menu keeps
+the selection for the command picked in it.")
 
 (defconst approve-evil-file-bindings
   '(("]c" . approve-file-next-change)
@@ -169,7 +171,8 @@ in it.")
     ("o" . approve-browse)
     ("go" . approve-browse)
     ("gy" . approve-copy)
-    ("x" . approve-toggle-viewed)
+    ("u" . approve-toggle-viewed)
+    ("U" . approve-mark-viewed-and-next)
     ("c" . approve-comment)
     ("s" . approve-suggest)
     ("r" . approve-reply)

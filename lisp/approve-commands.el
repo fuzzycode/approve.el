@@ -30,9 +30,12 @@
 ;; The commands of a PR buffer that change the pull request on GitHub
 ;; (docs/ui.org, "Keys"), each a run of the action pipeline (F00):
 ;;
-;;   v   `approve-toggle-viewed'       F04  the file at point, viewed or not;
+;;   u   `approve-toggle-viewed'       F04  the file at point, viewed or not;
 ;;                                          with a region, the files it
 ;;                                          touches, in one request (D62)
+;;   U   `approve-mark-viewed-and-next'
+;;                                     F04  the same, marking viewed only,
+;;                                          then the next unviewed file (D67)
 ;;   c   `approve-comment'             F05  on the lines, region or file at
 ;;                                          point; elsewhere on the PR (F10)
 ;;   s   `approve-suggest'             F06  a suggested change of the lines
@@ -49,7 +52,7 @@
 ;;
 ;; S (submit) and X (discard) act on the pending review as a whole:
 ;; approve-review.el and approve-menus.el.  Evil's keys are in
-;; approve-evil.el.  In a file view (approve-file.el), c, s and v
+;; approve-evil.el.  In a file view (approve-file.el), c, s, u and U
 ;; work on its lines that are in the diff, as in the diff, and r, R,
 ;; e, k and + on the threads of the line at point, asking which when
 ;; there are several (`approve-action-target').  A clone's buffer
@@ -86,18 +89,6 @@
 (require 'approve-file)
 (require 'approve-render)
 (require 'approve-manage)
-
-(defcustom approve-viewed-advance t
-  "Whether marking a file viewed in the diff moves to the next one.
-A file marked viewed is folded in the diff.  When it was marked from
-its diff (its heading or a line of it) and this is non-nil, point
-then moves to the next file that is not viewed, as in a queue; when
-nil, it stays on the folded file.  Marking a file in the file list
-moves nothing.
-
-  (setq approve-viewed-advance nil)"
-  :type 'boolean
-  :group 'approve)
 
 ;;; Helpers
 
@@ -250,10 +241,9 @@ active region, and when it touches no file."
                     (and (<= (oref section start) end) (> (oref section end) start)))
                   (approve-commands--file-sections)))))
 
-(defun approve-commands--fold-viewed (paths move)
-  "Fold the diffs of PATHS, now viewed; with MOVE, move on from them.
-Moving on goes to the next unviewed file after the last of them when
-`approve-viewed-advance' says so, else to that last one's heading."
+(defun approve-commands--fold-viewed (paths)
+  "Fold the diffs of PATHS, now viewed.
+Return the section of the last of them in the diff, or nil."
   (let ((table (approve-commands--path-table paths))
         (last nil))
     (dolist (section (approve-commands--file-sections))
@@ -261,12 +251,42 @@ Moving on goes to the next unviewed file after the last of them when
                  (gethash (oref section value) table))
         (magit-section-hide section)
         (setq last section)))
-    (when (and move last)
-      (approve-commands--show-at last)
-      (when approve-viewed-advance
-        (ignore-error user-error
-          (approve-next-unviewed-file)
-          (approve-commands--show-at (magit-current-section)))))))
+    last))
+
+(defun approve-commands--viewed-in-diff-p ()
+  "Return non-nil if the files to mark viewed were picked in the diff.
+That is the region touching a file of the diff, else point in one.
+Else they were picked in the file list, or in a file view."
+  (and (or (seq-find (lambda (section)
+                       (eq (oref section type) 'approve-file-section))
+                     (approve-commands--region-file-sections))
+           (approve-commands--file-section-at-point))
+       t))
+
+(defun approve-commands--next-unviewed (paths type)
+  "Move to the first file after the last of PATHS that is not viewed.
+The files are the sections of TYPE: `approve-file-section', the
+diff's, whose next is expanded and shown from its heading, or
+`approve-file-entry-section', the file list's.  When none after it
+is unviewed, point goes to the last of PATHS and the echo area says
+so (decision D67)."
+  (let* ((table (approve-commands--path-table paths))
+         (states (approve-commands--viewed-states))
+         (sections (seq-filter (lambda (section) (eq (oref section type) type))
+                               (approve-commands--file-sections)))
+         (last (car (last (seq-filter (lambda (section)
+                                        (gethash (oref section value) table))
+                                      sections))))
+         (next (seq-find (lambda (section)
+                           (not (equal (gethash (oref section value) states) "VIEWED")))
+                         (cdr (memq last sections)))))
+    (cond ((and next (eq type 'approve-file-section))
+           (approve-nav-goto-file (oref next value))
+           (approve-commands--show-at next))
+          (next (approve-commands--show-at next))
+          (t (when last
+               (approve-commands--show-at last))
+             (message "Approve: no unviewed file after this")))))
 
 (defun approve-commands--viewed-preflight ()
   "Return the paths of the files `approve-toggle-viewed' acts on.
@@ -297,11 +317,39 @@ VIEWED says whether they were to be marked viewed."
                (if (nthcdr 3 missed) ", …" "")
                approve-log-buffer-name))))
 
+(defun approve-commands--set-viewed (targets viewed done)
+  "Mark the files TARGETS viewed, or not viewed when VIEWED is nil (F04).
+One file goes in one request, several in one request with a field
+for each (decision D62).  Once GitHub has answered, the echo area
+names the files it left out, and DONE is called in the PR buffer
+with the paths of those it marked."
+  (let ((several (cdr targets)))
+    (approve-action-run
+     :what (format "mark %s %s"
+                   (if several (format "%d files" (length targets)) (car targets))
+                   (if viewed "viewed" "not viewed"))
+     :marks (mapcan (lambda (path)
+                      `((section approve-file-section ,path)
+                        (section approve-file-entry-section ,path)))
+                    targets)
+     :send (lambda (_text callback errorback)
+             (if several
+                 (approve-mutation-set-files-viewed targets viewed
+                                                    :callback callback :errorback errorback)
+               (approve-mutation-set-file-viewed (car targets) viewed
+                                                 :callback callback :errorback errorback)))
+     :done (lambda (result)
+             (let ((marked (if several result targets)))
+               (when several
+                 (approve-commands--report-unmarked targets marked viewed))
+               (funcall done marked))))))
+
 (defun approve-toggle-viewed ()
   "Mark the file at point viewed, or not viewed when it is (flow F04).
-Point may be on the file in the file list, on its heading in the
-diff, or on any line of its diff.  Marking it viewed from the diff
-folds it; see `approve-viewed-advance'.
+Point may be on the file in the file list, on its heading or any
+line of its diff, or in its file view.  Marking it viewed folds its
+diff, and point stays on the file: \\<approve-pr-mode-map>\\[approve-mark-viewed-and-next] marks it and goes on
+to the next unviewed file instead (decision D67).
 
 With an active region, act on every file it touches in the file
 list or the diff, in one request (decision D62): from a file's
@@ -310,37 +358,58 @@ When one of them is not viewed, mark those that are not viewed; when
 all are, mark them all not viewed."
   (interactive)
   (let* ((paths (approve-commands--viewed-preflight))
-         (in-diff (and (or (seq-find (lambda (section)
-                                       (eq (oref section type) 'approve-file-section))
-                                     (approve-commands--region-file-sections))
-                           (approve-commands--file-section-at-point))
-                       t))
+         (in-diff (approve-commands--viewed-in-diff-p))
          (states (approve-commands--viewed-states))
          (viewed-p (lambda (path) (equal (gethash path states) "VIEWED")))
-         (viewed (seq-every-p viewed-p paths))
-         (targets (if viewed paths (seq-remove viewed-p paths)))
-         (several (cdr targets)))
+         (viewed (seq-every-p viewed-p paths)))
     (deactivate-mark)
-    (approve-action-run
-     :what (format "mark %s %s"
-                   (if several (format "%d files" (length targets)) (car targets))
-                   (if viewed "not viewed" "viewed"))
-     :marks (mapcan (lambda (path)
-                      `((section approve-file-section ,path)
-                        (section approve-file-entry-section ,path)))
-                    targets)
-     :send (lambda (_text callback errorback)
-             (if several
-                 (approve-mutation-set-files-viewed targets (not viewed)
-                                                    :callback callback :errorback errorback)
-               (approve-mutation-set-file-viewed (car targets) (not viewed)
-                                                 :callback callback :errorback errorback)))
-     :done (lambda (result)
-             (let ((marked (if several result targets)))
-               (when several
-                 (approve-commands--report-unmarked targets marked (not viewed)))
-               (unless viewed
-                 (approve-commands--fold-viewed marked in-diff)))))))
+    (approve-commands--set-viewed
+     (if viewed paths (seq-remove viewed-p paths)) (not viewed)
+     (lambda (marked)
+       (unless viewed
+         (when-let* ((last (approve-commands--fold-viewed marked)))
+           (when in-diff
+             (approve-commands--show-at last))))))))
+
+(put 'approve-mark-viewed-and-next 'approve-preflight #'approve-commands--viewed-preflight)
+
+(defun approve-mark-viewed-and-next ()
+  "Mark the file at point viewed, then go to the next unviewed file (D67).
+The file folds and point goes to the first file after it that is not
+viewed, expanded, to read the files one after another as GitHub's
+\"Viewed\" box does.  A file viewed already is not marked again:
+point goes on all the same.  Unlike \\<approve-pr-mode-map>\\[approve-toggle-viewed], it never marks a
+file not viewed.
+
+Point may be wherever \\[approve-toggle-viewed] works.  In the file list, point
+goes to the next unviewed entry.  In a file view, the next unviewed
+file is shown in its own view, as \\[approve-visit-file] shows a file, in the
+diff's order.  When no file after it is unviewed, the echo area says
+so.
+
+With an active region, mark the files it touches that are not
+viewed, in one request (decision D62), and go on after the last."
+  (interactive)
+  (let* ((paths (approve-commands--viewed-preflight))
+         (view (and approve-file-mode (current-buffer)))
+         (type (if (approve-commands--viewed-in-diff-p)
+                   'approve-file-section
+                 'approve-file-entry-section))
+         (states (approve-commands--viewed-states))
+         (targets (seq-remove (lambda (path) (equal (gethash path states) "VIEWED")) paths))
+         (move-on (lambda ()
+                    (if view
+                        (when (buffer-live-p view)
+                          (with-current-buffer view
+                            (approve-file-show-next-unviewed)))
+                      (approve-commands--next-unviewed paths type)))))
+    (deactivate-mark)
+    (if targets
+        (approve-commands--set-viewed targets t
+                                      (lambda (marked)
+                                        (approve-commands--fold-viewed marked)
+                                        (funcall move-on)))
+      (funcall move-on))))
 
 ;;; Comments on code (c, s)
 
@@ -820,7 +889,8 @@ to the comment once GitHub has it."
 
 ;;; Keys
 
-(keymap-set approve-pr-mode-map "v" #'approve-toggle-viewed)
+(keymap-set approve-pr-mode-map "u" #'approve-toggle-viewed)
+(keymap-set approve-pr-mode-map "U" #'approve-mark-viewed-and-next)
 (keymap-set approve-pr-mode-map "c" #'approve-comment)
 (keymap-set approve-pr-mode-map "s" #'approve-suggest)
 (keymap-set approve-pr-mode-map "r" #'approve-reply)
@@ -831,7 +901,8 @@ to the comment once GitHub has it."
 (keymap-set approve-pr-mode-map "+" #'approve-react)
 (keymap-set approve-pr-mode-map "H" #'approve-hide)
 
-(keymap-set approve-file-mode-map "v" #'approve-toggle-viewed)
+(keymap-set approve-file-mode-map "u" #'approve-toggle-viewed)
+(keymap-set approve-file-mode-map "U" #'approve-mark-viewed-and-next)
 (keymap-set approve-file-mode-map "c" #'approve-comment)
 (keymap-set approve-file-mode-map "s" #'approve-suggest)
 (keymap-set approve-file-mode-map "r" #'approve-reply)

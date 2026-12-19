@@ -166,7 +166,7 @@ The threads of parser.go are drawn once its diff is expanded."
   (before-each
     (spy-on 'message))
 
-  (describe "v (approve-toggle-viewed)"
+  (describe "u (approve-toggle-viewed)"
     (it "marks the file at point in the file list viewed, then not viewed"
       (test-commands--with-pr
         (approve-test-show-file-list)
@@ -189,7 +189,7 @@ The threads of parser.go are drawn once its diff is expanded."
         (expect (car (test-commands--sent)) :to-equal "mutations/unmark-file-as-viewed.graphql")
         (expect (approve-commands--viewed-state "README.md") :to-equal "UNVIEWED")))
 
-    (it "folds a file marked viewed from its diff and moves to the next unviewed one"
+    (it "folds a file marked viewed from its diff, and stays on it"
       (test-commands--with-pr
         (setq test-commands--answer
               (lambda (_) '((markFileAsViewed (pullRequest (__typename . "PullRequest") (id . "x"))))))
@@ -200,9 +200,7 @@ The threads of parser.go are drawn once its diff is expanded."
                 :to-be t)
         (let ((section (magit-current-section)))
           (expect (oref section type) :to-be 'approve-file-section)
-          (expect (oref section value) :not :to-equal test-commands--path)
-          (expect (approve-commands--viewed-state (oref section value))
-                  :not :to-equal "VIEWED"))))
+          (expect (oref section value) :to-equal test-commands--path))))
 
     (it "says what the command needs elsewhere"
       (test-commands--with-pr
@@ -210,7 +208,7 @@ The threads of parser.go are drawn once its diff is expanded."
         (expect (call-interactively #'approve-toggle-viewed) :to-throw 'user-error)))
 
     (describe "with a region over several files (D62)"
-      (it "marks those not viewed viewed, in one request, folds them and moves on"
+      (it "marks those not viewed viewed, in one request, folds them and stays"
         (test-commands--with-pr
           (setq test-commands--answer #'test-commands--files-viewed-answer)
           ;; engine.go to scheduler.go: legacy.go between them is viewed.
@@ -233,7 +231,8 @@ The threads of parser.go are drawn once its diff is expanded."
             (expect (approve-commands--viewed-state path) :to-equal "VIEWED")
             (expect (oref (approve-test-find-section 'approve-file-section path) hidden)
                     :to-be t))
-          (expect (oref (magit-current-section) value) :to-equal "internal/parser/lexer.go")))
+          (expect (oref (magit-current-section) value)
+                  :to-equal "internal/engine/scheduler.go")))
 
       (it "marks them all not viewed when all are viewed"
         (test-commands--with-pr
@@ -298,6 +297,84 @@ The threads of parser.go are drawn once its diff is expanded."
                               ((path . ,test-commands--path)
                                (pullRequestId . ,(approve-model-ref-id
                                                   (approve-model-root-ref))))))))))
+
+  (describe "U (approve-mark-viewed-and-next)"
+    (it "marks the file viewed, folds it and goes to the next unviewed file"
+      (test-commands--with-pr
+        (setq test-commands--answer
+              (lambda (_) '((markFileAsViewed (pullRequest (__typename . "PullRequest") (id . "x"))))))
+        (test-commands--goto-line "RIGHT" 14)
+        (call-interactively #'approve-mark-viewed-and-next)
+        (test-commands--wait)
+        (expect (car (test-commands--sent)) :to-equal "mutations/mark-file-as-viewed.graphql")
+        (expect (approve-commands--viewed-state test-commands--path) :to-equal "VIEWED")
+        (expect (oref (approve-test-find-section 'approve-file-section test-commands--path) hidden)
+                :to-be t)
+        ;; parser_test.go comes next: changed since viewed, so not viewed.
+        (let ((section (magit-current-section)))
+          (expect (oref section type) :to-be 'approve-file-section)
+          (expect (oref section value) :to-equal "internal/parser/parser_test.go")
+          (expect (oref section hidden) :to-be nil))))
+
+    (it "goes on from a file viewed already, sending nothing"
+      (test-commands--with-pr
+        (test-commands--goto-section 'approve-file-section "go.mod")
+        (call-interactively #'approve-mark-viewed-and-next)
+        (expect test-commands--requests :to-be nil)
+        (expect (approve-commands--viewed-state "go.mod") :to-equal "VIEWED")
+        ;; go.sum is viewed too.
+        (expect (oref (magit-current-section) value) :to-equal "internal/config/config.go")))
+
+    (it "goes to the next unviewed entry in the file list"
+      (test-commands--with-pr
+        (approve-test-show-file-list)
+        (setq test-commands--answer
+              (lambda (_) '((markFileAsViewed (pullRequest (__typename . "PullRequest") (id . "x"))))))
+        (test-commands--goto-section 'approve-file-entry-section "README.md")
+        (call-interactively #'approve-mark-viewed-and-next)
+        (test-commands--wait)
+        (expect (approve-commands--viewed-state "README.md") :to-equal "VIEWED")
+        (expect (oref (magit-current-section) type) :to-be 'approve-file-entry-section)
+        (expect (oref (magit-current-section) value) :to-equal "assets/logo.png")))
+
+    (it "marks the files of a region that are not viewed, and goes on after them"
+      (test-commands--with-pr
+        (setq test-commands--answer #'test-commands--files-viewed-answer)
+        (test-commands--select-files 'approve-file-section "internal/engine/engine.go"
+                                     "internal/engine/scheduler.go")
+        (call-interactively #'approve-mark-viewed-and-next)
+        (expect (region-active-p) :to-be nil)
+        (test-commands--wait)
+        (expect (mapcar #'cdr (seq-filter (lambda (variable)
+                                            (string-prefix-p "path" (symbol-name (car variable))))
+                                          (cadr (test-commands--sent))))
+                :to-equal '("internal/engine/engine.go" "internal/engine/engine_test.go"
+                            "internal/engine/scheduler.go"))
+        (expect (oref (magit-current-section) value) :to-equal "internal/parser/lexer.go")))
+
+    (it "never marks a file not viewed"
+      (test-commands--with-pr
+        (test-commands--select-files 'approve-file-section "go.mod" "go.sum")
+        (call-interactively #'approve-mark-viewed-and-next)
+        (expect test-commands--requests :to-be nil)
+        (expect (approve-commands--viewed-state "go.sum") :to-equal "VIEWED")
+        (expect (oref (magit-current-section) value) :to-equal "internal/config/config.go")))
+
+    (it "stays on the last unviewed file, and says so"
+      (test-commands--with-pr
+        (setq test-commands--answer
+              (lambda (_) '((markFileAsViewed (pullRequest (__typename . "PullRequest") (id . "x"))))))
+        (test-commands--goto-section 'approve-file-section "scripts/release.sh")
+        (call-interactively #'approve-mark-viewed-and-next)
+        (test-commands--wait)
+        (expect (approve-commands--viewed-state "scripts/release.sh") :to-equal "VIEWED")
+        (expect (oref (magit-current-section) value) :to-equal "scripts/release.sh")
+        (expect 'message :to-have-been-called-with "Approve: no unviewed file after this")))
+
+    (it "says what the command needs elsewhere"
+      (test-commands--with-pr
+        (goto-char (point-min))
+        (expect (call-interactively #'approve-mark-viewed-and-next) :to-throw 'user-error))))
 
   (describe "c (approve-comment)"
     (it "comments on a line, in the pending review, and shows the thread under it"
@@ -779,13 +856,16 @@ The threads of parser.go are drawn once its diff is expanded."
 
 (describe "The keys"
   (it "bind the commands in the PR buffer"
-    (dolist (binding '(("v" . approve-toggle-viewed) ("c" . approve-comment)
+    (dolist (binding '(("u" . approve-toggle-viewed) ("U" . approve-mark-viewed-and-next)
+                       ("c" . approve-comment)
                        ("s" . approve-suggest) ("r" . approve-reply) ("R" . approve-resolve)
                        ("e" . approve-edit) ("k" . approve-delete)
                        ("C" . approve-comment-on-pr) ("S" . approve-submit-review)
                        ("X" . approve-discard-review) ("+" . approve-react)
                        ("H" . approve-hide)))
-      (expect (keymap-lookup approve-pr-mode-map (car binding)) :to-be (cdr binding))))
+      (expect (keymap-lookup approve-pr-mode-map (car binding)) :to-be (cdr binding)))
+    ;; Marking viewed left v for u (decision D67).
+    (expect (keymap-lookup approve-pr-mode-map "v") :to-be nil))
 
   (it "bind evil's keys for them, in normal and visual state"
     (let ((bound nil))
@@ -794,17 +874,21 @@ The threads of parser.go are drawn once its diff is expanded."
                 ((symbol-function 'evil-set-initial-state) #'ignore)
                 ((symbol-function 'evil-add-command-properties) #'ignore))
         (load "approve-evil" nil t))
-      (dolist (binding '(("x" . approve-toggle-viewed) ("c" . approve-comment)
+      (dolist (binding '(("u" . approve-toggle-viewed) ("U" . approve-mark-viewed-and-next)
+                         ("c" . approve-comment)
                          ("s" . approve-suggest) ("r" . approve-reply) ("R" . approve-resolve)
                          ("i" . approve-edit) ("D" . approve-delete)
                          ("C" . approve-comment-on-pr) ("S" . approve-submit-review)
                          ("X" . approve-discard-review) ("+" . approve-react)))
         (expect (member (list 'normal (car binding) (cdr binding)) bound) :to-be-truthy))
-      (dolist (binding '(("x" . approve-toggle-viewed) ("c" . approve-comment)
+      (dolist (binding '(("u" . approve-toggle-viewed) ("U" . approve-mark-viewed-and-next)
+                         ("c" . approve-comment)
                          ("s" . approve-suggest) ("r" . approve-reply)
                          ("C" . approve-comment-on-pr) ("] u" . approve-next-unviewed-file)
                          ("[ u" . approve-previous-unviewed-file)))
-        (expect (member (list 'visual (car binding) (cdr binding)) bound) :to-be-truthy)))))
+        (expect (member (list 'visual (car binding) (cdr binding)) bound) :to-be-truthy))
+      ;; Marking viewed left x for u (decision D67).
+      (expect (seq-find (lambda (binding) (equal (nth 1 binding) "x")) bound) :to-be nil))))
 
 (provide 'test-approve-commands)
 

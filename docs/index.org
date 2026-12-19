@@ -351,6 +351,13 @@ task only needs the files it touches.
   check failing=), "Ready to merge", or "Open" while GitHub works it
   out, from GitHub's =mergeStateStatus=.  =RET= on it opens the merge
   menu.  The header line and the lists keep their badges.
+- Asked for by the author on 2026-12-19 ([[file:decisions.org::*D67 Two keys mark a file viewed: u stays on it, U goes on to the next][D67]]): two keys mark a
+  file viewed, the same in Emacs and in evil.  =u= marks it, or not
+  viewed when it is, and stays on it; =U= marks it and goes on to the
+  next unviewed file: in the diff, expanded, in the file list, or in a
+  file view, which shows it.  =U= never marks a file not viewed.  Emacs's
+  =v= and evil's =x= are free; =approve-viewed-advance= is gone; the
+  fetch into the clones is =G= in the dispatches, no longer =U=.
 - Next step: the first task of [[file:roadmap.org::*Phase 8 — Notifications, polish, release][Phase 8]], =approve-notifications.el=
   and the filter transient.
 - On the same day the split layout and =L= ([[file:flows.org::*F18 Switch layout][F18]]) moved to a new last

@@ -54,7 +54,7 @@
 ;; reachable from its dispatch, with the key it has there; a few that
 ;; are seldom used have a key in the dispatch alone (# locks the
 ;; conversation).  In evil's normal and visual states the dispatches
-;; show normal state's keys (x toggles viewed, gr refreshes), which
+;; show normal state's keys (i edits, gr refreshes), which
 ;; approve-evil.el gives them as they open (`approve-menus--set-keys',
 ;; decision D17).
 ;;
@@ -446,8 +446,10 @@ In evil's normal and visual states, the keys are normal state's."
     ("b" approve-batch-suggestion
      :description approve-menus--batch-suggestion-description
      :inapt-if (lambda () (approve-action-why-not 'approve-batch-suggestion)))
-    ("v" "Toggle viewed" approve-toggle-viewed
+    ("u" "Toggle viewed" approve-toggle-viewed
      :inapt-if (lambda () (approve-action-why-not 'approve-toggle-viewed)))
+    ("U" "Viewed, then next file" approve-mark-viewed-and-next
+     :inapt-if (lambda () (approve-action-why-not 'approve-mark-viewed-and-next)))
     ("S" "Submit review…" approve-submit-review
      :inapt-if (lambda () (approve-action-why-not 'approve-submit-review)))
     ("X" "Discard pending review" approve-discard-review
@@ -539,8 +541,10 @@ the keys are normal state's."
      :inapt-if (lambda () (approve-action-why-not 'approve-comment)))
     ("s" "Suggest change" approve-suggest
      :inapt-if (lambda () (approve-action-why-not 'approve-suggest)))
-    ("v" "Toggle viewed" approve-toggle-viewed
-     :inapt-if (lambda () (approve-action-why-not 'approve-toggle-viewed)))]
+    ("u" "Toggle viewed" approve-toggle-viewed
+     :inapt-if (lambda () (approve-action-why-not 'approve-toggle-viewed)))
+    ("U" "Viewed, then next file" approve-mark-viewed-and-next
+     :inapt-if (lambda () (approve-action-why-not 'approve-mark-viewed-and-next)))]
    ["Threads on this line"
     ("r" "Reply" approve-reply
      :inapt-if (lambda () (approve-action-why-not 'approve-reply)))

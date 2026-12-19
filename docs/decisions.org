@@ -465,6 +465,10 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   =y= is a prefix of keys that copy a part of the pull request at point
   (=yy ys yS yd yr ya yu=), as in evil-collection's Magit ([[*D59 Copying in the dashboard: y is a prefix, in evil's normal state too][D59]]).
   Visual state's =y= still yanks; elsewhere, =y= stays evil's.
+- Amended (2026-12-19, by the author) :: Marking a file viewed is =u=,
+  and =U= marks it and goes on to the next unviewed file, in normal
+  and visual state as in Emacs ([[*D67 Two keys mark a file viewed: u stays on it, U goes on to the next][D67]]).  =x= is no longer
+  Approve's in evil.
 
 ** D22 Comments go into the pending review by default
 - Status :: proposed
@@ -1075,6 +1079,9 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   of its own leaves the user's branches alone.  Every clone gets the
   commits, since D37 asks every clone for a commit and a buffer's
   clone may be any of them.
+- Amended (2026-12-19, by the author) :: The dispatches' key is =G=:
+  =U= marks a file viewed and goes on to the next ([[*D67 Two keys mark a file viewed: u stays on it, U goes on to the next][D67]]), and a
+  dispatch shows what its buffer binds.
 
 ** D54 Filters on the diff, registered by the user, toggled from a menu
 - Status :: accepted (2026-11-21, by the author, who asked for it; he
@@ -1459,6 +1466,10 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   or show.  One request answers in about the time of one file, where
   one per file would take half a second each; it costs one request of
   the rate limit, not one per file.
+- Amended (2026-12-19, by the author) :: The key is =u= (=v= in Emacs
+  and =x= in evil before), and =approve-viewed-advance= is gone:
+  point stays on the files marked, and =U= marks those not viewed and
+  goes on to the next unviewed file after them ([[*D67 Two keys mark a file viewed: u stays on it, U goes on to the next][D67]]).
 ** D63 A new pull request's buffer is its control center: each part written from it
 - Status :: accepted (2026-12-04, by the author, who asked for the
   overview buffer as the control center: it opens alone, each part is
@@ -1665,6 +1676,54 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   with the others, Author to Status, and the verdict above the facts
   says what they add up to.  The header line stays short, as the
   author wanted: the title has the room.
+
+** D67 Two keys mark a file viewed: u stays on it, U goes on to the next
+- Status :: accepted (2026-12-19, by the author, who asked for two
+  commands, "mark as seen" and "mark as seen and move next", in place
+  of one key and an option.  He chose =u= and =U= in Emacs and in
+  evil, as =x= is a better key for discarding, and the free keys in
+  both are few; =U= never marks a file not viewed; the file view's =U=
+  shows the next unviewed file; =approve-viewed-advance= goes; the
+  fetch into the clones moves to =G=).  Amends [[*D17 Evil is supported, never required][D17]] (evil's =x=),
+  [[*D53 A pull request is fetched into its clones on the user's command][D53]] (its =U=) and [[*D62 Several files marked viewed at once: the region picks them, one request sends them][D62]] (=approve-viewed-advance=).
+- Decision ::
+  - =u= (=approve-toggle-viewed=) marks the file at point viewed, or
+    not viewed when it is, as =v= (evil =x=) did.  A file marked
+    viewed folds in the diff, and point stays on its heading.
+  - =U= (=approve-mark-viewed-and-next=) marks it viewed, folds it,
+    and goes to the next file that is not viewed (=DISMISSED=
+    counts as not viewed), expanded.  On a file viewed already it
+    marks nothing and goes on all the same: it never marks a file
+    not viewed.  In the file list it goes to the next unviewed
+    entry.  In a file view it shows the next unviewed file in its own
+    view, in the diff's order and through its filters ([[*D54 Filters on the diff, registered by the user, toggled from a menu][D54]], [[*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]),
+    its head, or its base when the pull request deletes it, as =F=
+    shows a file.  With no unviewed file after it, point stays on the
+    file and the echo area says so.  Point moves once GitHub has
+    answered ([[*D14 No optimistic updates][D14]]).
+  - A region works with both as D62 says: =u= toggles the files it
+    touches, =U= marks those not viewed and goes on after the last.
+    In evil's visual state =u= and =U= act on the selection
+    (=V ]u ]u u=).
+  - The keys are the same in Emacs and in evil's normal state.  In
+    evil, =u= (undo) and =U= edit text, which a read-only buffer
+    doesn't have, as =x= did; visual state's =u= and =U= change case.
+    Emacs's =v= and evil's =x= are free again; =X= stays the discard of
+    the pending review.
+  - =approve-viewed-advance= is gone: the key says whether to move.
+  - =U= was the fetch into the clones in the dispatches (D53); the
+    dispatch shows what the buffer binds ([[*D06 Menus are transients; everything is reachable from =?=][D06]]), so the fetch is =G=
+    in all three dispatches, the feedback mode's too, to keep one
+    letter.
+- Why :: Moving on or staying is a choice made file by file, not once
+  in an option: reading files in order wants =U=, checking off a file
+  read out of order wants =u=.  One letter for both, the capital
+  doing more, is how Approve's other pairs go (=r= =R=, =c= =C=).  =u=
+  and =U= are the only pair free in both Emacs's map and evil's normal
+  state without shadowing a motion, and they go with =]u= =[u=, the
+  moves between unviewed files.  A key that never unmarks can be
+  pressed again without undoing a mark, so it walks the files one
+  press each.
 
 ** D07 ghub, wrapped by approve-api
 - Status :: accepted (project.org)

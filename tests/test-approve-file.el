@@ -538,6 +538,45 @@ SHOWN is non-nil when the threads are drawn, not only the bubble."
       (expect (oref (magit-current-section) type) :to-be 'approve-file-section)
       (expect (oref (magit-current-section) value) :to-equal test-file--path)))
 
+  (it "marks the file viewed on U, and shows the next unviewed one (D67)"
+    (test-file--with-pr
+      (setq test-file--answer
+            (lambda (_) '((markFileAsViewed (pullRequest (__typename . "PullRequest") (id . "x"))))))
+      (let ((view (test-file--open "RIGHT" 3)))
+        (with-current-buffer view
+          (call-interactively #'approve-mark-viewed-and-next))
+        ;; parser_test.go comes next: changed since viewed, so not viewed.
+        (approve-test-wait-for
+         (lambda ()
+           (equal (plist-get (buffer-local-value 'approve-context-file (window-buffer)) :path)
+                  "internal/parser/parser_test.go")))
+        (let ((mark (seq-find (lambda (request)
+                                (equal (plist-get request :name)
+                                       "mutations/mark-file-as-viewed.graphql"))
+                              test-file--requests)))
+          (expect (alist-get 'path (plist-get mark :variables)) :to-equal test-file--path))
+        (with-current-buffer pr
+          (expect (approve-file--viewed-p test-file--path) :to-be t))
+        (expect (plist-get (buffer-local-value 'approve-context-file (window-buffer)) :side)
+                :to-equal "RIGHT")
+        ;; quit-window goes back to it.
+        (expect (buffer-live-p view) :to-be t))))
+
+  (it "finds the next unviewed file in the diff's order, and its first version"
+    (test-file--with-pr
+      ;; legacy.go, between them, is viewed.
+      (expect (approve-file-next-unviewed "internal/engine/engine_test.go")
+              :to-equal "internal/engine/scheduler.go")
+      (expect (approve-file-next-unviewed "scripts/release.sh") :to-be nil)
+      ;; A deleted file shows its base.
+      (expect (approve-file-first-side "internal/engine/legacy.go") :to-equal "LEFT")
+      (expect (approve-file-first-side test-file--path) :to-equal "RIGHT")
+      ;; In a view of the last, U says there is no file after it.
+      (spy-on 'message)
+      (with-current-buffer (test-file--open "RIGHT" nil "scripts/release.sh")
+        (expect (approve-file-show-next-unviewed) :to-be nil))
+      (expect 'message :to-have-been-called-with "Approve: no unviewed file after this")))
+
   (it "follows the pull request's head, and dies with its PR buffer"
     (test-file--with-pr
       (let ((view (test-file--open "RIGHT" 15)))
@@ -572,7 +611,7 @@ SHOWN is non-nil when the threads are drawn, not only the bubble."
         (walk (get 'approve-file-dispatch 'transient--layout))
         (collect approve-file-mode-map))
       (dolist (suffix suffixes)
-        ;; U, the fetch into the clones, is in the dispatch alone (D53).
+        ;; G, the fetch into the clones, is in the dispatch alone (D53).
         (expect (lookup-key approve-file-mode-map (kbd (plist-get suffix :key)))
                 :to-be (unless (eq (plist-get suffix :command) 'approve-fetch-pull-request)
                          (plist-get suffix :command))))
@@ -597,7 +636,8 @@ SHOWN is non-nil when the threads are drawn, not only the bubble."
                          (normal "g b" approve-file-toggle-version)
                          (normal "o" approve-browse)
                          (normal "g o" approve-browse)
-                         (normal "x" approve-toggle-viewed)
+                         (normal "u" approve-toggle-viewed)
+                         (normal "U" approve-mark-viewed-and-next)
                          (normal "r" approve-reply)
                          (normal "i" approve-edit)
                          (normal "D" approve-delete)

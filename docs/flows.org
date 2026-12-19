@@ -190,11 +190,13 @@ No network.  This is mostly magit-section plus jumps.
 #+end_example
 
 * F04 Mark a file viewed
-One file, or every file a region touches, in one request ([[file:decisions.org::*D62 Several files marked viewed at once: the region picks them, one request sends them][D62]]).
+One file, or every file a region touches, in one request ([[file:decisions.org::*D62 Several files marked viewed at once: the region picks them, one request sends them][D62]]).  =u=
+stays on the file; =U= goes on to the next unviewed one ([[file:decisions.org::*D67 Two keys mark a file viewed: u stays on it, U goes on to the next][D67]]).
 
 #+begin_example
- [user] v on a file heading, file entry, or any line inside a file's diff,
-        or on a region over several files (evil: V, ]u ]u …, x)
+ [user] u or U on a file heading, file entry, any line inside a file's
+        diff, or a file view; or on a region over several files
+        (evil: V, ]u ]u …, u)
         │
         ▼
      ◇ region touches files? ◇──yes──▶ those files ──┐
@@ -204,7 +206,8 @@ One file, or every file a region touches, in one request ([[file:decisions.org::
         │
         ▼
      ◇ state? ◇
-        ├─ all VIEWED ─────────────▶ unmark them all
+        ├─ all VIEWED, u ──────────▶ unmark them all
+        ├─ all VIEWED, U ──────────▶ send nothing ──▶ go on (below)
         └─ any UNVIEWED/DISMISSED ─▶ mark those viewed
         │
         ▼
@@ -219,13 +222,13 @@ One file, or every file a region touches, in one request ([[file:decisions.org::
         │                  (a file GitHub refuses stays, and is named;
         │                   none marked: the action fails)
         ▼
- ┌──────────────────────────────────────────┐
- │ marking viewed collapses the files and,  │
- │ when v was pressed in the diff and       │
- │ approve-viewed-advance is t (default),   │
- │ moves point to the next unviewed file    │
- │ after the last of them                   │
- └──────────────────────────────────────────┘
+ marking viewed collapses the files in the diff
+        │
+        ├─ u ─▶ point stays on the last of them
+        └─ U ─▶ go on: the next unviewed file after the last of them,
+                in the diff (expanded), the file list, or a file view
+                (shown in its own view); none: point stays, and the
+                echo area says "no unviewed file after this"
 #+end_example
 
 =DISMISSED= ("changed since viewed") is set by GitHub when new commits touch a
@@ -647,7 +650,7 @@ have.
  │ point on the same line as in the diff                  │
  └───────────────────────────┬────────────────────────────┘
                              ▼
- n/p change · ]t thread · TAB fold · b base/head · v viewed · c s comment (diff lines only)
+ n/p change · ]t thread · TAB fold · b base/head · u viewed · U viewed, next file · c s comment (diff lines only)
  r R e k + the line's threads (which one? when several) · RET the line in the diff · q back
 
  each redraw of the PR buffer redraws its file views
@@ -1006,7 +1009,7 @@ branch checked out.  Code lives in =approve-clone.el=.
      shows another of its PRs, this one is picked for it, as with P
 
 
- [user] U in the dispatch of the PR buffer, a file view or a clone's buffer
+ [user] G in the dispatch of the PR buffer, a file view or a clone's buffer
         │   (M-x approve-fetch-pull-request; no key of its own)
         ▼
      the clones of approve-clone-directories whose remotes name the base

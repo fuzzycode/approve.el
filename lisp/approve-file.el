@@ -34,7 +34,9 @@
 ;;   *approve-file: acme/rocket internal/parser/parser.go @ 6ffac57*
 ;;
 ;; - `approve-file-show' shows a version of a changed file; RET on a
-;;   diff line and F on a file (`approve-visit-file') call it.  The
+;;   diff line and F on a file (`approve-visit-file') call it, and so
+;;   does U, which goes on to the next unviewed file once this one is
+;;   marked viewed (`approve-file-show-next-unviewed', decision D67).  The
 ;;   text is the file at the commit, fetched through the API
 ;;   (`approve-query-blob') and kept for the session by repository,
 ;;   commit and path (`approve-file-fetch'); C-u g forgets it.
@@ -83,6 +85,7 @@
 (require 'approve-faces)
 (require 'approve-icons)
 (require 'approve-render)
+(require 'approve-sections)
 (require 'approve-thread)
 (require 'approve-pr)
 (require 'approve-diff)
@@ -273,6 +276,12 @@ changed looks the same in the store."
            (format "%s is new in this pull request: it has no base version" path))
           ((and (equal side "RIGHT") (equal (alist-get 'changeType file) "DELETED"))
            (format "%s is deleted by this pull request: it has no head version" path)))))
+
+(defun approve-file-first-side (path)
+  "Return the side a view of the changed file PATH shows first.
+That is its head, \"RIGHT\", or its base, \"LEFT\", when the pull
+request deletes it."
+  (if (equal (alist-get 'changeType (approve-file--pr-file path)) "DELETED") "LEFT" "RIGHT"))
 
 (defun approve-file--hunks (path)
   "Return the parsed patch of the changed file PATH, from the store."
@@ -801,11 +810,10 @@ such version."
                                                 (approve-context-of-sections))))
                       (user-error "Put point on a file or a line of the diff")))
          (path (plist-get context :path))
-         (deleted (equal (alist-get 'changeType (approve-file--pr-file path)) "DELETED"))
          (target (if (and (memq (plist-get context :kind) '(line lines thread code))
                           (plist-get context :line))
                      (list path (plist-get context :side) (plist-get context :line))
-                   (list path (if deleted "LEFT" "RIGHT") nil))))
+                   (list path (approve-file-first-side path) nil))))
     (when-let* ((why (approve-file--why-not path (nth 1 target))))
       (user-error "%s" why))
     target))
@@ -820,6 +828,30 @@ on the line.  On a file, its head (its base when it was deleted) at
 the first change.  \\<approve-file-mode-map>\\[approve-file-toggle-version] shows the other version there."
   (interactive)
   (apply #'approve-file-show (approve-file--visit-preflight)))
+
+(defun approve-file-next-unviewed (path)
+  "Return the first changed file after PATH that is not viewed, or nil.
+The files are those the diff draws, in its order (decisions D54 and
+D58); when its filters hide PATH, the first of them that is not
+viewed."
+  (let* ((paths (mapcar (lambda (file) (alist-get 'path file))
+                        (approve-sections-diff-files)))
+         (here (member path paths)))
+    (seq-find (lambda (each) (not (approve-file--viewed-p each)))
+              (if here (cdr here) paths))))
+
+(defun approve-file-show-next-unviewed ()
+  "Show the changed file after this view's that is not viewed (decision D67).
+It is shown as \\[approve-visit-file] shows a file: its head, its base when
+the pull request deletes it, at the first change, in its own view.
+Return its path, or nil when no file after this one is unviewed,
+which the echo area says."
+  (approve-file--check)
+  (if-let* ((path (approve-file-next-unviewed (plist-get approve-context-file :path))))
+      (progn (approve-file-show path (approve-file-first-side path))
+             path)
+    (message "Approve: no unviewed file after this")
+    nil))
 
 (defun approve-file-next-change ()
   "Move to the next change the pull request made in the file."

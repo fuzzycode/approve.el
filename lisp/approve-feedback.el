@@ -106,7 +106,7 @@
 ;;   (`approve-feedback-visit-pr') shows the PR buffer at the line at
 ;;   point.  n and p go on to the pull request's next file with an
 ;;   unresolved thread, in the clone.
-;; - `approve-fetch-pull-request', U in the dispatches of the PR
+;; - `approve-fetch-pull-request', G in the dispatches of the PR
 ;;   buffer, the file view and the mode, fetches the pull request's
 ;;   commits into every clone of its repository (D53), or says there
 ;;   is none; the mode's buffers then compare the clone again.
@@ -2393,7 +2393,7 @@ same key."
     ("RET" "The PR buffer, at this line" approve-feedback-visit-pr
      :inapt-if (lambda () (approve-action-why-not 'approve-feedback-visit-pr)))
     ("P" "Pick another pull request" approve-clone-pick-pull-request)
-    ("U" "Fetch into your clones" approve-fetch-pull-request)
+    ("G" "Fetch into your clones" approve-fetch-pull-request)
     ("g" "Refresh" approve-feedback-refresh)
     ("o" "Open in browser" approve-browse)
     ("S" "Submit review…" approve-submit-review
@@ -2415,19 +2415,20 @@ same key."
   (approve-action-why-not 'approve-feedback-visit-file))
 
 ;; The dispatches of the PR buffer and the file view list f, as their
-;; buffers bind it (decisions D06 and D46), and U, which has no key
-;; of its own (D53).  They go after commands, not keys: in evil's
-;; states the dispatches have other keys (`approve-menus--set-keys').
+;; buffers bind it (decisions D06 and D46), and G, which has no key
+;; of its own (D53; U until marking viewed took it, D67).  They go
+;; after commands, not keys: in evil's states the dispatches have
+;; other keys (`approve-menus--set-keys').
 (transient-append-suffix 'approve-dispatch 'approve-fold-others
   '("f" "Your file (clone)" approve-feedback-visit-file
     :inapt-if approve-feedback--visit-file-inapt-p))
 (transient-append-suffix 'approve-dispatch 'approve-feedback-visit-file
-  '("U" "Fetch into your clones" approve-fetch-pull-request))
+  '("G" "Fetch into your clones" approve-fetch-pull-request))
 (transient-append-suffix 'approve-file-dispatch 'approve-copy
   '("f" "Your file (clone)" approve-feedback-visit-file
     :inapt-if approve-feedback--visit-file-inapt-p))
 (transient-append-suffix 'approve-file-dispatch 'approve-feedback-visit-file
-  '("U" "Fetch into your clones" approve-fetch-pull-request))
+  '("G" "Fetch into your clones" approve-fetch-pull-request))
 
 (defun approve-feedback-unload-function ()
   "Stop following the focus, as `unload-feature' unloads this file.

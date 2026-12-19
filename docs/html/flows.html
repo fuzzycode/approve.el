@@ -952,239 +952,298 @@ its data arrives, and one failure only marks its own section.</p>
 </section>
 
 <section class="shot" id="F04">
-<h2>F04 Mark a file viewed <span class="ref">v · Phase 2</span></h2>
-<p>One file, or every file a region touches, in one request (D62).</p>
+<h2>F04 Mark a file viewed <span class="ref">u U · Phase 2</span></h2>
+<p>One file, or every file a region touches, in one request (D62). <code>u</code> stays on the file; <code>U</code> goes on to the next unviewed one (D67).</p>
 <div class="flow">
-<svg width="587pt" height="817pt"
- viewBox="0.00 0.00 587.00 817.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-<g id="F04-graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 805.73)">
+<svg width="641pt" height="1042pt"
+ viewBox="0.00 0.00 641.00 1042.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="F04-graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 1031.12)">
 <title>F04</title>
 <!-- u -->
 <g id="F04-node1" class="node user">
 <title>u</title>
-<path fill="#2a283e" stroke="#f6c177" stroke-width="1.4" d="M346.66,-794.93C346.66,-794.93 87.25,-794.93 87.25,-794.93 81.25,-794.93 75.25,-788.93 75.25,-782.93 75.25,-782.93 75.25,-738.29 75.25,-738.29 75.25,-732.29 81.25,-726.29 87.25,-726.29 87.25,-726.29 346.66,-726.29 346.66,-726.29 352.66,-726.29 358.66,-732.29 358.66,-738.29 358.66,-738.29 358.66,-782.93 358.66,-782.93 358.66,-788.93 352.66,-794.93 346.66,-794.93"/>
-<text xml:space="preserve" text-anchor="middle" x="216.96" y="-780.16" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">[user] v on a file heading, file entry,</text>
-<text xml:space="preserve" text-anchor="middle" x="216.96" y="-765.16" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">or any line inside a file&#39;s diff,</text>
-<text xml:space="preserve" text-anchor="middle" x="216.96" y="-750.16" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">or on a region over several files</text>
-<text xml:space="preserve" text-anchor="middle" x="216.96" y="-735.16" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">(evil: V, ]u ]u …, x)</text>
+<path fill="#2a283e" stroke="#f6c177" stroke-width="1.4" d="M318.66,-1020.32C318.66,-1020.32 12,-1020.32 12,-1020.32 6,-1020.32 0,-1014.32 0,-1008.32 0,-1008.32 0,-963.68 0,-963.68 0,-957.68 6,-951.68 12,-951.68 12,-951.68 318.66,-951.68 318.66,-951.68 324.66,-951.68 330.66,-957.68 330.66,-963.68 330.66,-963.68 330.66,-1008.32 330.66,-1008.32 330.66,-1014.32 324.66,-1020.32 318.66,-1020.32"/>
+<text xml:space="preserve" text-anchor="middle" x="165.33" y="-1005.55" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">[user] u or U on a file heading, file entry,</text>
+<text xml:space="preserve" text-anchor="middle" x="165.33" y="-990.55" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">any line inside a file&#39;s diff, or a file view;</text>
+<text xml:space="preserve" text-anchor="middle" x="165.33" y="-975.55" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">or on a region over several files</text>
+<text xml:space="preserve" text-anchor="middle" x="165.33" y="-960.55" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">(evil: V, ]u ]u …, u)</text>
 </g>
 <!-- reg -->
 <g id="F04-node2" class="node dec">
 <title>reg</title>
-<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="349.15,-677.99 283.05,-697.29 150.86,-697.29 84.76,-677.99 150.86,-658.69 283.05,-658.69 349.15,-677.99"/>
-<text xml:space="preserve" text-anchor="middle" x="216.96" y="-675.04" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">region touches files?</text>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="297.53,-903.37 231.43,-922.68 99.23,-922.68 33.13,-903.37 99.23,-884.07 231.43,-884.07 297.53,-903.37"/>
+<text xml:space="preserve" text-anchor="middle" x="165.33" y="-900.42" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">region touches files?</text>
 </g>
 <!-- u&#45;&gt;reg -->
 <g id="F04-edge1" class="edge">
 <title>u&#45;&gt;reg</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M216.96,-725.89C216.96,-719.39 216.96,-712.67 216.96,-706.4"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="219.41,-706.45 216.96,-699.45 214.51,-706.45 219.41,-706.45"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M165.33,-951.27C165.33,-944.78 165.33,-938.05 165.33,-931.79"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="167.78,-931.84 165.33,-924.84 162.88,-931.84 167.78,-931.84"/>
 </g>
 <!-- files -->
 <g id="F04-node3" class="node act">
 <title>files</title>
-<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M198.53,-617.19C198.53,-617.19 79.38,-617.19 79.38,-617.19 75.44,-617.19 71.5,-613.25 71.5,-609.31 71.5,-609.31 71.5,-601.43 71.5,-601.43 71.5,-597.49 75.44,-593.55 79.38,-593.55 79.38,-593.55 198.53,-593.55 198.53,-593.55 202.47,-593.55 206.41,-597.49 206.41,-601.43 206.41,-601.43 206.41,-609.31 206.41,-609.31 206.41,-613.25 202.47,-617.19 198.53,-617.19"/>
-<text xml:space="preserve" text-anchor="middle" x="138.96" y="-602.42" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">those files (D62)</text>
+<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M146.91,-842.57C146.91,-842.57 27.76,-842.57 27.76,-842.57 23.82,-842.57 19.88,-838.63 19.88,-834.69 19.88,-834.69 19.88,-826.81 19.88,-826.81 19.88,-822.87 23.82,-818.93 27.76,-818.93 27.76,-818.93 146.91,-818.93 146.91,-818.93 150.85,-818.93 154.79,-822.87 154.79,-826.81 154.79,-826.81 154.79,-834.69 154.79,-834.69 154.79,-838.63 150.84,-842.57 146.91,-842.57"/>
+<text xml:space="preserve" text-anchor="middle" x="87.33" y="-827.8" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">those files (D62)</text>
 </g>
 <!-- reg&#45;&gt;files -->
 <g id="F04-edge2" class="edge yes">
 <title>reg&#45;&gt;files</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M196.05,-658.06C184.13,-647.27 169.31,-633.85 157.76,-623.39"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="159.56,-621.72 152.73,-618.84 156.27,-625.35 159.56,-621.72"/>
-<text xml:space="preserve" text-anchor="middle" x="192.29" y="-635.19" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M144.43,-883.45C132.51,-872.66 117.69,-859.24 106.14,-848.78"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="107.94,-847.1 101.1,-844.22 104.65,-850.74 107.94,-847.1"/>
+<text xml:space="preserve" text-anchor="middle" x="140.67" y="-860.57" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
 </g>
 <!-- here -->
 <g id="F04-node4" class="node act">
 <title>here</title>
-<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M355.53,-617.19C355.53,-617.19 236.38,-617.19 236.38,-617.19 232.44,-617.19 228.5,-613.25 228.5,-609.31 228.5,-609.31 228.5,-601.43 228.5,-601.43 228.5,-597.49 232.44,-593.55 236.38,-593.55 236.38,-593.55 355.53,-593.55 355.53,-593.55 359.47,-593.55 363.41,-597.49 363.41,-601.43 363.41,-601.43 363.41,-609.31 363.41,-609.31 363.41,-613.25 359.47,-617.19 355.53,-617.19"/>
-<text xml:space="preserve" text-anchor="middle" x="295.96" y="-602.42" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">the file at point</text>
+<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M303.9,-842.57C303.9,-842.57 184.76,-842.57 184.76,-842.57 180.82,-842.57 176.88,-838.63 176.88,-834.69 176.88,-834.69 176.88,-826.81 176.88,-826.81 176.88,-822.87 180.82,-818.93 184.76,-818.93 184.76,-818.93 303.9,-818.93 303.9,-818.93 307.85,-818.93 311.79,-822.87 311.79,-826.81 311.79,-826.81 311.79,-834.69 311.79,-834.69 311.79,-838.63 307.85,-842.57 303.9,-842.57"/>
+<text xml:space="preserve" text-anchor="middle" x="244.33" y="-827.8" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">the file at point</text>
 </g>
 <!-- reg&#45;&gt;here -->
 <g id="F04-edge3" class="edge no">
 <title>reg&#45;&gt;here</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M238.13,-658.06C250.2,-647.27 265.21,-633.85 276.91,-623.39"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="278.43,-625.32 282.01,-618.83 275.16,-621.67 278.43,-625.32"/>
-<text xml:space="preserve" text-anchor="middle" x="277.15" y="-635.19" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M186.5,-883.45C198.57,-872.66 213.58,-859.24 225.28,-848.78"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="226.8,-850.71 230.39,-844.21 223.54,-847.05 226.8,-850.71"/>
+<text xml:space="preserve" text-anchor="middle" x="225.52" y="-860.57" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
 </g>
 <!-- st -->
 <g id="F04-node5" class="node dec">
 <title>st</title>
-<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="294.04,-545.23 255.5,-564.53 178.41,-564.53 139.87,-545.23 178.41,-525.93 255.5,-525.93 294.04,-545.23"/>
-<text xml:space="preserve" text-anchor="middle" x="216.96" y="-542.28" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">all VIEWED?</text>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="242.42,-770.61 203.87,-789.91 126.79,-789.91 88.24,-770.61 126.79,-751.31 203.87,-751.31 242.42,-770.61"/>
+<text xml:space="preserve" text-anchor="middle" x="165.33" y="-767.66" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">all VIEWED?</text>
 </g>
 <!-- files&#45;&gt;st -->
 <g id="F04-edge4" class="edge">
 <title>files&#45;&gt;st</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M154.37,-592.88C163.11,-586.37 174.38,-577.96 184.94,-570.09"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="186.15,-572.25 190.3,-566.1 183.22,-568.32 186.15,-572.25"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M102.74,-818.27C111.48,-811.75 122.75,-803.35 133.32,-795.47"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="134.52,-797.63 138.67,-791.48 131.59,-793.7 134.52,-797.63"/>
 </g>
 <!-- here&#45;&gt;st -->
 <g id="F04-edge5" class="edge">
 <title>here&#45;&gt;st</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M280.35,-592.88C271.49,-586.37 260.08,-577.96 249.38,-570.09"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="251.03,-568.27 243.94,-566.09 248.13,-572.21 251.03,-568.27"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M228.72,-818.27C219.87,-811.75 208.45,-803.35 197.75,-795.47"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="199.41,-793.65 192.32,-791.47 196.5,-797.6 199.41,-793.65"/>
 </g>
-<!-- unmark -->
-<g id="F04-node6" class="node act">
-<title>unmark</title>
-<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M269.78,-476.91C269.78,-476.91 164.13,-476.91 164.13,-476.91 160.19,-476.91 156.25,-472.97 156.25,-469.03 156.25,-469.03 156.25,-461.15 156.25,-461.15 156.25,-457.21 160.19,-453.27 164.13,-453.27 164.13,-453.27 269.78,-453.27 269.78,-453.27 273.72,-453.27 277.66,-457.21 277.66,-461.15 277.66,-461.15 277.66,-469.03 277.66,-469.03 277.66,-472.97 273.72,-476.91 269.78,-476.91"/>
-<text xml:space="preserve" text-anchor="middle" x="216.96" y="-462.14" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">unmark them all</text>
+<!-- key -->
+<g id="F04-node6" class="node dec">
+<title>key</title>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="220.37,-690.47 192.85,-709.77 137.81,-709.77 110.29,-690.47 137.81,-671.17 192.85,-671.17 220.37,-690.47"/>
+<text xml:space="preserve" text-anchor="middle" x="165.33" y="-687.52" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">u or U?</text>
 </g>
-<!-- st&#45;&gt;unmark -->
+<!-- st&#45;&gt;key -->
 <g id="F04-edge6" class="edge yes">
-<title>st&#45;&gt;unmark</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M216.96,-525.31C216.96,-513.36 216.96,-497.95 216.96,-485.84"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="219.41,-486.16 216.96,-479.16 214.51,-486.16 219.41,-486.16"/>
-<text xml:space="preserve" text-anchor="middle" x="228.96" y="-502.41" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
+<title>st&#45;&gt;key</title>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M165.33,-750.7C165.33,-741.19 165.33,-729.5 165.33,-719.02"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="167.78,-719.03 165.33,-712.03 162.88,-719.03 167.78,-719.03"/>
+<text xml:space="preserve" text-anchor="middle" x="177.33" y="-727.79" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
 </g>
 <!-- mark -->
-<g id="F04-node7" class="node act">
+<g id="F04-node8" class="node act">
 <title>mark</title>
-<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M449.91,-484.41C449.91,-484.41 312,-484.41 312,-484.41 306,-484.41 300,-478.41 300,-472.41 300,-472.41 300,-457.77 300,-457.77 300,-451.77 306,-445.77 312,-445.77 312,-445.77 449.91,-445.77 449.91,-445.77 455.91,-445.77 461.91,-451.77 461.91,-457.77 461.91,-457.77 461.91,-472.41 461.91,-472.41 461.91,-478.41 455.91,-484.41 449.91,-484.41"/>
-<text xml:space="preserve" text-anchor="middle" x="380.96" y="-469.64" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">mark those UNVIEWED /</text>
-<text xml:space="preserve" text-anchor="middle" x="380.96" y="-454.64" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">DISMISSED viewed</text>
+<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M424.29,-709.79C424.29,-709.79 286.38,-709.79 286.38,-709.79 280.38,-709.79 274.38,-703.79 274.38,-697.79 274.38,-697.79 274.38,-683.15 274.38,-683.15 274.38,-677.15 280.38,-671.15 286.38,-671.15 286.38,-671.15 424.29,-671.15 424.29,-671.15 430.29,-671.15 436.29,-677.15 436.29,-683.15 436.29,-683.15 436.29,-697.79 436.29,-697.79 436.29,-703.79 430.29,-709.79 424.29,-709.79"/>
+<text xml:space="preserve" text-anchor="middle" x="355.33" y="-695.02" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">mark those UNVIEWED /</text>
+<text xml:space="preserve" text-anchor="middle" x="355.33" y="-680.02" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">DISMISSED viewed</text>
 </g>
 <!-- st&#45;&gt;mark -->
 <g id="F04-edge7" class="edge no">
 <title>st&#45;&gt;mark</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M255.82,-525.71C279.07,-514.63 308.78,-500.48 333.42,-488.74"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="334.32,-491.02 339.59,-485.8 332.22,-486.6 334.32,-491.02"/>
-<text xml:space="preserve" text-anchor="middle" x="317.77" y="-502.41" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M207.03,-752.46C234.8,-741.04 271.57,-725.92 301.54,-713.59"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="302.18,-715.98 307.73,-711.05 300.32,-711.45 302.18,-715.98"/>
+<text xml:space="preserve" text-anchor="middle" x="280.71" y="-727.79" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
+</g>
+<!-- unmark -->
+<g id="F04-node7" class="node act">
+<title>unmark</title>
+<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M313.15,-629.65C313.15,-629.65 207.51,-629.65 207.51,-629.65 203.57,-629.65 199.63,-625.71 199.63,-621.77 199.63,-621.77 199.63,-613.89 199.63,-613.89 199.63,-609.95 203.57,-606.01 207.51,-606.01 207.51,-606.01 313.15,-606.01 313.15,-606.01 317.1,-606.01 321.04,-609.95 321.04,-613.89 321.04,-613.89 321.04,-621.77 321.04,-621.77 321.04,-625.71 317.1,-629.65 313.15,-629.65"/>
+<text xml:space="preserve" text-anchor="middle" x="260.33" y="-614.88" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">unmark them all</text>
+</g>
+<!-- key&#45;&gt;unmark -->
+<g id="F04-edge8" class="edge">
+<title>key&#45;&gt;unmark</title>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M190.79,-670.54C205.48,-659.61 223.8,-646 237.94,-635.48"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="239.3,-637.52 243.46,-631.38 236.38,-633.59 239.3,-637.52"/>
+<text xml:space="preserve" text-anchor="middle" x="229.89" y="-647.65" font-family="JetBrains Mono" font-size="10.00" fill="#908caa">u</text>
+</g>
+<!-- next -->
+<g id="F04-node18" class="node ok">
+<title>next</title>
+<path fill="#2a273f" stroke="#9ccfd8" stroke-width="1.4" d="M328.41,-68.64C328.41,-68.64 62.25,-68.64 62.25,-68.64 56.25,-68.64 50.25,-62.64 50.25,-56.64 50.25,-56.64 50.25,-12 50.25,-12 50.25,-6 56.25,0 62.25,0 62.25,0 328.41,0 328.41,0 334.41,0 340.41,-6 340.41,-12 340.41,-12 340.41,-56.64 340.41,-56.64 340.41,-62.64 334.41,-68.64 328.41,-68.64"/>
+<text xml:space="preserve" text-anchor="middle" x="195.33" y="-53.87" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">U: the next unviewed file after them</text>
+<text xml:space="preserve" text-anchor="middle" x="195.33" y="-38.87" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">in the diff (expanded), the file list,</text>
+<text xml:space="preserve" text-anchor="middle" x="195.33" y="-23.87" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">or a file view (its own view) · none:</text>
+<text xml:space="preserve" text-anchor="middle" x="195.33" y="-8.87" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">point stays, the echo area says so (D67)</text>
+</g>
+<!-- key&#45;&gt;next -->
+<g id="F04-edge9" class="edge">
+<title>key&#45;&gt;next</title>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M165.33,-670.58C165.33,-656.36 165.33,-636.37 165.33,-618.83 165.33,-618.83 165.33,-618.83 165.33,-128.44 165.33,-111.09 170.11,-92.75 175.85,-76.98"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="178.05,-78.09 178.27,-70.68 173.48,-76.33 178.05,-78.09"/>
+<text xml:space="preserve" text-anchor="middle" x="210.33" y="-367.13" font-family="JetBrains Mono" font-size="10.00" fill="#908caa">U: send nothing</text>
 </g>
 <!-- one -->
-<g id="F04-node8" class="node dec">
+<g id="F04-node9" class="node dec">
 <title>one</title>
-<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="364.02,-397.47 330.99,-416.77 264.92,-416.77 231.89,-397.47 264.92,-378.16 330.99,-378.16 364.02,-397.47"/>
-<text xml:space="preserve" text-anchor="middle" x="297.96" y="-394.52" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">one file?</text>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="409.39,-557.71 376.36,-577.01 310.3,-577.01 277.27,-557.71 310.3,-538.41 376.36,-538.41 409.39,-557.71"/>
+<text xml:space="preserve" text-anchor="middle" x="343.33" y="-554.76" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">one file?</text>
 </g>
 <!-- unmark&#45;&gt;one -->
-<g id="F04-edge8" class="edge">
+<g id="F04-edge10" class="edge">
 <title>unmark&#45;&gt;one</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M231.06,-452.66C241.24,-444.42 255.34,-432.99 267.98,-422.75"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="269.51,-424.66 273.41,-418.35 266.43,-420.86 269.51,-424.66"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M276.73,-605.35C286.12,-598.77 298.25,-590.28 309.59,-582.34"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="310.69,-584.55 315.02,-578.53 307.88,-580.54 310.69,-584.55"/>
 </g>
 <!-- mark&#45;&gt;one -->
-<g id="F04-edge9" class="edge">
+<g id="F04-edge11" class="edge">
 <title>mark&#45;&gt;one</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M356.95,-445.11C348.09,-438.1 337.92,-430.07 328.56,-422.66"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="330.34,-420.95 323.33,-418.53 327.3,-424.79 330.34,-420.95"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M353.59,-670.46C351.55,-648.25 348.16,-611.34 345.84,-586.06"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="348.28,-585.88 345.2,-579.13 343.4,-586.33 348.28,-585.88"/>
 </g>
 <!-- single -->
-<g id="F04-node9" class="node api">
+<g id="F04-node10" class="node api">
 <title>single</title>
-<polygon fill="#2a273f" stroke="#3e8fb0" stroke-width="1.4" points="268.79,-329.16 127.13,-329.16 127.13,-290.52 268.79,-290.52 268.79,-329.16"/>
-<text xml:space="preserve" text-anchor="middle" x="197.96" y="-314.39" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">markFileAsViewed /</text>
-<text xml:space="preserve" text-anchor="middle" x="197.96" y="-299.39" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">unmarkFileAsViewed</text>
+<polygon fill="#2a273f" stroke="#3e8fb0" stroke-width="1.4" points="580.16,-489.41 438.5,-489.41 438.5,-450.77 580.16,-450.77 580.16,-489.41"/>
+<text xml:space="preserve" text-anchor="middle" x="509.33" y="-474.64" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">markFileAsViewed /</text>
+<text xml:space="preserve" text-anchor="middle" x="509.33" y="-459.64" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">unmarkFileAsViewed</text>
 </g>
 <!-- one&#45;&gt;single -->
-<g id="F04-edge10" class="edge yes">
+<g id="F04-edge12" class="edge yes">
 <title>one&#45;&gt;single</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M276.26,-377.89C261.68,-365.41 242.32,-348.83 226.5,-335.28"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="228.25,-333.56 221.34,-330.86 225.06,-337.28 228.25,-333.56"/>
-<text xml:space="preserve" text-anchor="middle" x="271.85" y="-354.66" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M378.13,-538.76C403.31,-525.77 437.55,-508.11 464.73,-494.09"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="465.85,-496.27 470.95,-490.89 463.6,-491.92 465.85,-496.27"/>
+<text xml:space="preserve" text-anchor="middle" x="443.31" y="-514.91" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
 </g>
 <!-- batch -->
-<g id="F04-node10" class="node api">
+<g id="F04-node11" class="node api">
 <title>batch</title>
-<polygon fill="#2a273f" stroke="#3e8fb0" stroke-width="1.4" points="506.91,-336.66 291,-336.66 291,-283.02 506.91,-283.02 506.91,-336.66"/>
-<text xml:space="preserve" text-anchor="middle" x="398.96" y="-321.89" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">one request, a field per file</text>
-<text xml:space="preserve" text-anchor="middle" x="398.96" y="-306.89" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">(file0: markFileAsViewed …)</text>
-<text xml:space="preserve" text-anchor="middle" x="398.96" y="-291.89" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">≤ 100 files a request</text>
+<polygon fill="#2a273f" stroke="#3e8fb0" stroke-width="1.4" points="416.29,-496.91 200.38,-496.91 200.38,-443.27 416.29,-443.27 416.29,-496.91"/>
+<text xml:space="preserve" text-anchor="middle" x="308.33" y="-482.14" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">one request, a field per file</text>
+<text xml:space="preserve" text-anchor="middle" x="308.33" y="-467.14" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">(file0: markFileAsViewed …)</text>
+<text xml:space="preserve" text-anchor="middle" x="308.33" y="-452.14" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">≤ 100 files a request</text>
 </g>
 <!-- one&#45;&gt;batch -->
-<g id="F04-edge11" class="edge no">
+<g id="F04-edge13" class="edge no">
 <title>one&#45;&gt;batch</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M319.87,-377.89C331.94,-367.66 347.25,-354.68 361.18,-342.87"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="362.75,-344.75 366.5,-338.36 359.58,-341.01 362.75,-344.75"/>
-<text xml:space="preserve" text-anchor="middle" x="360.48" y="-354.66" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M328.88,-537.9C326.07,-533.63 323.37,-529 321.33,-524.41 318.75,-518.6 316.63,-512.2 314.91,-505.91"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="317.31,-505.43 313.24,-499.23 312.56,-506.62 317.31,-505.43"/>
+<text xml:space="preserve" text-anchor="middle" x="330.33" y="-514.91" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
 </g>
 <!-- pipe -->
-<g id="F04-node11" class="node goto">
+<g id="F04-node12" class="node goto">
 <title>pipe</title>
-<g id="F04-a_node11"><a xlink:href="#F00" xlink:title="via F00 (no text)" target="_top">
-<path fill="none" stroke="#c4a7e7" stroke-width="1.4" stroke-dasharray="5,2" d="M357.53,-254.02C357.53,-254.02 238.38,-254.02 238.38,-254.02 234.44,-254.02 230.5,-250.08 230.5,-246.14 230.5,-246.14 230.5,-238.26 230.5,-238.26 230.5,-234.32 234.44,-230.38 238.38,-230.38 238.38,-230.38 357.53,-230.38 357.53,-230.38 361.47,-230.38 365.41,-234.32 365.41,-238.26 365.41,-238.26 365.41,-246.14 365.41,-246.14 365.41,-250.08 361.47,-254.02 357.53,-254.02"/>
-<text xml:space="preserve" text-anchor="middle" x="297.96" y="-239.25" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">via F00 (no text)</text>
+<g id="F04-a_node12"><a xlink:href="#F00" xlink:title="via F00 (no text)" target="_top">
+<path fill="none" stroke="#c4a7e7" stroke-width="1.4" stroke-dasharray="5,2" d="M446.91,-414.27C446.91,-414.27 327.76,-414.27 327.76,-414.27 323.82,-414.27 319.88,-410.33 319.88,-406.39 319.88,-406.39 319.88,-398.51 319.88,-398.51 319.88,-394.57 323.82,-390.63 327.76,-390.63 327.76,-390.63 446.91,-390.63 446.91,-390.63 450.85,-390.63 454.79,-394.57 454.79,-398.51 454.79,-398.51 454.79,-406.39 454.79,-406.39 454.79,-410.33 450.85,-414.27 446.91,-414.27"/>
+<text xml:space="preserve" text-anchor="middle" x="387.33" y="-399.5" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">via F00 (no text)</text>
 </a>
 </g>
 </g>
 <!-- single&#45;&gt;pipe -->
-<g id="F04-edge12" class="edge">
+<g id="F04-edge14" class="edge">
 <title>single&#45;&gt;pipe</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M226.88,-289.86C241.71,-280.12 259.58,-268.39 273.69,-259.13"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="274.66,-261.43 279.17,-255.54 271.97,-257.33 274.66,-261.43"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M474.04,-450.1C455.61,-440.19 433.35,-428.21 416,-418.87"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="417.32,-416.8 410,-415.64 415,-421.12 417.32,-416.8"/>
 </g>
 <!-- batch&#45;&gt;pipe -->
-<g id="F04-edge13" class="edge">
+<g id="F04-edge15" class="edge">
 <title>batch&#45;&gt;pipe</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M358.17,-282.33C346.18,-274.55 333.44,-266.27 322.78,-259.34"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="324.15,-257.31 316.95,-255.55 321.48,-261.42 324.15,-257.31"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M340.01,-442.77C349.13,-435.19 358.83,-427.13 367.06,-420.29"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="368.37,-422.39 372.18,-416.03 365.23,-418.62 368.37,-422.39"/>
 </g>
 <!-- patch -->
-<g id="F04-node12" class="node act">
+<g id="F04-node13" class="node act">
 <title>patch</title>
-<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M434.41,-201.38C434.41,-201.38 161.5,-201.38 161.5,-201.38 155.5,-201.38 149.5,-195.38 149.5,-189.38 149.5,-189.38 149.5,-174.74 149.5,-174.74 149.5,-168.74 155.5,-162.74 161.5,-162.74 161.5,-162.74 434.41,-162.74 434.41,-162.74 440.41,-162.74 446.41,-168.74 446.41,-174.74 446.41,-174.74 446.41,-189.38 446.41,-189.38 446.41,-195.38 440.41,-201.38 434.41,-201.38"/>
-<text xml:space="preserve" text-anchor="middle" x="297.96" y="-186.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">patch viewerViewedState · redraw</text>
-<text xml:space="preserve" text-anchor="middle" x="297.96" y="-171.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">a file GitHub refuses stays, and is named</text>
+<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M523.79,-349.13C523.79,-349.13 250.88,-349.13 250.88,-349.13 244.88,-349.13 238.88,-343.13 238.88,-337.13 238.88,-337.13 238.88,-322.49 238.88,-322.49 238.88,-316.49 244.88,-310.49 250.88,-310.49 250.88,-310.49 523.79,-310.49 523.79,-310.49 529.79,-310.49 535.79,-316.49 535.79,-322.49 535.79,-322.49 535.79,-337.13 535.79,-337.13 535.79,-343.13 529.79,-349.13 523.79,-349.13"/>
+<text xml:space="preserve" text-anchor="middle" x="387.33" y="-334.36" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">patch viewerViewedState · redraw</text>
+<text xml:space="preserve" text-anchor="middle" x="387.33" y="-319.36" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">a file GitHub refuses stays, and is named</text>
 </g>
 <!-- pipe&#45;&gt;patch -->
-<g id="F04-edge14" class="edge">
+<g id="F04-edge16" class="edge">
 <title>pipe&#45;&gt;patch</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M297.96,-229.72C297.96,-224.13 297.96,-217.16 297.96,-210.32"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="300.41,-210.67 297.96,-203.67 295.51,-210.67 300.41,-210.67"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M387.33,-390.1C387.33,-381.48 387.33,-369.26 387.33,-358.15"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="389.78,-358.39 387.33,-351.39 384.88,-358.39 389.78,-358.39"/>
 </g>
 <!-- adv -->
-<g id="F04-node13" class="node dec">
+<g id="F04-node14" class="node dec">
 <title>adv</title>
-<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="419.13,-114.44 358.54,-133.74 237.37,-133.74 176.78,-114.44 237.37,-95.14 358.54,-95.14 419.13,-114.44"/>
-<text xml:space="preserve" text-anchor="middle" x="297.96" y="-111.49" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">just marked viewed?</text>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="508.51,-262.19 447.92,-281.49 326.74,-281.49 266.15,-262.19 326.74,-242.88 447.92,-242.88 508.51,-262.19"/>
+<text xml:space="preserve" text-anchor="middle" x="387.33" y="-259.24" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">just marked viewed?</text>
 </g>
 <!-- patch&#45;&gt;adv -->
-<g id="F04-edge15" class="edge">
+<g id="F04-edge17" class="edge">
 <title>patch&#45;&gt;adv</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M297.96,-162.08C297.96,-156.05 297.96,-149.24 297.96,-142.74"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="300.41,-142.97 297.96,-135.97 295.51,-142.97 300.41,-142.97"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M387.33,-309.83C387.33,-303.79 387.33,-296.99 387.33,-290.48"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="389.78,-290.71 387.33,-283.71 384.88,-290.71 389.78,-290.71"/>
 </g>
-<!-- next -->
-<g id="F04-node14" class="node ok">
-<title>next</title>
-<path fill="#2a273f" stroke="#9ccfd8" stroke-width="1.4" d="M311.91,-53.64C311.91,-53.64 12,-53.64 12,-53.64 6,-53.64 0,-47.64 0,-41.64 0,-41.64 0,-12 0,-12 0,-6 6,0 12,0 12,0 311.91,0 311.91,0 317.91,0 323.91,-6 323.91,-12 323.91,-12 323.91,-41.64 323.91,-41.64 323.91,-47.64 317.91,-53.64 311.91,-53.64"/>
-<text xml:space="preserve" text-anchor="middle" x="161.96" y="-38.87" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">collapse the files · if v was in the diff and</text>
-<text xml:space="preserve" text-anchor="middle" x="161.96" y="-23.87" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">approve&#45;viewed&#45;advance: point to the next</text>
-<text xml:space="preserve" text-anchor="middle" x="161.96" y="-8.87" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">unviewed file after the last of them</text>
+<!-- fold -->
+<g id="F04-node15" class="node act">
+<title>fold</title>
+<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M611.78,-201.38C611.78,-201.38 404.88,-201.38 404.88,-201.38 400.94,-201.38 397,-197.44 397,-193.5 397,-193.5 397,-185.62 397,-185.62 397,-181.68 400.94,-177.74 404.88,-177.74 404.88,-177.74 611.78,-177.74 611.78,-177.74 615.72,-177.74 619.66,-181.68 619.66,-185.62 619.66,-185.62 619.66,-193.5 619.66,-193.5 619.66,-197.44 615.72,-201.38 611.78,-201.38"/>
+<text xml:space="preserve" text-anchor="middle" x="508.33" y="-186.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">collapse the files in the diff</text>
 </g>
-<!-- adv&#45;&gt;next -->
-<g id="F04-edge16" class="edge yes">
-<title>adv&#45;&gt;next</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M268.11,-94.65C251.47,-84.18 230.33,-70.87 211.3,-58.89"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="212.62,-56.82 205.39,-55.17 210.01,-60.97 212.62,-56.82"/>
-<text xml:space="preserve" text-anchor="middle" x="258.14" y="-71.64" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
+<!-- adv&#45;&gt;fold -->
+<g id="F04-edge18" class="edge yes">
+<title>adv&#45;&gt;fold</title>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M419.76,-242.26C438.99,-231.03 463.09,-216.97 481.29,-206.35"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="482.32,-208.58 487.13,-202.94 479.85,-204.35 482.32,-208.58"/>
+<text xml:space="preserve" text-anchor="middle" x="477.74" y="-219.38" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
+</g>
+<!-- shows -->
+<g id="F04-node19" class="node ok">
+<title>shows</title>
+<path fill="#2a273f" stroke="#9ccfd8" stroke-width="1.4" d="M367.16,-201.38C367.16,-201.38 207.51,-201.38 207.51,-201.38 203.57,-201.38 199.63,-197.44 199.63,-193.5 199.63,-193.5 199.63,-185.62 199.63,-185.62 199.63,-181.68 203.57,-177.74 207.51,-177.74 207.51,-177.74 367.16,-177.74 367.16,-177.74 371.1,-177.74 375.04,-181.68 375.04,-185.62 375.04,-185.62 375.04,-193.5 375.04,-193.5 375.04,-197.44 371.1,-201.38 367.16,-201.38"/>
+<text xml:space="preserve" text-anchor="middle" x="287.33" y="-186.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">files show · not viewed</text>
+</g>
+<!-- adv&#45;&gt;shows -->
+<g id="F04-edge19" class="edge no">
+<title>adv&#45;&gt;shows</title>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M360.53,-242.26C344.92,-231.24 325.43,-217.47 310.49,-206.92"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="312.17,-205.11 305.04,-203.07 309.34,-209.11 312.17,-205.11"/>
+<text xml:space="preserve" text-anchor="middle" x="349.33" y="-219.38" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
+</g>
+<!-- which -->
+<g id="F04-node16" class="node dec">
+<title>which</title>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="547.37,-129.44 519.85,-148.74 464.81,-148.74 437.29,-129.44 464.81,-110.14 519.85,-110.14 547.37,-129.44"/>
+<text xml:space="preserve" text-anchor="middle" x="492.33" y="-126.49" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">u or U?</text>
+</g>
+<!-- fold&#45;&gt;which -->
+<g id="F04-edge20" class="edge">
+<title>fold&#45;&gt;which</title>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M505.17,-177.08C503.63,-171.5 501.71,-164.53 499.83,-157.69"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="502.2,-157.07 497.98,-150.97 497.48,-158.37 502.2,-157.07"/>
 </g>
 <!-- stay -->
-<g id="F04-node15" class="node ok">
+<g id="F04-node17" class="node ok">
 <title>stay</title>
-<path fill="#2a273f" stroke="#9ccfd8" stroke-width="1.4" d="M513.78,-38.64C513.78,-38.64 354.13,-38.64 354.13,-38.64 350.19,-38.64 346.25,-34.7 346.25,-30.76 346.25,-30.76 346.25,-22.88 346.25,-22.88 346.25,-18.94 350.19,-15 354.13,-15 354.13,-15 513.78,-15 513.78,-15 517.72,-15 521.66,-18.94 521.66,-22.88 521.66,-22.88 521.66,-30.76 521.66,-30.76 521.66,-34.7 517.72,-38.64 513.78,-38.64"/>
-<text xml:space="preserve" text-anchor="middle" x="433.96" y="-23.87" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">files show · not viewed</text>
+<path fill="#2a273f" stroke="#9ccfd8" stroke-width="1.4" d="M599.16,-46.14C599.16,-46.14 385.51,-46.14 385.51,-46.14 381.57,-46.14 377.63,-42.2 377.63,-38.26 377.63,-38.26 377.63,-30.38 377.63,-30.38 377.63,-26.44 381.57,-22.5 385.51,-22.5 385.51,-22.5 599.16,-22.5 599.16,-22.5 603.1,-22.5 607.04,-26.44 607.04,-30.38 607.04,-30.38 607.04,-38.26 607.04,-38.26 607.04,-42.2 603.1,-46.14 599.16,-46.14"/>
+<text xml:space="preserve" text-anchor="middle" x="492.33" y="-31.37" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">point stays on the last of them</text>
 </g>
-<!-- adv&#45;&gt;stay -->
-<g id="F04-edge17" class="edge no">
-<title>adv&#45;&gt;stay</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M327.8,-94.65C351.97,-79.44 385.64,-58.24 408.53,-43.82"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="409.7,-45.99 414.32,-40.18 407.09,-41.84 409.7,-45.99"/>
-<text xml:space="preserve" text-anchor="middle" x="379.03" y="-71.64" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
+<!-- which&#45;&gt;stay -->
+<g id="F04-edge21" class="edge">
+<title>which&#45;&gt;stay</title>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M492.33,-109.6C492.33,-93.87 492.33,-71.51 492.33,-55.44"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="494.78,-55.62 492.33,-48.62 489.88,-55.62 494.78,-55.62"/>
+<text xml:space="preserve" text-anchor="middle" x="495.33" y="-86.64" font-family="JetBrains Mono" font-size="10.00" fill="#908caa">u</text>
+</g>
+<!-- which&#45;&gt;next -->
+<g id="F04-edge22" class="edge">
+<title>which&#45;&gt;next</title>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M454.71,-116.65C418.78,-105.38 362.73,-87.81 311.92,-71.87"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="312.96,-69.63 305.54,-69.88 311.49,-74.31 312.96,-69.63"/>
+<text xml:space="preserve" text-anchor="middle" x="390.79" y="-86.64" font-family="JetBrains Mono" font-size="10.00" fill="#908caa">U</text>
 </g>
 <!-- note -->
-<g id="F04-node16" class="node note">
+<g id="F04-node20" class="node note">
 <title>note</title>
-<polygon fill="none" stroke="#56526e" stroke-width="1.4" points="559.79,-564.55 316.13,-564.55 316.13,-525.91 565.79,-525.91 565.79,-558.55 559.79,-564.55"/>
-<polyline fill="none" stroke="#56526e" stroke-width="1.4" points="559.79,-564.55 559.79,-558.55"/>
-<polyline fill="none" stroke="#56526e" stroke-width="1.4" points="565.79,-558.55 559.79,-558.55"/>
-<text xml:space="preserve" text-anchor="middle" x="440.96" y="-549.78" font-family="JetBrains Mono" font-size="11.00" fill="#908caa">DISMISSED = GitHub saw new changes</text>
-<text xml:space="preserve" text-anchor="middle" x="440.96" y="-534.78" font-family="JetBrains Mono" font-size="11.00" fill="#908caa">since you viewed it (↻)</text>
+<polygon fill="none" stroke="#56526e" stroke-width="1.4" points="508.16,-789.93 264.5,-789.93 264.5,-751.29 514.16,-751.29 514.16,-783.93 508.16,-789.93"/>
+<polyline fill="none" stroke="#56526e" stroke-width="1.4" points="508.16,-789.93 508.16,-783.93"/>
+<polyline fill="none" stroke="#56526e" stroke-width="1.4" points="514.16,-783.93 508.16,-783.93"/>
+<text xml:space="preserve" text-anchor="middle" x="389.33" y="-775.16" font-family="JetBrains Mono" font-size="11.00" fill="#908caa">DISMISSED = GitHub saw new changes</text>
+<text xml:space="preserve" text-anchor="middle" x="389.33" y="-760.16" font-family="JetBrains Mono" font-size="11.00" fill="#908caa">since you viewed it (↻)</text>
 </g>
 <!-- note&#45;&gt;mark -->
-<g id="F04-edge18" class="edge">
+<g id="F04-edge23" class="edge">
 <title>note&#45;&gt;mark</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" stroke-dasharray="1,5" d="M426.43,-525.31C417.07,-513.12 404.93,-497.31 395.55,-485.1"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" stroke-dasharray="1,5" d="M381.1,-750.7C375.79,-738.5 368.92,-722.7 363.6,-710.48"/>
 </g>
 </g>
 </svg>
@@ -3360,214 +3419,214 @@ changed since.</p>
 there and acted on there too: <code>r R e k +</code> take the threads of the line at point, asking which one when
 several fit (D43, amended). The diff is one <code>RET</code> away.</p>
 <div class="flow">
-<svg width="793pt" height="923pt"
- viewBox="0.00 0.00 793.00 923.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<svg width="915pt" height="923pt"
+ viewBox="0.00 0.00 915.00 923.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
 <g id="F15-graph0" class="graph" transform="scale(1 1) rotate(0) translate(10.8 912.49)">
 <title>F15</title>
 <!-- u -->
 <g id="F15-node1" class="node user">
 <title>u</title>
-<path fill="#2a283e" stroke="#f6c177" stroke-width="1.4" d="M476.16,-901.69C476.16,-901.69 243.75,-901.69 243.75,-901.69 237.75,-901.69 231.75,-895.69 231.75,-889.69 231.75,-889.69 231.75,-875.05 231.75,-875.05 231.75,-869.05 237.75,-863.05 243.75,-863.05 243.75,-863.05 476.16,-863.05 476.16,-863.05 482.16,-863.05 488.16,-869.05 488.16,-875.05 488.16,-875.05 488.16,-889.69 488.16,-889.69 488.16,-895.69 482.16,-901.69 476.16,-901.69"/>
-<text xml:space="preserve" text-anchor="middle" x="359.95" y="-886.92" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">[user] RET on a diff line or a file</text>
-<text xml:space="preserve" text-anchor="middle" x="359.95" y="-871.92" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">(or F there, or on a thread)</text>
+<path fill="#2a283e" stroke="#f6c177" stroke-width="1.4" d="M598.28,-901.69C598.28,-901.69 365.87,-901.69 365.87,-901.69 359.87,-901.69 353.87,-895.69 353.87,-889.69 353.87,-889.69 353.87,-875.05 353.87,-875.05 353.87,-869.05 359.87,-863.05 365.87,-863.05 365.87,-863.05 598.28,-863.05 598.28,-863.05 604.28,-863.05 610.28,-869.05 610.28,-875.05 610.28,-875.05 610.28,-889.69 610.28,-889.69 610.28,-895.69 604.28,-901.69 598.28,-901.69"/>
+<text xml:space="preserve" text-anchor="middle" x="482.08" y="-886.92" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">[user] RET on a diff line or a file</text>
+<text xml:space="preserve" text-anchor="middle" x="482.08" y="-871.92" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">(or F there, or on a thread)</text>
 </g>
 <!-- side -->
 <g id="F15-node2" class="node dec">
 <title>side</title>
-<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="437.04,-802.5 398.5,-834.05 321.41,-834.05 282.87,-802.5 321.41,-770.95 398.5,-770.95 437.04,-802.5"/>
-<text xml:space="preserve" text-anchor="middle" x="359.95" y="-807.05" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">line on the</text>
-<text xml:space="preserve" text-anchor="middle" x="359.95" y="-792.05" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">LEFT side?</text>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="559.17,-802.5 520.62,-834.05 443.54,-834.05 404.99,-802.5 443.54,-770.95 520.62,-770.95 559.17,-802.5"/>
+<text xml:space="preserve" text-anchor="middle" x="482.08" y="-807.05" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">line on the</text>
+<text xml:space="preserve" text-anchor="middle" x="482.08" y="-792.05" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">LEFT side?</text>
 </g>
 <!-- u&#45;&gt;side -->
 <g id="F15-edge1" class="edge">
 <title>u&#45;&gt;side</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M359.95,-862.52C359.95,-856.63 359.95,-849.9 359.95,-843.14"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="362.41,-843.45 359.96,-836.45 357.51,-843.45 362.41,-843.45"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M482.08,-862.52C482.08,-856.63 482.08,-849.9 482.08,-843.14"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="484.53,-843.45 482.08,-836.45 479.63,-843.45 484.53,-843.45"/>
 </g>
 <!-- base -->
 <g id="F15-node3" class="node act">
 <title>base</title>
-<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M335.28,-721.95C335.28,-721.95 148.63,-721.95 148.63,-721.95 144.69,-721.95 140.75,-718.01 140.75,-714.07 140.75,-714.07 140.75,-706.19 140.75,-706.19 140.75,-702.25 144.69,-698.31 148.63,-698.31 148.63,-698.31 335.28,-698.31 335.28,-698.31 339.22,-698.31 343.16,-702.25 343.16,-706.19 343.16,-706.19 343.16,-714.07 343.16,-714.07 343.16,-718.01 339.22,-721.95 335.28,-721.95"/>
-<text xml:space="preserve" text-anchor="middle" x="241.95" y="-707.18" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">base: baseRefOid + old path</text>
+<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M457.4,-721.95C457.4,-721.95 270.75,-721.95 270.75,-721.95 266.81,-721.95 262.87,-718.01 262.87,-714.07 262.87,-714.07 262.87,-706.19 262.87,-706.19 262.87,-702.25 266.81,-698.31 270.75,-698.31 270.75,-698.31 457.4,-698.31 457.4,-698.31 461.34,-698.31 465.28,-702.25 465.28,-706.19 465.28,-706.19 465.28,-714.07 465.28,-714.07 465.28,-718.01 461.34,-721.95 457.4,-721.95"/>
+<text xml:space="preserve" text-anchor="middle" x="364.08" y="-707.18" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">base: baseRefOid + old path</text>
 </g>
 <!-- side&#45;&gt;base -->
 <g id="F15-edge2" class="edge yes">
 <title>side&#45;&gt;base</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M320.33,-771.16C301.41,-756.66 279.48,-739.87 263.65,-727.74"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="265.32,-725.94 258.27,-723.63 262.34,-729.83 265.32,-725.94"/>
-<text xml:space="preserve" text-anchor="middle" x="312.95" y="-747.45" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M442.46,-771.16C423.53,-756.66 401.61,-739.87 385.77,-727.74"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="387.44,-725.94 380.4,-723.63 384.46,-729.83 387.44,-725.94"/>
+<text xml:space="preserve" text-anchor="middle" x="435.08" y="-747.45" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
 </g>
 <!-- head -->
 <g id="F15-node4" class="node act">
 <title>head</title>
-<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M582.66,-729.45C582.66,-729.45 377.25,-729.45 377.25,-729.45 371.25,-729.45 365.25,-723.45 365.25,-717.45 365.25,-717.45 365.25,-702.81 365.25,-702.81 365.25,-696.81 371.25,-690.81 377.25,-690.81 377.25,-690.81 582.66,-690.81 582.66,-690.81 588.66,-690.81 594.66,-696.81 594.66,-702.81 594.66,-702.81 594.66,-717.45 594.66,-717.45 594.66,-723.45 588.66,-729.45 582.66,-729.45"/>
-<text xml:space="preserve" text-anchor="middle" x="479.95" y="-714.68" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">head: headRefOid + path</text>
-<text xml:space="preserve" text-anchor="middle" x="479.95" y="-699.68" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">(a file: its base when deleted)</text>
+<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M704.78,-729.45C704.78,-729.45 499.37,-729.45 499.37,-729.45 493.37,-729.45 487.37,-723.45 487.37,-717.45 487.37,-717.45 487.37,-702.81 487.37,-702.81 487.37,-696.81 493.37,-690.81 499.37,-690.81 499.37,-690.81 704.78,-690.81 704.78,-690.81 710.78,-690.81 716.78,-696.81 716.78,-702.81 716.78,-702.81 716.78,-717.45 716.78,-717.45 716.78,-723.45 710.78,-729.45 704.78,-729.45"/>
+<text xml:space="preserve" text-anchor="middle" x="602.08" y="-714.68" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">head: headRefOid + path</text>
+<text xml:space="preserve" text-anchor="middle" x="602.08" y="-699.68" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">(a file: its base when deleted)</text>
 </g>
 <!-- side&#45;&gt;head -->
 <g id="F15-edge3" class="edge no">
 <title>side&#45;&gt;head</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M399.91,-771.41C415.5,-759.67 433.12,-746.4 447.86,-735.3"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="449.27,-737.31 453.39,-731.14 446.32,-733.39 449.27,-737.31"/>
-<text xml:space="preserve" text-anchor="middle" x="443.23" y="-747.45" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M522.04,-771.41C537.62,-759.67 555.25,-746.4 569.98,-735.3"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="571.39,-737.31 575.51,-731.14 568.45,-733.39 571.39,-737.31"/>
+<text xml:space="preserve" text-anchor="middle" x="565.36" y="-747.45" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
 </g>
 <!-- none -->
 <g id="F15-node5" class="node dec">
 <title>none</title>
-<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="497.67,-618.01 428.81,-661.81 291.1,-661.81 222.24,-618.01 291.1,-574.22 428.81,-574.22 497.67,-618.01"/>
-<text xml:space="preserve" text-anchor="middle" x="359.95" y="-630.06" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">no such version?</text>
-<text xml:space="preserve" text-anchor="middle" x="359.95" y="-615.06" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">(an added file&#39;s base,</text>
-<text xml:space="preserve" text-anchor="middle" x="359.95" y="-600.06" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">a deleted one&#39;s head)</text>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="619.79,-618.01 550.94,-661.81 413.22,-661.81 344.37,-618.01 413.22,-574.22 550.94,-574.22 619.79,-618.01"/>
+<text xml:space="preserve" text-anchor="middle" x="482.08" y="-630.06" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">no such version?</text>
+<text xml:space="preserve" text-anchor="middle" x="482.08" y="-615.06" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">(an added file&#39;s base,</text>
+<text xml:space="preserve" text-anchor="middle" x="482.08" y="-600.06" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">a deleted one&#39;s head)</text>
 </g>
 <!-- base&#45;&gt;none -->
 <g id="F15-edge4" class="edge">
 <title>base&#45;&gt;none</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M256.9,-697.72C267.17,-689.87 281.58,-678.87 296.38,-667.57"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="297.67,-669.66 301.75,-663.47 294.7,-665.77 297.67,-669.66"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M379.02,-697.72C389.3,-689.87 403.71,-678.87 418.5,-667.57"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="419.8,-669.66 423.87,-663.47 416.82,-665.77 419.8,-669.66"/>
 </g>
 <!-- head&#45;&gt;none -->
 <g id="F15-edge5" class="edge">
 <title>head&#45;&gt;none</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M454.8,-690.24C445.89,-683.55 435.42,-675.68 424.74,-667.66"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="426.23,-665.72 419.16,-663.47 423.28,-669.64 426.23,-665.72"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M576.92,-690.24C568.02,-683.55 557.54,-675.68 546.86,-667.66"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="548.35,-665.72 541.28,-663.47 545.41,-669.64 548.35,-665.72"/>
 </g>
 <!-- uerr -->
 <g id="F15-node6" class="node err">
 <title>uerr</title>
-<path fill="#2a273f" stroke="#eb6f92" stroke-width="1.4" d="M370.9,-512.99C370.9,-512.99 299,-512.99 299,-512.99 295.06,-512.99 291.12,-509.05 291.12,-505.11 291.12,-505.11 291.12,-497.23 291.12,-497.23 291.12,-493.29 295.06,-489.35 299,-489.35 299,-489.35 370.9,-489.35 370.9,-489.35 374.84,-489.35 378.78,-493.29 378.78,-497.23 378.78,-497.23 378.78,-505.11 378.78,-505.11 378.78,-509.05 374.84,-512.99 370.9,-512.99"/>
-<text xml:space="preserve" text-anchor="middle" x="334.95" y="-498.22" font-family="JetBrains Mono" font-size="11.00" fill="#eb6f92">user&#45;error</text>
+<path fill="#2a273f" stroke="#eb6f92" stroke-width="1.4" d="M493.03,-512.99C493.03,-512.99 421.13,-512.99 421.13,-512.99 417.19,-512.99 413.25,-509.05 413.25,-505.11 413.25,-505.11 413.25,-497.23 413.25,-497.23 413.25,-493.29 417.19,-489.35 421.13,-489.35 421.13,-489.35 493.03,-489.35 493.03,-489.35 496.97,-489.35 500.91,-493.29 500.91,-497.23 500.91,-497.23 500.91,-505.11 500.91,-505.11 500.91,-509.05 496.97,-512.99 493.03,-512.99"/>
+<text xml:space="preserve" text-anchor="middle" x="457.08" y="-498.22" font-family="JetBrains Mono" font-size="11.00" fill="#eb6f92">user&#45;error</text>
 </g>
 <!-- none&#45;&gt;uerr -->
 <g id="F15-edge6" class="edge yes">
 <title>none&#45;&gt;uerr</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M350.5,-573.59C346.65,-555.88 342.38,-536.27 339.29,-522.08"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="341.72,-521.72 337.83,-515.4 336.93,-522.76 341.72,-521.72"/>
-<text xml:space="preserve" text-anchor="middle" x="359.45" y="-550.72" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M472.63,-573.59C468.77,-555.88 464.5,-536.27 461.42,-522.08"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="463.84,-521.72 459.96,-515.4 459.05,-522.76 463.84,-521.72"/>
+<text xml:space="preserve" text-anchor="middle" x="481.58" y="-550.72" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
 </g>
 <!-- cached -->
 <g id="F15-node7" class="node dec">
 <title>cached</title>
-<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="565.55,-501.17 524.25,-532.72 441.66,-532.72 400.36,-501.17 441.66,-469.62 524.25,-469.62 565.55,-501.17"/>
-<text xml:space="preserve" text-anchor="middle" x="482.95" y="-505.72" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">blob cached?</text>
-<text xml:space="preserve" text-anchor="middle" x="482.95" y="-490.72" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">(oid:path)</text>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="687.68,-501.17 646.38,-532.72 563.78,-532.72 522.48,-501.17 563.78,-469.62 646.38,-469.62 687.68,-501.17"/>
+<text xml:space="preserve" text-anchor="middle" x="605.08" y="-505.72" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">blob cached?</text>
+<text xml:space="preserve" text-anchor="middle" x="605.08" y="-490.72" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">(oid:path)</text>
 </g>
 <!-- none&#45;&gt;cached -->
 <g id="F15-edge7" class="edge no">
 <title>none&#45;&gt;cached</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M406.46,-573.59C418.62,-562.23 431.63,-550.09 443.4,-539.1"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="445.02,-540.94 448.47,-534.37 441.68,-537.35 445.02,-540.94"/>
-<text xml:space="preserve" text-anchor="middle" x="441.47" y="-550.72" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M528.58,-573.59C540.75,-562.23 553.75,-550.09 565.52,-539.1"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="567.15,-540.94 570.59,-534.37 563.81,-537.35 567.15,-540.94"/>
+<text xml:space="preserve" text-anchor="middle" x="563.6" y="-550.72" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
 </g>
 <!-- fetch -->
 <g id="F15-node8" class="node api">
 <title>fetch</title>
-<polygon fill="#2a273f" stroke="#3e8fb0" stroke-width="1.4" points="448.78,-428.12 145.12,-428.12 145.12,-389.48 448.78,-389.48 448.78,-428.12"/>
-<text xml:space="preserve" text-anchor="middle" x="296.95" y="-413.35" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">repository.object(expression: &quot;OID:path&quot;)</text>
-<text xml:space="preserve" text-anchor="middle" x="296.95" y="-398.35" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">{ ... on Blob { text isBinary byteSize } }</text>
+<polygon fill="#2a273f" stroke="#3e8fb0" stroke-width="1.4" points="570.91,-428.12 267.25,-428.12 267.25,-389.48 570.91,-389.48 570.91,-428.12"/>
+<text xml:space="preserve" text-anchor="middle" x="419.08" y="-413.35" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">repository.object(expression: &quot;OID:path&quot;)</text>
+<text xml:space="preserve" text-anchor="middle" x="419.08" y="-398.35" font-family="JetBrains Mono" font-size="11.00" fill="#9ccfd8">{ ... on Blob { text isBinary byteSize } }</text>
 </g>
 <!-- cached&#45;&gt;fetch -->
 <g id="F15-edge9" class="edge no">
 <title>cached&#45;&gt;fetch</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M432.62,-475.71C404.91,-462.25 370.74,-445.65 343.63,-432.48"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="344.82,-430.33 337.46,-429.48 342.68,-434.74 344.82,-430.33"/>
-<text xml:space="preserve" text-anchor="middle" x="398.95" y="-446.12" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M554.75,-475.71C527.03,-462.25 492.87,-445.65 465.76,-432.48"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="466.95,-430.33 459.58,-429.48 464.81,-434.74 466.95,-430.33"/>
+<text xml:space="preserve" text-anchor="middle" x="521.08" y="-446.12" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
 </g>
 <!-- buf -->
 <g id="F15-node11" class="node ok">
 <title>buf</title>
-<path fill="#2a273f" stroke="#9ccfd8" stroke-width="1.4" d="M657.91,-243.38C657.91,-243.38 196,-243.38 196,-243.38 190,-243.38 184,-237.38 184,-231.38 184,-231.38 184,-186.74 184,-186.74 184,-180.74 190,-174.74 196,-174.74 196,-174.74 657.91,-174.74 657.91,-174.74 663.91,-174.74 669.91,-180.74 669.91,-186.74 669.91,-186.74 669.91,-231.38 669.91,-231.38 669.91,-237.38 663.91,-243.38 657.91,-243.38"/>
-<text xml:space="preserve" text-anchor="middle" x="426.95" y="-228.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">*approve&#45;file: …* read&#45;only, file&#39;s major mode (hooks never run, D43)</text>
-<text xml:space="preserve" text-anchor="middle" x="426.95" y="-213.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">shares the PR&#39;s store · fringe marks from the patch</text>
-<text xml:space="preserve" text-anchor="middle" x="426.95" y="-198.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">threads folded under their line&#39;s bubble, as in the diff</text>
-<text xml:space="preserve" text-anchor="middle" x="426.95" y="-183.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">point on the same line as in the diff</text>
+<path fill="#2a273f" stroke="#9ccfd8" stroke-width="1.4" d="M780.03,-243.38C780.03,-243.38 318.12,-243.38 318.12,-243.38 312.12,-243.38 306.12,-237.38 306.12,-231.38 306.12,-231.38 306.12,-186.74 306.12,-186.74 306.12,-180.74 312.12,-174.74 318.12,-174.74 318.12,-174.74 780.03,-174.74 780.03,-174.74 786.03,-174.74 792.03,-180.74 792.03,-186.74 792.03,-186.74 792.03,-231.38 792.03,-231.38 792.03,-237.38 786.03,-243.38 780.03,-243.38"/>
+<text xml:space="preserve" text-anchor="middle" x="549.08" y="-228.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">*approve&#45;file: …* read&#45;only, file&#39;s major mode (hooks never run, D43)</text>
+<text xml:space="preserve" text-anchor="middle" x="549.08" y="-213.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">shares the PR&#39;s store · fringe marks from the patch</text>
+<text xml:space="preserve" text-anchor="middle" x="549.08" y="-198.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">threads folded under their line&#39;s bubble, as in the diff</text>
+<text xml:space="preserve" text-anchor="middle" x="549.08" y="-183.61" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">point on the same line as in the diff</text>
 </g>
 <!-- cached&#45;&gt;buf -->
 <g id="F15-edge8" class="edge yes">
 <title>cached&#45;&gt;buf</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M476.96,-469.12C466.88,-416.88 446.5,-311.33 435.12,-252.35"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="437.58,-252.2 433.85,-245.79 432.77,-253.12 437.58,-252.2"/>
-<text xml:space="preserve" text-anchor="middle" x="470.82" y="-365.98" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M599.09,-469.12C589,-416.88 568.63,-311.33 557.24,-252.35"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="559.71,-252.2 555.98,-245.79 554.9,-253.12 559.71,-252.2"/>
+<text xml:space="preserve" text-anchor="middle" x="592.95" y="-365.98" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
 </g>
 <!-- big -->
 <g id="F15-node9" class="node dec">
 <title>big</title>
-<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="363.02,-316.43 329.99,-347.98 263.92,-347.98 230.89,-316.43 263.92,-284.88 329.99,-284.88 363.02,-316.43"/>
-<text xml:space="preserve" text-anchor="middle" x="296.95" y="-320.98" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">binary or</text>
-<text xml:space="preserve" text-anchor="middle" x="296.95" y="-305.98" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">too big?</text>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="485.14,-316.43 452.11,-347.98 386.05,-347.98 353.02,-316.43 386.05,-284.88 452.11,-284.88 485.14,-316.43"/>
+<text xml:space="preserve" text-anchor="middle" x="419.08" y="-320.98" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">binary or</text>
+<text xml:space="preserve" text-anchor="middle" x="419.08" y="-305.98" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">too big?</text>
 </g>
 <!-- fetch&#45;&gt;big -->
 <g id="F15-edge10" class="edge">
 <title>fetch&#45;&gt;big</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M296.95,-389.07C296.95,-379.85 296.95,-368.37 296.95,-357.31"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="299.41,-357.4 296.96,-350.4 294.51,-357.4 299.41,-357.4"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M419.08,-389.07C419.08,-379.85 419.08,-368.37 419.08,-357.31"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="421.53,-357.4 419.08,-350.4 416.63,-357.4 421.53,-357.4"/>
 </g>
 <!-- err -->
 <g id="F15-node10" class="node err">
 <title>err</title>
-<path fill="#2a273f" stroke="#eb6f92" stroke-width="1.4" d="M154.03,-220.88C154.03,-220.88 7.88,-220.88 7.88,-220.88 3.94,-220.88 0,-216.94 0,-213 0,-213 0,-205.12 0,-205.12 0,-201.18 3.94,-197.24 7.88,-197.24 7.88,-197.24 154.03,-197.24 154.03,-197.24 157.97,-197.24 161.91,-201.18 161.91,-205.12 161.91,-205.12 161.91,-213 161.91,-213 161.91,-216.94 157.97,-220.88 154.03,-220.88"/>
-<text xml:space="preserve" text-anchor="middle" x="80.95" y="-206.11" font-family="JetBrains Mono" font-size="11.00" fill="#eb6f92">the echo area says so</text>
+<path fill="#2a273f" stroke="#eb6f92" stroke-width="1.4" d="M276.15,-220.88C276.15,-220.88 130,-220.88 130,-220.88 126.06,-220.88 122.12,-216.94 122.12,-213 122.12,-213 122.12,-205.12 122.12,-205.12 122.12,-201.18 126.06,-197.24 130,-197.24 130,-197.24 276.15,-197.24 276.15,-197.24 280.09,-197.24 284.03,-201.18 284.03,-205.12 284.03,-205.12 284.03,-213 284.03,-213 284.03,-216.94 280.09,-220.88 276.15,-220.88"/>
+<text xml:space="preserve" text-anchor="middle" x="203.08" y="-206.11" font-family="JetBrains Mono" font-size="11.00" fill="#eb6f92">the echo area says so</text>
 </g>
 <!-- big&#45;&gt;err -->
 <g id="F15-edge11" class="edge yes">
 <title>big&#45;&gt;err</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M253.5,-294.23C211.52,-273.75 148.99,-243.25 111.86,-225.13"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="113.34,-223.13 105.97,-222.26 111.19,-227.53 113.34,-223.13"/>
-<text xml:space="preserve" text-anchor="middle" x="213.89" y="-261.38" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M375.63,-294.23C333.65,-273.75 271.12,-243.25 233.98,-225.13"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="235.46,-223.13 228.1,-222.26 233.31,-227.53 235.46,-223.13"/>
+<text xml:space="preserve" text-anchor="middle" x="336.01" y="-261.38" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
 </g>
 <!-- big&#45;&gt;buf -->
 <g id="F15-edge12" class="edge no">
 <title>big&#45;&gt;buf</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M332.48,-286.64C346.69,-275.12 363.28,-261.67 378.56,-249.29"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="379.71,-251.51 383.61,-245.19 376.63,-247.7 379.71,-251.51"/>
-<text xml:space="preserve" text-anchor="middle" x="374.85" y="-261.38" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M454.6,-286.64C468.81,-275.12 485.4,-261.67 500.68,-249.29"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="501.84,-251.51 505.73,-245.19 498.75,-247.7 501.84,-251.51"/>
+<text xml:space="preserve" text-anchor="middle" x="496.98" y="-261.38" font-family="JetBrains Mono" font-size="10.00" fill="#eb6f92"> no</text>
 </g>
 <!-- keys -->
 <g id="F15-node12" class="node note">
 <title>keys</title>
-<polygon fill="none" stroke="#56526e" stroke-width="1.4" points="431.91,-145.74 6,-145.74 6,-92.1 437.91,-92.1 437.91,-139.74 431.91,-145.74"/>
-<polyline fill="none" stroke="#56526e" stroke-width="1.4" points="431.91,-145.74 431.91,-139.74"/>
-<polyline fill="none" stroke="#56526e" stroke-width="1.4" points="437.91,-139.74 431.91,-139.74"/>
-<text xml:space="preserve" text-anchor="middle" x="221.95" y="-130.97" font-family="JetBrains Mono" font-size="11.00" fill="#908caa">n/p change · ]t thread · TAB fold · b base/head · v viewed</text>
-<text xml:space="preserve" text-anchor="middle" x="221.95" y="-115.97" font-family="JetBrains Mono" font-size="11.00" fill="#908caa">c s comment (diff lines only) · r R e k + the line&#39;s threads</text>
-<text xml:space="preserve" text-anchor="middle" x="221.95" y="-100.97" font-family="JetBrains Mono" font-size="11.00" fill="#908caa">(which one? when several) · RET the line in the diff · q back</text>
+<polygon fill="none" stroke="#56526e" stroke-width="1.4" points="554.16,-145.74 0,-145.74 0,-92.1 560.16,-92.1 560.16,-139.74 554.16,-145.74"/>
+<polyline fill="none" stroke="#56526e" stroke-width="1.4" points="554.16,-145.74 554.16,-139.74"/>
+<polyline fill="none" stroke="#56526e" stroke-width="1.4" points="560.16,-139.74 554.16,-139.74"/>
+<text xml:space="preserve" text-anchor="middle" x="280.08" y="-130.97" font-family="JetBrains Mono" font-size="11.00" fill="#908caa">n/p change · ]t thread · TAB fold · b base/head · u viewed · U viewed, next file</text>
+<text xml:space="preserve" text-anchor="middle" x="280.08" y="-115.97" font-family="JetBrains Mono" font-size="11.00" fill="#908caa">c s comment (diff lines only) · r R e k + the line&#39;s threads</text>
+<text xml:space="preserve" text-anchor="middle" x="280.08" y="-100.97" font-family="JetBrains Mono" font-size="11.00" fill="#908caa">(which one? when several) · RET the line in the diff · q back</text>
 </g>
 <!-- buf&#45;&gt;keys -->
 <g id="F15-edge13" class="edge">
 <title>buf&#45;&gt;keys</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" stroke-dasharray="1,5" d="M347.99,-174.11C326.56,-164.89 303.68,-155.06 283.37,-146.33"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" stroke-dasharray="1,5" d="M445.46,-174.11C417.34,-164.89 387.32,-155.06 360.67,-146.33"/>
 </g>
 <!-- redraw -->
 <g id="F15-node13" class="node act">
 <title>redraw</title>
-<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M657.53,-138.24C657.53,-138.24 472.37,-138.24 472.37,-138.24 466.37,-138.24 460.37,-132.24 460.37,-126.24 460.37,-126.24 460.37,-111.6 460.37,-111.6 460.37,-105.6 466.37,-99.6 472.37,-99.6 472.37,-99.6 657.53,-99.6 657.53,-99.6 663.53,-99.6 669.53,-105.6 669.53,-111.6 669.53,-111.6 669.53,-126.24 669.53,-126.24 669.53,-132.24 663.53,-138.24 657.53,-138.24"/>
-<text xml:space="preserve" text-anchor="middle" x="564.95" y="-123.47" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">each redraw of the PR buffer</text>
-<text xml:space="preserve" text-anchor="middle" x="564.95" y="-108.47" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">redraws its file views</text>
+<path fill="#2a273f" stroke="#393552" stroke-width="1.4" d="M779.66,-138.24C779.66,-138.24 594.5,-138.24 594.5,-138.24 588.5,-138.24 582.5,-132.24 582.5,-126.24 582.5,-126.24 582.5,-111.6 582.5,-111.6 582.5,-105.6 588.5,-99.6 594.5,-99.6 594.5,-99.6 779.66,-99.6 779.66,-99.6 785.66,-99.6 791.66,-105.6 791.66,-111.6 791.66,-111.6 791.66,-126.24 791.66,-126.24 791.66,-132.24 785.66,-138.24 779.66,-138.24"/>
+<text xml:space="preserve" text-anchor="middle" x="687.08" y="-123.47" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">each redraw of the PR buffer</text>
+<text xml:space="preserve" text-anchor="middle" x="687.08" y="-108.47" font-family="JetBrains Mono" font-size="11.00" fill="#e0def4">redraws its file views</text>
 </g>
 <!-- buf&#45;&gt;redraw -->
 <g id="F15-edge14" class="edge">
 <title>buf&#45;&gt;redraw</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" stroke-dasharray="5,2" d="M479.91,-174.23C496.11,-163.89 513.56,-152.74 528.41,-143.26"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="529.37,-145.56 533.95,-139.72 526.73,-141.43 529.37,-145.56"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" stroke-dasharray="5,2" d="M602.04,-174.23C618.24,-163.89 635.69,-152.74 650.54,-143.26"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="651.49,-145.56 656.07,-139.72 648.85,-141.43 651.49,-145.56"/>
 </g>
 <!-- moved -->
 <g id="F15-node14" class="node dec">
 <title>moved</title>
-<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="771.67,-31.55 702.81,-63.1 565.1,-63.1 496.24,-31.55 565.1,0 702.81,0 771.67,-31.55"/>
-<text xml:space="preserve" text-anchor="middle" x="633.95" y="-36.1" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">the PR&#39;s commit on</text>
-<text xml:space="preserve" text-anchor="middle" x="633.95" y="-21.1" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">the view&#39;s side moved?</text>
+<polygon fill="#2a283e" stroke="#c4a7e7" stroke-width="1.4" points="893.79,-31.55 824.94,-63.1 687.22,-63.1 618.37,-31.55 687.22,0 824.94,0 893.79,-31.55"/>
+<text xml:space="preserve" text-anchor="middle" x="756.08" y="-36.1" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">the PR&#39;s commit on</text>
+<text xml:space="preserve" text-anchor="middle" x="756.08" y="-21.1" font-family="JetBrains Mono" font-size="11.00" fill="#c4a7e7">the view&#39;s side moved?</text>
 </g>
 <!-- redraw&#45;&gt;moved -->
 <g id="F15-edge15" class="edge">
 <title>redraw&#45;&gt;moved</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M580.27,-98.97C587.11,-90.51 595.42,-80.23 603.44,-70.3"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="605.29,-71.91 607.79,-64.93 601.48,-68.83 605.29,-71.91"/>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M702.39,-98.97C709.23,-90.51 717.55,-80.23 725.57,-70.3"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="727.42,-71.91 729.91,-64.93 723.61,-68.83 727.42,-71.91"/>
 </g>
 <!-- moved&#45;&gt;cached -->
 <g id="F15-edge16" class="edge yes">
 <title>moved&#45;&gt;cached</title>
-<path fill="none" stroke="#908caa" stroke-width="1.2" d="M676.29,-63.61C691.03,-78.11 703.95,-96.84 703.95,-117.92 703.95,-409.8 703.95,-409.8 703.95,-409.8 703.95,-469.78 633.35,-490.82 571.96,-497.79"/>
-<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="571.88,-495.33 565.17,-498.49 572.39,-500.21 571.88,-495.33"/>
-<text xml:space="preserve" text-anchor="middle" x="715.95" y="-261.38" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
+<path fill="none" stroke="#908caa" stroke-width="1.2" d="M798.41,-63.61C813.16,-78.11 826.08,-96.84 826.08,-117.92 826.08,-409.8 826.08,-409.8 826.08,-409.8 826.08,-469.78 755.48,-490.82 694.08,-497.79"/>
+<polygon fill="#908caa" stroke="#908caa" stroke-width="1.2" points="694.01,-495.33 687.3,-498.49 694.51,-500.21 694.01,-495.33"/>
+<text xml:space="preserve" text-anchor="middle" x="838.08" y="-261.38" font-family="JetBrains Mono" font-size="10.00" fill="#9ccfd8"> yes</text>
 </g>
 </g>
 </svg>
@@ -4862,7 +4921,7 @@ the branch. <code>U</code> in a dispatch fetches the PR's commits into its clone
 <g id="F22-clust4" class="cluster">
 <title>cluster_U</title>
 <polygon fill="none" stroke="black" points="1533,-822.91 1533,-1316.71 2253,-1316.71 2253,-822.91 1533,-822.91"/>
-<text xml:space="preserve" text-anchor="middle" x="1893" y="-1302.26" font-family="JetBrains Mono" font-size="11.00" fill="#6e6a86">U — fetch the PR into your clones (D53)</text>
+<text xml:space="preserve" text-anchor="middle" x="1893" y="-1302.26" font-family="JetBrains Mono" font-size="11.00" fill="#6e6a86">G — fetch the PR into your clones (D53)</text>
 </g>
 <g id="F22-clust5" class="cluster">
 <title>cluster_ret</title>
@@ -5252,7 +5311,7 @@ the branch. <code>U</code> in a dispatch fetches the PR's commits into its clone
 <g id="F22-node27" class="node user">
 <title>U</title>
 <path fill="#2a283e" stroke="#f6c177" stroke-width="1.4" d="M1936.83,-1285.71C1936.83,-1285.71 1657.17,-1285.71 1657.17,-1285.71 1651.17,-1285.71 1645.17,-1279.71 1645.17,-1273.71 1645.17,-1273.71 1645.17,-1244.07 1645.17,-1244.07 1645.17,-1238.07 1651.17,-1232.07 1657.17,-1232.07 1657.17,-1232.07 1936.83,-1232.07 1936.83,-1232.07 1942.83,-1232.07 1948.83,-1238.07 1948.83,-1244.07 1948.83,-1244.07 1948.83,-1273.71 1948.83,-1273.71 1948.83,-1279.71 1942.83,-1285.71 1936.83,-1285.71"/>
-<text xml:space="preserve" text-anchor="middle" x="1797" y="-1270.94" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">[user] U in the dispatch of the PR buffer,</text>
+<text xml:space="preserve" text-anchor="middle" x="1797" y="-1270.94" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">[user] G in the dispatch of the PR buffer,</text>
 <text xml:space="preserve" text-anchor="middle" x="1797" y="-1255.94" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">a file view or a clone&#39;s buffer</text>
 <text xml:space="preserve" text-anchor="middle" x="1797" y="-1240.94" font-family="JetBrains Mono" font-size="11.00" fill="#f6c177">(M&#45;x approve&#45;fetch&#45;pull&#45;request)</text>
 </g>
