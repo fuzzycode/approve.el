@@ -683,8 +683,8 @@ supplies its own parts (the ✱ of F00) and nothing else:
   marks go even when =:send= or =:done= signals.
 - A mark is =(section TYPE VALUE)=, the heading of each section of TYPE
   with VALUE, or =(lines RANGE)=, the diff lines of a =line= or =lines=
-  context.  Marked lines take =approve-inflight=, and the loading icon
-  follows the heading, or the last of the lines.  They are overlays, put
+  context.  Marked lines take =approve-inflight=, with no icon after
+  them ([[file:decisions.org::*D14 No optimistic updates][D14]]).  They are overlays, put
   back after each redraw (=approve-pr-redraw-hook=), so renderers know
   nothing of them.  Each action keeps its own entry in the session's
   =:inflight=, so two actions on one target don't clear each other.

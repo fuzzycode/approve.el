@@ -42,14 +42,18 @@
   (funcall (nth 2 test-actions--sent) err))
 
 (defun test-actions--marked (buffer)
-  "Return the lines of BUFFER marked in flight, as (TEXT ICON) in order.
-ICON is non-nil when the loading icon follows the line."
+  "Return the text of the lines of BUFFER marked in flight, in order.
+No icon follows them (decision D14): a mark with one is returned as
+\(TEXT ICON)."
   (with-current-buffer buffer
     (mapcar (lambda (overlay)
-              (list (string-trim (approve-render-strip-decorations
-                                  (buffer-substring (overlay-start overlay)
-                                                    (overlay-end overlay))))
-                    (and (overlay-get overlay 'after-string) t)))
+              (let ((text (string-trim (approve-render-strip-decorations
+                                        (buffer-substring (overlay-start overlay)
+                                                          (overlay-end overlay))))))
+                (if (or (overlay-get overlay 'after-string)
+                        (overlay-get overlay 'before-string))
+                    (list text 'icon)
+                  text)))
             (sort (seq-filter (lambda (overlay)
                                 (eq (overlay-get overlay 'face) 'approve-inflight))
                               (overlays-in (point-min) (point-max)))
@@ -160,20 +164,19 @@ ICON is non-nil when the loading icon follows the line."
       (let ((marked (test-actions--marked pr)))
         (expect (length marked) :to-equal 2)
         (dolist (line marked)
-          (expect (car line) :to-match "parser\\.go")
-          (expect (cadr line) :to-be t)))
+          (expect line :to-match "parser\\.go")))
       (approve-pr-redraw)
       (expect (length (test-actions--marked pr)) :to-equal 2)
       (test-actions--answer nil)
       (expect (test-actions--marked pr) :to-be nil)
       (expect (approve-session-get :inflight) :to-be nil)))
 
-  (it "marks diff lines, with the icon after the last one"
+  (it "marks diff lines, dimmed, with no icon"
     (with-current-buffer pr
       (approve-action-run :marks `((lines ,test-actions--range)) :send #'test-actions--send)
       (expect (test-actions--marked pr)
-              :to-equal '(("if err != nil {" nil)
-                          ("return nil, fmt.Errorf(\"lookup 14: %w\", err)" t)))
+              :to-equal '("if err != nil {"
+                          "return nil, fmt.Errorf(\"lookup 14: %w\", err)"))
       (test-actions--refuse '(approve-api-error "Nope"))
       (expect (test-actions--marked pr) :to-be nil)))
 

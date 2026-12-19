@@ -79,7 +79,7 @@
 ;;   on screen before GitHub confirms (decision D14).
 ;; - A mark says what to show as waiting for GitHub: the heading of a
 ;;   section, (section TYPE VALUE), or diff lines, (lines RANGE).  It
-;;   is dimmed (`approve-inflight') with a loading icon after it, by
+;;   is dimmed (`approve-inflight'), with no icon (decision D14), by
 ;;   overlays put back after each redraw, so renderers know nothing of
 ;;   it.
 ;;
@@ -98,7 +98,6 @@
 (require 'approve-session)
 (require 'approve-context)
 (require 'approve-faces)
-(require 'approve-icons)
 (require 'approve-diff)
 (require 'approve-input)
 (require 'approve-pr)
@@ -289,32 +288,28 @@ value is a list of sections, in buffer order."
       (maphash (lambda (key sections) (puthash key (nreverse sections) table)) table))
     table))
 
-(defun approve-action--mark-groups (mark sections)
-  "Return the lines MARK covers in the current buffer, in groups.
-Each group is a list of the positions where its lines start: the
-heading of one section, or the lines of a range.  MARK is
-\(section TYPE VALUE) or (lines RANGE); see `approve-action-run'.
+(defun approve-action--mark-starts (mark sections)
+  "Return where the lines MARK covers start in the current buffer.
+They are the heading of each section of a (section TYPE VALUE) mark,
+or the lines of a (lines RANGE) mark; see `approve-action-run'.
 SECTIONS is the table of the sections marks name, from
 `approve-action--section-table'."
   (pcase mark
     (`(section ,type ,value)
-     (mapcar (lambda (section) (list (oref section start)))
+     (mapcar (lambda (section) (oref section start))
              (gethash (cons type value) sections)))
     (`(lines ,range)
-     (and-let* ((starts (approve-diff-range-positions range)))
-       (list starts)))))
+     (approve-diff-range-positions range))))
 
-(defun approve-action--mark-line (start icon)
+(defun approve-action--mark-line (start)
   "Mark the line at START as waiting for GitHub; return its overlay.
-With ICON, the loading icon follows the line."
+The line is dimmed, with no icon: the echo area says what is sent
+\(decision D14)."
   (let ((overlay (make-overlay start (save-excursion
                                        (goto-char start)
                                        (line-end-position)))))
     (overlay-put overlay 'evaporate t)
     (overlay-put overlay 'face 'approve-inflight)
-    (when icon
-      (overlay-put overlay 'after-string
-                   (concat " " (approve-icon 'loading 'approve-inflight))))
     overlay))
 
 (defun approve-action--decorate ()
@@ -328,11 +323,8 @@ A redraw draws the text anew, so it runs after each one."
                                                           entries))))
     (dolist (entry entries)
       (dolist (mark (cdr entry))
-        (dolist (group (approve-action--mark-groups mark sections))
-          (let ((last (car (last group))))
-            (dolist (start group)
-              (push (approve-action--mark-line start (eql start last))
-                    approve-action--overlays))))))))
+        (dolist (start (approve-action--mark-starts mark sections))
+          (push (approve-action--mark-line start) approve-action--overlays))))))
 
 (defun approve-action--decorate-all ()
   "Mark what waits for GitHub in every buffer of the current PR."

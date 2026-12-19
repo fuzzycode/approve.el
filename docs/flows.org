@@ -75,7 +75,7 @@ edits the store itself.
                     ◀───────────────────────┘
                     ▼
  ┌─────────────────────────────────────┐
- │ mark target in flight (face, ⟳)     │
+ │ mark target in flight (dimmed)      │
  │ ✱ enqueue mutation(s)  (serial)     │
  └──────────────────┬──────────────────┘
                     ▼

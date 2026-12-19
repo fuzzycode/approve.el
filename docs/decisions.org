@@ -1765,10 +1765,16 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   additions.
 
 ** D14 No optimistic updates
-- Status :: accepted
+- Status :: accepted; amended 2026-12-19
 - Decision :: The UI changes after GitHub confirms.  While waiting, the target
   shows an in-flight mark (face and spinner text).  On failure the mark clears,
   the error is shown, and any typed text is kept for a retry.
+- Amended (2026-12-19, by the author) :: The mark is the face alone
+  (=approve-inflight=): no icon follows the marked lines.  The icon
+  never moved, so it read as Emacs being stuck, and it said nothing the
+  dimmed line and the echo area's progress ("Marking a.el viewed") don't.
+  Emacs is not blocked meanwhile: marking a file viewed on the scratch
+  repository took 0.7 s, Emacs busy for 80 ms of it, starting the request.
 - Why :: Simple, always true to GitHub ([[*D02 Durable state lives on GitHub][D02]]), no rollback code.  Network
   latency is acceptable (project.org, "Fast").
 
