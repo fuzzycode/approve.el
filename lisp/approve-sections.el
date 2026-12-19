@@ -1439,6 +1439,15 @@ Such as \"order: headers\": the buffer's order, when it isn't
     (concat (approve-face "order: " 'approve-dim)
             (approve-face (symbol-name name) 'approve-order))))
 
+(defun approve-sections-path-face (file face)
+  "Return the face of the path of FILE, a changed file, drawn in FACE.
+FACE itself, or for a deleted file `approve-file-deleted-path' over
+it, which strikes the path through.  FILE is an alist of
+`approve-pr-files'."
+  (if (equal (alist-get 'changeType file) "DELETED")
+      (list 'approve-file-deleted-path face)
+    face))
+
 (defun approve-sections-thread-count (counts &optional asking)
   "Return the thread mark of a file from COUNTS, (UNRESOLVED . TOTAL).
 It is the unresolved count, or the total, dim, when all are resolved;
@@ -1503,10 +1512,13 @@ are in the diff's order (decision D58)."
          (let-alist file
            (magit-insert-section (approve-file-entry-section .path)
              (insert approve-sections-indentation
-                     (approve-face (approve-render-pad (approve-render-shorten-path
+                     ;; Padded after its face: a deleted file's path is
+                     ;; struck through, and its padding mustn't be.
+                     (approve-render-pad (approve-face (approve-render-shorten-path
                                                         .path path-width)
-                                                       path-width)
-                                   'approve-path)
+                                                       (approve-sections-path-face
+                                                        file 'approve-path))
+                                         path-width)
                      "  "
                      (approve-sections-counts .additions .deletions number-width)
                      "  "

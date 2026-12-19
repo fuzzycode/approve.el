@@ -150,6 +150,20 @@
       (expect (approve-test-section-text (test-diff--file-section "CHANGELOG.md"))
               :to-match "\\`  ↻ ~ CHANGELOG\\.md\n")))
 
+  (it "strikes through the path of a deleted file, and only its path"
+    (with-current-buffer test-diff--buffer
+      (let ((faces (lambda (path text)
+                     (let ((section (test-diff--file-section path)))
+                       (goto-char (oref section start))
+                       (search-forward text (oref section content))
+                       (ensure-list (get-text-property (match-beginning 0) 'face))))))
+        (expect (funcall faces "internal/engine/legacy.go" "internal/engine/legacy.go")
+                :to-equal '(approve-file-deleted-path approve-diff-file-heading))
+        (expect (funcall faces "internal/engine/legacy.go" "−")
+                :not :to-contain 'approve-file-deleted-path)
+        (expect (funcall faces "internal/engine/engine.go" "internal/engine/engine.go")
+                :to-equal '(approve-diff-file-heading)))))
+
   (it "counts the threads on lines at the right edge, lined up"
     (with-current-buffer test-diff--buffer
       ;; parser.go has four threads on lines and one on the file, which

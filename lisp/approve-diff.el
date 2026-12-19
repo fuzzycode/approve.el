@@ -233,7 +233,8 @@ The directories both share are written once:
   "Return the heading of the diff of FILE (from GraphQL) and its REST ENTRY.
 It is the viewed mark (`approve-sections-viewed-mark'; none for a
 file without a viewed state, a pull request's to be), an icon of
-the change (`approve-diff--change-icon') and the path; the size is
+the change (`approve-diff--change-icon') and the path, struck
+through for a deleted file (`approve-sections-path-face'); the size is
 in the file list.  THREADS, (UNRESOLVED . TOTAL) of the threads on
 the file's lines or nil, is counted at the page's right edge,
 padded on the left to WIDTH columns, so the counts of all headings
@@ -266,7 +267,7 @@ path too long for its room loses directories in the middle
                                   (approve-diff--moved old .path)
                                 .path)
                               (max 10 room))
-                             'approve-diff-file-heading))
+                             (approve-sections-path-face file 'approve-diff-file-heading)))
        count))))
 
 ;;; Threads

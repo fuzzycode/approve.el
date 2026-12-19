@@ -318,6 +318,23 @@
       (expect (test-sections--text 'approve-file-entry-section "internal/engine/legacy.go")
               :to-match "\\`  internal/engine/legacy.go +\\+0  −38  ▒▒▒▒ "))
 
+    (it "strikes through the path of a deleted file, not its padding"
+      (with-current-buffer test-sections--buffer
+        (let ((faces (lambda (path offset)
+                       (let ((section (approve-test-find-section
+                                       'approve-file-entry-section path)))
+                         (goto-char (oref section start))
+                         (search-forward path)
+                         (ensure-list (get-text-property (+ (match-beginning 0) offset)
+                                                         'face))))))
+          (expect (funcall faces "internal/engine/legacy.go" 0)
+                  :to-equal '(approve-file-deleted-path approve-path))
+          (expect (funcall faces "internal/engine/legacy.go"
+                           (length "internal/engine/legacy.go"))
+                  :not :to-contain 'approve-file-deleted-path)
+          (expect (funcall faces "internal/engine/engine.go" 0)
+                  :to-equal '(approve-path)))))
+
     (it "marks red the threads that ask for changes, and only those (D34)"
       ;; carol's latest verdict requests changes; her thread on parser.go
       ;; is on the whole file, so the file list's mark is red and the

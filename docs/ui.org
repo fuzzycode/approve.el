@@ -231,7 +231,8 @@ Notes:
   touches too (evil: =V=, =]u=, =x=; [[file:decisions.org::*D62 Several files marked viewed at once: the region picks them, one request sends them][D62]]), and the Diff heading counts
   the viewed files.  Then an icon of the change (the =file-*= icons: added,
   modified, deleted, renamed, copied, mode changed), in the =approve-file-*=
-  faces; eldoc says it in words.  Then the path; the size is in the file
+  faces; eldoc says it in words.  Then the path, struck through for a
+  deleted file (=approve-file-deleted-path=); the size is in the file
   list, when it is shown.  At the right edge, the threads on its lines,
   outdated ones too
   (unresolved, or all of them dim when all are resolved), lined up; the
@@ -303,7 +304,8 @@ good ([[file:decisions.org::*D05 One PR buffer by default; split layout optional
 =approve-insert-files-section= back, before the diff.  It gives each
 file's size: its counts and a diffstat bar scaled to the largest file
 (=approve-diffstat-width=), and its threads on the whole file (the diff's
-"On this file"); its heading sums the unresolved ones.  It doesn't say
+"On this file"); its heading sums the unresolved ones.  A deleted file's
+path is struck through, as in the diff.  It doesn't say
 which files are viewed: the diff's headings do.  =RET= on a file opens it
 whole ([[*File view][File view]]), as on its heading in the diff; =j /= and =]u= jump to a
 file's diff, =j f= to the list (to the diff when the list isn't shown).

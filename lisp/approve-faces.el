@@ -327,6 +327,13 @@ lines in the file view (`approve-file-change-changed')."
   "Face of the icon of a deleted file."
   :group 'approve-faces)
 
+(defface approve-file-deleted-path
+  '((t :strike-through t))
+  "Face added over the path of a deleted file.
+In the diff's file headings and in the file list, it strikes the
+path through; the path keeps the colour of its own face."
+  :group 'approve-faces)
+
 (defface approve-file-moved
   '((t :inherit font-lock-keyword-face))
   "Face of the icon of a renamed or copied file.
