@@ -808,11 +808,12 @@ Its dispatch (=?=):
   x Commit suggestion        e Edit at point          l Labels              F Whole file
   b Add to batch             k Delete at point        a Assignees           o Open in browser
   u Toggle viewed            + React                  A Request reviewers   y Copy URL / sha
-  U Viewed, then next file   H Hide / unhide          M Milestone           j Jump…
-  S Submit review…           C Conversation comment   D Draft / ready       = Filter and sort the diff…
-  X Discard pending review                            w Subscription        L Layout
-  V Review range…                                     # Lock conversation   ! Doctor
-                                                      m Merge / close…      K Details (eldoc)
+  U Viewed, then next file   H Hide / unhide          M Milestone           Y Copy as markdown
+  S Submit review…           C Conversation comment   D Draft / ready       j Jump…
+  X Discard pending review                            w Subscription        = Filter and sort the diff…
+  V Review range…                                     # Lock conversation   L Layout
+                                                      m Merge / close…      ! Doctor
+                                                                            K Details (eldoc)
                                                                             T Fold all threads
                                                                             O Fold all but this
                                                                             f Your file (clone)
@@ -828,7 +829,8 @@ do: "Fold all threads", or "Unfold all threads" once they are folded; =#=
 "Commit the batch (2)" while there is one; =b= "Take out of batch" on a
 suggestion in it; ~=~ "Filter and sort the diff… (5 of 12 files)"
 while a filter is on.  =#= has
-no key in the buffer: it is seldom used.  Nor has =G=, the fetch into
+no key in the buffer: it is seldom used.  Nor has =Y=, which copies what
+is at point as markdown, or the pull request ([[file:decisions.org::*D69 The pull request as markdown, for any AI or none][D69]]).  Nor has =G=, the fetch into
 your clones, at the author's choice ([[file:decisions.org::*D53 A pull request is fetched into its clones on the user's command][D53]]; =U= until marking viewed
 took it, [[file:decisions.org::*D67 Two keys mark a file viewed: u stays on it, U goes on to the next][D67]]).
 
@@ -1581,6 +1583,9 @@ Keys are a draft to check in Phases 1–2.  Principles:
 | Other version (base / head)   | =b=             | =gb=                    | file view                  |
 | Open in browser               | =o=             | =o= =go=                | any (thing or PR)          |
 | Copy URL / sha / value        | =y=             | =gy=                    | any (dashboard: =gy= only) |
+| Copy as markdown: a region's  | via =?= (=Y=)   | via =?= (=Y=)           | any (D69)                  |
+| lines, a thread, a hunk, a    |                 |                         |                            |
+| file, else the pull request   |                 |                         |                            |
 | Copy a part of a PR: line,    | =y= then        | =y= then                | dashboard row; =y y= =y u= |
 | URL, sha, branch, title,      | =y u s S b d=   | =y u s S b d=           | a search's heading (D59)   |
 | repository, author            | =r a=           | =r a=                   |                            |

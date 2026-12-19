@@ -433,6 +433,48 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   Modules of Approve are one install, kept apart by the rule the
   clone's follow.
 
+** D69 The pull request as markdown, for any AI or none
+- Status :: accepted (2026-12-19, by the author, with [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s task
+  "The pull request as text").
+- Decision ::
+  - The pull request as text is in the core: =approve-text.el=, in the
+    renderer layer.  Pure functions read the store through the
+    selectors and return markdown, one for each part of the pull
+    request: its title, a header, the description, the diff, a file,
+    a hunk, the lines of a range, a thread, the unresolved threads,
+    the pending review, the commits, the failing checks.  They are the
+    slots of an AI's prompts ([[*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]), and need no AI.
+  - The diff is git's format, in one fenced block: a tool or an AI can
+    apply it as it is.  Threads come after the diff, each under a
+    heading with its place (=a.el:40-42=), the lines it is on as a
+    small diff, then each comment: who wrote it, and its text quoted.
+    A fence is longer than any a line inside could close it with.
+  - What the user looks at is the scope: the files the diff shows,
+    those that pass its filters, in its order ([[*D54 Filters on the diff, registered by the user, toggled from a menu][D54]], [[*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]), and the
+    text says which filters.
+  - Nothing is fetched to make the text.  What isn't loaded, the text
+    says is missing: a file without a diff is named with why, and the
+    failing checks are counted until the Checks section loads them.
+  - =approve-copy-markdown= copies what is at point: a region's diff
+    lines, a thread, a hunk as a patch, a changed file's diff.
+    Anywhere else it copies the pull request: the parts of
+    =approve-text-parts=, by default a header (title, pull request,
+    author, branches, size, link), the description, the diff and the
+    unresolved threads.  A part can be a function, and a part with
+    nothing is left out.
+  - It has no key in the buffer, at the author's choice: =Y= in the
+    dispatch (=?=) runs it.
+- Why :: The pull request as text is what any AI needs, the user's own
+  chat or agent included, and pasting it needs no setup: the AI's
+  modules build on it rather than own it.  Git's format is what tools
+  and models know best, and a diff kept whole stays a patch; threads
+  inline would break it.  The filters already say what the user cares
+  about, so they scope the text too, which keeps a pull request of
+  thousands of files small enough to send.  Text that fetched would be
+  slow and could fail; text that says what it lacks never claims more
+  than it holds.  Copying is rare next to =y=, so a key in the buffer
+  would spend a letter on it.
+
 * UI
 ** D04 Buffers are magit-section trees built from section hooks
 - Status :: accepted (project.org)

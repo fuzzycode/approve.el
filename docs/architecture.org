@@ -32,7 +32,7 @@ callbacks it was given.
  │ Renderers (section inserters; pure: read the store, insert text)         │
  │  approve-sections.el · approve-diff.el · approve-thread.el               │
  │  approve-list.el · approve-html.el · approve-faces.el · approve-icons.el │
- │  approve-eldoc.el                                                        │
+ │  approve-eldoc.el · approve-text.el (the PR as markdown)                 │
  ├──────────────────────────────────────────────────────────────────────────┤
  │ Model                    approve-model.el · approve-session.el ·         │
  │                          approve-context.el · approve-codeowners.el      │
@@ -73,7 +73,8 @@ Rules:
   backend the user set, and the core never requires them: =approve.el=
   wires them, as it wires a clone's, and with no backend set none of
   them loads.  The core offers what they need: the pull request as text
-  (pure, read through the selectors, as the renderers read), its
+  (=approve-text.el=, pure, read through the selectors, as the
+  renderers read, [[file:decisions.org::*D69 The pull request as markdown, for any AI or none][D69]]), its
   registries and hooks (the sections, =approve-diff-orders=), and a way
   into input buffers.  =approve-ai.el= sits at the top, as
   =approve-feedback.el= does; what it draws is the Buffers and
@@ -124,7 +125,12 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 | =approve-codeowners.el=    | A CODEOWNERS file read as GitHub reads it: its patterns as regexps, the owners  |     8 |
 |                            | of a path (the last pattern that matches)                                       |       |
 | =approve-nav.el=           | Read-only commands: visit (=RET=), browse (=o=), copy (=y=), jumps, next        |     1 |
-|                            | unviewed file and unresolved thread, the thread picker (=j j=, D52)             |       |
+|                            | unviewed file and unresolved thread, the thread picker (=j j=, D52); copy as    |       |
+|                            | markdown (=Y= in =?=, D69)                                                      |       |
+| =approve-text.el=          | The pull request as markdown (D69): its parts (=approve-text-parts=), the diff  |    13 |
+|                            | in git's format, a file, a hunk, a range's lines, threads, the pending review,  |       |
+|                            | commits, failing checks; of the files the diff shows, in its order; the slots   |       |
+|                            | of an AI's prompts                                                              |       |
 | =approve-eldoc.el=         | Eldoc: one-line =:echo= from the store, full details for the eldoc buffer,      |     1 |
 |                            | lazy detail queries, session cache, =approve-show-details= (=K=)                |       |
 | =approve-input.el=         | Input buffers: =gfm-mode= derived, commit/abort, drafts, completion, preview    |     2 |

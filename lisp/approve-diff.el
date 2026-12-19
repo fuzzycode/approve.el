@@ -209,7 +209,7 @@ Example:
     ("CHANGED" (approve-icon 'file-changed 'approve-file-modified))
     (_ (approve-icon 'file-modified 'approve-file-modified))))
 
-(defun approve-diff--binary-p (file entry)
+(defun approve-diff-binary-p (file entry)
   "Return non-nil if FILE (from GraphQL) with REST ENTRY is binary."
   (and entry (not (alist-get 'patch entry))
        (zerop (+ (alist-get 'additions file) (alist-get 'deletions file)))
@@ -292,6 +292,32 @@ of the threads that ask for changes that still stand
     (list :file (nreverse file) :outdated (nreverse outdated) :lines index
           :asking (mapcar (lambda (thread) (alist-get 'id thread))
                           (approve-pr-threads-asking-for-changes)))))
+
+(defun approve-diff-line-threads (line by-line)
+  "Return the threads drawn under the diff LINE, in order.
+LINE is (KIND OLD NEW TEXT), as in `approve-diff-hunk-lines'; BY-LINE
+the :lines of a file's `approve-diff-thread-index'.  A removed line
+has the threads on its old number (LEFT), an added one those on its
+new number (RIGHT), and a context line both, RIGHT's first."
+  (pcase-let ((`(,kind ,old ,new) line))
+    (append (gethash (if (eq kind 'del) (cons "LEFT" old) (cons "RIGHT" new)) by-line)
+            (and (eq kind 'ctx) (gethash (cons "LEFT" old) by-line)))))
+
+(defun approve-diff-threads-in-order (path threads)
+  "Return THREADS, on the changed file PATH, in the order its diff draws them.
+Those on the whole file, then those under their lines, from the
+file's first line to its last, then those whose line is no longer
+in the diff (`approve-diff-thread-index')."
+  (let* ((hunks (approve-diff-parse (alist-get 'patch (approve-diff-file-entry path))))
+         (index (approve-diff-thread-index threads (approve-diff--line-keys hunks)))
+         (by-line (plist-get index :lines)))
+    (append (plist-get index :file)
+            (mapcan (lambda (hunk)
+                      (mapcan (lambda (line)
+                                (copy-sequence (approve-diff-line-threads line by-line)))
+                              (approve-diff-hunk-lines hunk)))
+                    hunks)
+            (plist-get index :outdated))))
 
 (defun approve-diff--line-keys (hunks)
   "Return a hash table of the (SIDE . LINE) pairs HUNKS show."
@@ -607,9 +633,7 @@ their code with syntax faces, or is nil."
                                               (and fontified (gethash line fontified))))
                (side (if (eq (car line) 'del) "LEFT" "RIGHT"))
                (number (if (eq (car line) 'del) (nth 1 line) (nth 2 line)))
-               (threads (append (gethash (cons side number) by-line)
-                                (and (eq (car line) 'ctx)
-                                     (gethash (cons "LEFT" (nth 1 line)) by-line)))))
+               (threads (approve-diff-line-threads line by-line)))
           (if (null threads)
               (insert text)
             ;; The line is the heading of its threads: it folds them,
@@ -677,7 +701,7 @@ file renamed or copied from a path only the entry would say."
       (insert (approve-render-failure "the diff" (approve-pr-error 'patches))))
      ((and (null entry) (approve-pr-loading-p 'patches))
       (insert (approve-render-loading)))
-     ((and entry (approve-diff--binary-p file entry))
+     ((and entry (approve-diff-binary-p file entry))
       (insert (approve-render-empty "Binary file not shown.")))
      ((and (zerop (+ (alist-get 'additions file) (alist-get 'deletions file)))
            (or entry (member (alist-get 'changeType file) '("RENAMED" "COPIED"))))
@@ -819,6 +843,27 @@ Example:
                 (approve-diff--take-range ends (approve-diff-hunk-lines hunk)
                                           #'identity))
               (approve-diff-parse patch))))
+
+(defun approve-diff-range-hunks (range)
+  "Return the lines of RANGE in its file's patch, by hunk.
+Unlike `approve-diff-range-lines', RANGE may span hunks, as a region
+of the diff may.  The value is a list of (HUNK . LINES), one for each
+hunk RANGE is in, in order: HUNK an `approve-diff-hunk', LINES those
+of its lines in RANGE.  Nil when RANGE's ends are not in the patch
+in the store, or the last does not follow the first."
+  (let* ((ends (approve-diff--range-ends range))
+         (patch (alist-get 'patch (approve-diff-file-entry (plist-get range :path))))
+         (items (mapcan (lambda (hunk)
+                          (mapcar (lambda (line) (cons hunk line))
+                                  (approve-diff-hunk-lines hunk)))
+                        (approve-diff-parse patch)))
+         (groups nil))
+    (dolist (item (approve-diff--take-range ends items #'cdr))
+      (if (eq (caar groups) (car item))
+          (push (cdr item) (cdar groups))
+        (push (list (car item) (cdr item)) groups)))
+    (nreverse (mapcar (lambda (group) (cons (car group) (reverse (cdr group))))
+                      groups))))
 
 (defun approve-diff--file-section (path)
   "Return the section of the diff of PATH in the current buffer, or nil."

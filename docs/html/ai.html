@@ -139,9 +139,9 @@ parts, each a registry or an option, so a new command mostly reuses what exists.
 
 <!-- ================================================================== -->
 <section class="shot" id="context">
-<h2>The pull request as text <span class="tag">proposal</span> <span class="ref">the context</span></h2>
-<p>These are pure functions from the store to text, as the renderers are: they read through the selectors and never
-touch the network. A prompt names them as slots:</p>
+<h2>The pull request as text <span class="tag set">done · D69</span> <span class="ref">the context · approve-text.el</span></h2>
+<p>These are pure functions from the store to markdown, in the core (<code>approve-text.el</code>), as the
+renderers are: they read through the selectors and never touch the network. A prompt names them as slots:</p>
 <table class="keys">
   <tr><th>Slot</th><th>What it holds</th></tr>
   <tr><td><code>{title}</code> <code>{description}</code></td><td>The pull request's title, and its description in markdown.</td></tr>
@@ -149,17 +149,56 @@ touch the network. A prompt names them as slots:</p>
   <tr><td><code>{file}</code> <code>{hunk}</code> <code>{lines}</code></td><td>What is at point: a file's diff, a hunk, the lines of a region. Each comes with its path and line numbers.</td></tr>
   <tr><td><code>{thread}</code> <code>{open-threads}</code></td><td>A thread with its comments, or every unresolved one, with the lines they are on.</td></tr>
   <tr><td><code>{pending-review}</code></td><td>Your pending comments, for drafting the review's body.</td></tr>
-  <tr><td><code>{commits}</code> <code>{failing-checks}</code></td><td>The commits' messages, and the checks that failed.</td></tr>
+  <tr><td><code>{commits}</code> <code>{failing-checks}</code></td><td>The commits' first lines, and the checks that failed.</td></tr>
   <tr><td><code>{question}</code></td><td>What the user typed, for <em>Ask</em>.</td></tr>
 </table>
 <ul>
   <li><b>The scope is what the user looks at.</b> A region sends its lines. With the diff's filters on (D54), the
     diff sends the files that pass, in the diff's order (D58). That is how a pull request of 4 200 files stays
     sendable, and how a reviewer says "only my team's files".</li>
-  <li><b>Useful with no AI at all.</b> A command copies the pull request as markdown (description, diff, threads),
-    to paste into any chat or agent. It needs no setup, and it belongs to the core, not to the AI's modules
-    <span class="tag open">its key: open</span>.</li>
+  <li><b>Useful with no AI at all.</b> <code>Y</code> in the dispatch (<code>?</code>; no key in the buffer)
+    copies what is at point as markdown: a region's lines, a thread, a hunk, a file. Anywhere else it copies the
+    pull request, the parts of <code>approve-text-parts</code>: by default its header, description, diff and
+    unresolved threads. It needs no setup, and it belongs to the core, not to the AI's modules.</li>
+  <li><b>Nothing is fetched.</b> What isn't loaded, the text says is missing: a file without its diff is named
+    with why, and the failing checks are counted until the Checks section loads their names.</li>
 </ul>
+<pre class="code"># Add retry logic to the GraphQL client
+
+- Pull request: fuzzycode/approve#1234
+- Author: @alice
+- Branches: feature/retry into main
+- Changes: 12 files, +120 -30
+- Link: https://github.com/fuzzycode/approve/pull/1234
+
+## Description
+
+Retries a request that timed out, up to `approve-api-retries` times.
+
+## Diff
+
+```diff
+diff --git a/lisp/approve-api.el b/lisp/approve-api.el
+--- a/lisp/approve-api.el
++++ b/lisp/approve-api.el
+@@ -40,7 +40,12 @@ (cl-defun approve-api-graphql (query variables
+       (let* ((request-id (approve-api--generate-request-id))
+-             (timeout approve-api-timeout))
++             (timeout approve-api-timeout)
++             (retries approve-api-retries))
+<span class="c">…</span>
+```
+
+## Unresolved threads
+
+### lisp/approve-api.el:42
+
+```diff
++             (retries approve-api-retries))
+```
+
+@bob:
+> Should this be configurable?</pre>
 </section>
 
 <!-- ================================================================== -->
@@ -593,8 +632,8 @@ decided with the tasks (<a href="../roadmap.org">Phase 13</a>).</p>
 <p class="opt"><span class="rec">✓</span> <b>As proposed, and easy to change later:</b> <code>I</code> the AI menu
   (Emacs and evil), <code>C-c C-g</code> drafts an input, <code>]a</code> <code>[a</code> the next and previous
   proposal.</p>
-<p class="opt"><span class="tag open">open</span> With their tasks: accepting a proposal as it is, and copying the
-  pull request as markdown (no AI).</p>
+<p class="opt"><span class="tag open">open</span> With its task: accepting a proposal as it is. Copying the pull
+  request as markdown is <code>Y</code> in the dispatch, with no key in the buffer (D69).</p>
 </div>
 </section>
 </main>

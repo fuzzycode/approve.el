@@ -58,6 +58,7 @@
 (require 'approve-diff)
 (require 'approve-file)
 (require 'approve-context)
+(require 'approve-text)
 (require 'approve-nav)
 (require 'approve-filter)
 (require 'approve-menus)

@@ -389,6 +389,12 @@ task only needs the files it touches.
   a repository's own guidelines wait in the Ideas.  The shape Approve
   builds toward, with mockups, is in [[file:html/ai.html][html/ai.html]], a draft; Phase
   13's tasks are written, and the details of each are decided with it.
+- Phase 13's first code, the same day ([[file:decisions.org::*D69 The pull request as markdown, for any AI or none][D69]]): the pull request as
+  markdown, in the core (=approve-text.el=), for an AI's prompts and
+  for any paste.  =Y= in the dispatch copies what is at point (a
+  region's lines, a thread, a hunk, a file), else the pull request:
+  its header, description, diff in git's format and unresolved
+  threads, of the files the filters show.
 
 * Reading order
 | File             | What it holds                                                  | Read it when                     |

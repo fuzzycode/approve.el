@@ -819,15 +819,18 @@ The reviewer's side:
       (=approve-ai*.el=) that the core never requires, wired by
       =approve.el= as the clone's are ([[file:decisions.org::*D36 No clone needed; a local clone adds to it][D36]]); the module table and the
       layers in architecture.org say so.
-- [ ] The pull request as text (the context): pure functions from the
-      store, through the selectors, for the slots of a prompt (={title}=,
-      ={description}=, ={diff}=, ={file}=, ={hunk}=, ={lines}=, ={thread}=,
-      ={open-threads}=, ={pending-review}=, ={commits}=,
-      ={failing-checks}=).  Scoped to what the user looks at: a region's
-      lines; with the filters on, the files that pass, in the diff's
-      order ([[file:decisions.org::*D54 Filters on the diff, registered by the user, toggled from a menu][D54]], [[file:decisions.org::*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]).  A command in the core copies the pull
-      request as markdown, useful with no AI at all; its key with the
-      author.
+- [X] The pull request as text (the context, [[file:decisions.org::*D69 The pull request as markdown, for any AI or none][D69]]): =approve-text.el=,
+      pure functions from the store, through the selectors, for the
+      slots of a prompt (={title}=, ={description}=, ={diff}=, ={file}=,
+      ={hunk}=, ={lines}=, ={thread}=, ={open-threads}=,
+      ={pending-review}=, ={commits}=, ={failing-checks}=), as markdown:
+      the diff in git's format, threads after it.  Scoped to what the
+      user looks at: a region's lines; with the filters on, the files
+      that pass, in the diff's order ([[file:decisions.org::*D54 Filters on the diff, registered by the user, toggled from a menu][D54]], [[file:decisions.org::*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]).  Nothing is
+      fetched; what isn't loaded, the text says is missing.
+      =approve-copy-markdown= copies what is at point, else the pull
+      request (=approve-text-parts=), useful with no AI at all; =Y= in
+      the dispatch, no key in the buffer (2026-12-19).
 - [ ] The backend: =approve-ai-backend=, nil by default, a function of a
       request (=:prompt :system :directory :on-text :on-done :on-error=)
       that returns a function that stops it.  Adapters: a command (a

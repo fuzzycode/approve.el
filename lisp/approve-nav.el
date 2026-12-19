@@ -35,6 +35,8 @@
 ;;                              view goes to the diff
 ;;   o     `approve-browse'     open it (or the PR) on GitHub
 ;;   y     `approve-copy'       copy its URL, sha, path:line or name
+;;   ? Y   `approve-copy-markdown'  copy it, or the pull request, as
+;;                              markdown (approve-text.el, D69)
 ;;   ] u   `approve-next-unviewed-file'      [ u  previous
 ;;   ] t   `approve-next-thread'             [ t  previous (unresolved)
 ;;   TAB   `approve-section-toggle'          fold the section, or a line's threads
@@ -81,6 +83,7 @@
 (require 'approve-diff)
 (require 'approve-render)
 (require 'approve-thread)
+(require 'approve-text)
 (require 'approve-input)
 (require 'approve-file)
 
@@ -908,6 +911,52 @@ With a prefix argument URL, copy its URL instead."
   (let ((context (approve-context-at-point)))
     (approve-nav-copy-string
      (if url (plist-get context :url) (approve-nav--copy-text context)))))
+
+(defun approve-nav--hunk-at-point ()
+  "Return the value of the hunk section point is in, (PATH . HEADER), or nil."
+  (let ((section (magit-current-section)))
+    (while (and section (not (eq (oref section type) 'approve-hunk-section)))
+      (setq section (oref section parent)))
+    (and section (oref section value))))
+
+(defun approve-nav--markdown-at-point ()
+  "Return what is at point as markdown, and what it is: (TEXT . WHAT).
+See `approve-copy-markdown'.  TEXT is nil when the store has none of it."
+  (let* ((context (approve-context-at-point))
+         (kind (plist-get context :kind))
+         (thread (and (memq kind '(thread review-comment))
+                      (or (plist-get context :thread-id)
+                          (approve-nav-thread-of-comment (plist-get context :comment-id)))))
+         (hunk (approve-nav--hunk-at-point)))
+    (cond
+     ((eq kind 'lines)
+      (cons (approve-text-lines context) (approve-nav--copy-text context)))
+     (thread
+      (cons (approve-text-thread thread) "the thread"))
+     (hunk
+      (cons (approve-text-hunk (car hunk) (cdr hunk)) (format "a hunk of %s" (car hunk))))
+     ((eq kind 'file)
+      (cons (approve-text-file (plist-get context :path)) (plist-get context :path)))
+     (t (cons (approve-text-pull-request) "the pull request")))))
+
+(defun approve-copy-markdown ()
+  "Copy what is at point as markdown, to paste into a chat or an agent.
+The lines of a region of the diff, a thread with its lines and
+comments, a hunk as a patch, or a changed file's diff.  Anywhere
+else, the pull request: the parts of `approve-text-parts', by
+default its title and details, description, diff and unresolved
+threads, of the files the diff shows, in its order (decision D69).
+Nothing is fetched: what isn't loaded, the text says is missing."
+  (interactive)
+  (pcase-let ((`(,text . ,what) (approve-nav--markdown-at-point)))
+    (unless text
+      (user-error "Nothing to copy here: it isn't loaded"))
+    (kill-new text)
+    (when (use-region-p)
+      (deactivate-mark))
+    (message "Copied %s as markdown (%s)" what
+             (let ((lines (cl-count ?\n text)))
+               (format "%d line%s" lines (if (= lines 1) "" "s"))))))
 
 ;;; Keys
 

@@ -98,7 +98,7 @@ work   [label="]u next unviewed file · ]t next unresolved thread\nj n next comm
 learn  [label="eldoc in the echo area\nuser · label · sha · check · date"];
 follow [label="RET: file or diff line → the whole file (F15)\ncommit → Magit, from a clone that has it (D37), else GitHub\nPR link → open in Approve · check → details URL"];
 web    [label="o: thing at point in the browser"];
-copy   [label="y: copy URL · sha · path:line"];
+copy   [label="y: copy URL · sha · path:line\n? Y: it, or the PR, as markdown (D69)"];
 u -> mv [label="move"]; u -> jump [label="go somewhere"]; u -> work [label="find the next work"];
 u -> learn [label="learn about a thing"]; u -> follow [label="follow it"];
 u -> web [label="see it on GitHub"]; u -> copy [label="copy it"];

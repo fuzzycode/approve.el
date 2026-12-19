@@ -497,6 +497,7 @@ In evil's normal and visual states, the keys are normal state's."
      :inapt-if (lambda () (approve-action-why-not 'approve-visit-file)))
     ("o" "Open in browser" approve-browse)
     ("y" "Copy URL / sha" approve-copy)
+    ("Y" "Copy as markdown" approve-copy-markdown)
     ("j" "Jump…" approve-jump)
     ("=" approve-filter-menu :description approve-menus--filter-menu-description)
     ("K" "Details (eldoc)" approve-show-details)

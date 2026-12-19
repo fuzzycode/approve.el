@@ -186,7 +186,8 @@ No network.  This is mostly magit-section plus jumps.
    │                            else GitHub
    │                            issue/PR link → open (PR in Approve) · check → URL
    ├─ see it on GitHub ──────▶ o (thing at point, else the PR)
-   └─ copy it ───────────────▶ y (URL, sha, path:line)
+   └─ copy it ───────────────▶ y (URL, sha, path:line) · ? Y: it, or the PR,
+                                as markdown (D69)
 #+end_example
 
 * F04 Mark a file viewed
