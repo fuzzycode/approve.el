@@ -1424,17 +1424,18 @@ And what the echo area says on the way:
 marks it read; =x= marks read, =u= unsubscribes.
 
 * AI (Phase 13, a draft)
-Nothing about AI shows until the user sets a backend ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).  Then, as
-proposed: a menu of the AI actions that apply at point, from the
-dispatch and a key of its own; a key in every input buffer that drafts
-its text; and what the user asks for in the PR buffer: an answer in a
-buffer of its own, a summary section, proposed comments under their
-lines.  What an AI wrote looks apart from what people wrote (a face and
-an icon of its own) until the user sends it.  Then it is the user's,
-with =approve-ai-attribution= after it, empty by default.  The
-exploration, with mockups, keys to choose and open questions, is in
-[[file:html/ai.html][html/ai.html]] (a draft); each mockup moves here when its task is
-decided ([[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]).
+Nothing about AI shows until the user sets a backend ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).  Then:
+=I= opens a menu of the AI actions that apply at point (also from the
+dispatch); =C-c C-g= in an input buffer drafts its text; and the PR
+buffer shows what the user asks for: an answer in a buffer of its own,
+a summary section, proposed comments under their lines (=]a= =[a= from
+one to the next).  Proposals stay in the session until the user
+accepts or drops each; one at a time by default, and a command accepts
+many at once.  What an AI wrote looks apart from what people wrote (a
+face and an icon of its own) until the user sends it.  Then it is the
+user's, with =approve-ai-attribution= after it, empty by default.  The
+exploration, with mockups, is in [[file:html/ai.html][html/ai.html]] (a draft); each mockup
+moves here when its task is done ([[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]).
 
 * Eldoc
 Extended information about the thing at point comes in two tiers, from one
@@ -1615,6 +1616,9 @@ Keys are a draft to check in Phases 1–2.  Principles:
 | Lock / unlock conversation    | via =?= (=#=)   | via =?= (=#=)           | any                        |
 | Layout single/split           | =L=             | =gL=                    | any                        |
 | Show details (eldoc buffer)   | =K=             | =K=                     | any                        |
+| AI menu (Phase 13, D68; only  | =I=             | =I=                     | any                        |
+| with a backend set)           |                 |                         |                            |
+| Next / previous AI proposal   | =]a= =[a=       | =]a= =[a=               | any (Phase 13, D68)        |
 
 Toggling a section (=approve-section-toggle=, also what =RET= does where there
 is nothing to visit) folds the section at point, except inside the diff: on a
@@ -1641,7 +1645,8 @@ point.  In the dashboard it folds every list but the one at point.
 Input buffers: =C-c C-c= send, =C-c C-k= abort, =C-c C-s= suggestion, =C-c C-v=
 preview, =C-c C-n= / =C-c C-p= next and previous place to write, =C-c C-x= check
 a task, =C-c C-d= a =<details>= block, =C-c @= mention (same in every state;
-in normal state =]]= =[[= and =RET= too, [[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]).  A one-line input (a title)
+in normal state =]]= =[[= and =RET= too, [[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]).  With an AI backend set,
+=C-c C-g= drafts the text, or rewrites it (Phase 13, [[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).  A one-line input (a title)
 sends with =RET= too.  In Approve's minibuffer prompts (the pickers, reasons,
 reactions, a file, a URL), =C-c C-c= does what =RET= does: it is the key that
 applies and sends everywhere ([[file:decisions.org::*D40 C-c C-c applies and sends, everywhere][D40]]).

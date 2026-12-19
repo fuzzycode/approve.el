@@ -66,11 +66,11 @@
 
 <main>
 <h1>AI, plugged in <span class="tag open">draft · Phase 13 · D68</span></h1>
-<p class="lead">An exploration of <a href="../roadmap.org">Phase 13</a>, from the first round of its design deep
-dive (2026-12-19). <a href="../decisions.org">D68</a> holds what the author decided. The rest of this page is the
-shape Approve builds toward, and the questions that are left. They are answered with the tasks that need them, the
-reviewer's side first. Marks: <span class="tag set">settled</span> is decided (D68), <span class="tag">proposal</span>
-is new here, and <span class="tag open">open</span> needs the author's decision (see the end).
+<p class="lead">An exploration of <a href="../roadmap.org">Phase 13</a>, from the first two rounds of its design
+deep dive (2026-12-19). <a href="../decisions.org">D68</a> holds what the author decided. The rest of this page is
+the shape Approve builds toward; the details of each part are decided with its task, the reviewer's side first.
+Marks: <span class="tag set">settled</span> is decided (D68), <span class="tag">proposal</span> is new here, and
+<span class="tag open">open</span> is left for its task.
 <span class="hint-click">Click any <b>▾/▸</b> heading to fold it.</span></p>
 
 <ul class="toc">
@@ -89,7 +89,7 @@ is new here, and <span class="tag open">open</span> needs the author's decision 
   <li><a href="#tools">Agents that drive Approve</a></li>
   <li><a href="#author">The author's side, later</a></li>
   <li><a href="#code">Where the code lives; tests and speed</a></li>
-  <li><a href="#open">Open questions</a></li>
+  <li><a href="#open">The questions, answered</a></li>
 </ul>
 
 <!-- ================================================================== -->
@@ -111,6 +111,12 @@ is new here, and <span class="tag open">open</span> needs the author's decision 
     to run, never by accident. So Approve never asks before sending a pull request's text to the user's backend,
     a private repository's included.</li>
   <li><b>The reviewer's side comes first.</b> The author's side comes after.</li>
+  <li><b>Proposed comments live in the session</b> until the user accepts or drops each, as drafts do. One at a
+    time is the default; a command accepts many at once, for those who want it.</li>
+  <li><b>The code is Approve's own modules</b> (<code>approve-ai*.el</code>), which the core never requires.</li>
+  <li><b>Keys, easy to change later:</b> <code>I</code> the AI menu, <code>C-c C-g</code> drafts an input,
+    <code>]a</code> <code>[a</code> the next and previous proposal.</li>
+  <li><b>Not for now:</b> a repository's own guidelines fetched for the prompts (in the roadmap's Ideas).</li>
 </ul>
 </div>
 </section>
@@ -144,7 +150,6 @@ touch the network. A prompt names them as slots:</p>
   <tr><td><code>{thread}</code> <code>{open-threads}</code></td><td>A thread with its comments, or every unresolved one, with the lines they are on.</td></tr>
   <tr><td><code>{pending-review}</code></td><td>Your pending comments, for drafting the review's body.</td></tr>
   <tr><td><code>{commits}</code> <code>{failing-checks}</code></td><td>The commits' messages, and the checks that failed.</td></tr>
-  <tr><td><code>{guidelines}</code></td><td>The repository's own review guidelines, if they are fetched <span class="tag open">open</span>.</td></tr>
   <tr><td><code>{question}</code></td><td>What the user typed, for <em>Ask</em>.</td></tr>
 </table>
 <ul>
@@ -187,10 +192,11 @@ touch the network. A prompt names them as slots:</p>
     input buffer first, and <code>C-c C-c</code> sends it. Nothing about what is sent is hidden.</li>
   <li><b>Per repository.</b> <code>approve-ai-actions-by-repository</code> adds actions or replaces prompts for
     some repositories, as <code>approve-checks-group-by-repository</code> does for checks.</li>
-  <li><b>The repository's own guidelines</b> <span class="tag open">open</span>. A file such as
+  <li><b>The repository's own guidelines</b> <span class="tag set">not for now</span>. A file such as
     <code>AGENTS.md</code> or <code>.github/copilot-instructions.md</code> could be fetched from GitHub as
-    repository metadata (D24), as CODEOWNERS and the templates are, and fill <code>{guidelines}</code>. A team would
-    then share its review rules with no clone and no setup.</li>
+    repository metadata (D24), as CODEOWNERS and the templates are, for a <code>{guidelines}</code> slot. It waits in
+    the roadmap's Ideas. Until then, a user puts what they want in their prompts, for some repositories alone if
+    they like.</li>
 </ul>
 </section>
 
@@ -244,7 +250,7 @@ sends it.</p>
   <tr><td><code>buffer</code></td><td>A buffer of its own, <code>*approve-ai: #1234 …*</code>, streamed, read-only.</td><td>never</td></tr>
   <tr><td><code>section</code></td><td>A section of the PR buffer, folded, kept for the session for each head commit.</td><td>never</td></tr>
   <tr><td><code>input</code></td><td>The text of an input buffer: a reply, the review's body, the description, a merge's message.</td><td>the user's <code>C-c C-c</code></td></tr>
-  <tr><td><code>proposals</code></td><td>Proposed comments under their lines in the diff.</td><td>the user accepts one, then submits (<code>S</code>) <span class="tag open">open</span></td></tr>
+  <tr><td><code>proposals</code></td><td>Proposed comments under their lines in the diff, kept in the session.</td><td>the user accepts one, then submits (<code>S</code>)</td></tr>
   <tr><td><code>order</code></td><td>An order of the diff's files, one of <code>approve-diff-orders</code> (D58).</td><td>never</td></tr>
   <tr><td><code>agent</code></td><td>A task for the user's coding agent, in the worktree (the author's side, later).</td><td>the user commits and pushes</td></tr>
 </table>
@@ -256,11 +262,11 @@ user set one.</p>
 
 <!-- ================================================================== -->
 <section class="shot" id="menu">
-<h2>The AI menu <span class="tag">proposal</span> <span class="ref">D06 · its key: open</span></h2>
+<h2>The AI menu <span class="tag">proposal</span> <span class="tag set">key: I</span> <span class="ref">D06</span></h2>
 <p>A transient of the actions whose <code>:when</code> fits the context at point, grouped by what they act on. It
-opens from the dispatch, and from a key of its own: <code>I</code> is free in Emacs and in evil's normal state
-<span class="tag open">open</span>. With no backend set, neither the key nor the dispatch's entry exists. Lines 41–42
-are selected here.</p>
+opens from the dispatch, and from <code>I</code>, in Emacs and in evil's normal state (D68), where it was free. With
+no backend set, neither the key nor the dispatch's entry exists. Lines 41–42 are selected here, and a review has
+proposed three comments.</p>
 
 <div class="emacs" style="max-width:900px">
 <div class="win stack">
@@ -280,6 +286,8 @@ are selected here.</p>
 <p> <span class="k">e</span> Explain these lines              <span class="k">s</span> Sum it up</p>
 <p> <span class="k">a</span> Ask about them…                  <span class="k">o</span> An order to review the files in</p>
 <p> <span class="k">t</span> Is this tested?                  <span class="k">r</span> Propose review comments</p>
+<p><span class="kh">Proposals (3)</span></p>
+<p> <span class="k">A</span> Accept all 3, as they are <span class="d">(on a region or a file heading: those there)</span></p>
 <p><span class="kh">Options</span></p>
 <p> <span class="k">-e</span> Edit the prompt first <span class="d">(C-u)</span></p>
 </div>
@@ -290,6 +298,8 @@ are selected here.</p>
   <li>The user's own actions join the group of their <code>:when</code>, as <em>Is this tested?</em> does here. Each
     action is also a command (<code>approve-ai-explain</code>, …), to bind or run with <code>M-x</code>.</li>
   <li>While an action runs for this pull request, the menu adds <code>k</code>, "Stop".</li>
+  <li>Accepting many at once is there for those who want it, never the default (D68): no key in the buffer does it,
+    and the proposals' own keys accept one. Its key in the menu, <code>A</code>, is a proposal.</li>
 </ul>
 </section>
 
@@ -326,11 +336,11 @@ diff.</p>
 
 <!-- ================================================================== -->
 <section class="shot" id="draft">
-<h2>Drafting a text <span class="tag">proposal</span> <span class="ref">output input · D60 · first: the review's body</span></h2>
+<h2>Drafting a text <span class="tag">proposal</span> <span class="tag set">key: C-c C-g</span> <span class="ref">output input · D60 · first: the review's body</span></h2>
 <p>A key in every input buffer drafts its text, or rewrites what is there, from what the input is for. The draft
 is ordinary text in the buffer: the user edits it, <code>C-/</code> undoes it, and <code>C-c C-c</code> sends it, as
-any text. The first is the review's body, drafted from the pending comments. <code>C-c C-g</code> is free in
-<code>gfm-mode</code> (<code>C-c C-a</code> is markdown-mode's prefix for links) <span class="tag open">its key: open</span>.</p>
+any text. The first is the review's body, drafted from the pending comments. The key is <code>C-c C-g</code> (D68),
+free in <code>gfm-mode</code>, where <code>C-c C-a</code> is markdown-mode's prefix for links.</p>
 
 <div class="emacs">
 <div class="win">
@@ -400,10 +410,12 @@ push.</p>
 
 <!-- ================================================================== -->
 <section class="shot" id="proposals">
-<h2>Proposed comments <span class="tag">proposal</span> <span class="tag open">open: where they live, accepting many</span></h2>
+<h2>Proposed comments <span class="tag">proposal</span> <span class="tag set">in the session · one at a time by default</span></h2>
 <p><code>r</code> in the AI menu asks for a review of the diff, or of what the filters show. Each comment the AI
-proposes shows under its line, apart from people's, until the user accepts it or drops it. Hutch, from the old
-Ideas, put them straight into the pending review instead. Which is better is open question 1.</p>
+proposes shows under its line, apart from people's, until the user accepts it or drops it. Proposals live in the
+session, as drafts do (D68): nothing of them is on GitHub until one is accepted, and killing the PR buffer drops
+those left. Hutch, from the old Ideas, put them straight into the pending review instead, where the browser shows
+them and they are one <code>S</code> from published unread.</p>
 
 <div class="emacs" style="max-width:900px">
 <div class="win">
@@ -431,13 +443,15 @@ Ideas, put them straight into the pending review instead. Which is better is ope
   <li><b>Accepting is commenting.</b> An accepted proposal runs the comment command with the proposal as its text,
     on its lines (F00). The preflight (D32: lines GitHub takes) and the pending review (D22) apply as for anything
     the user writes. Editing first opens the input, filled, on <code>c</code>, the key that comments. Accepting
-    as it is, without the input, gets a key of its own <span class="tag open">open</span>.</li>
+    as it is, without the input, gets a key of its own <span class="tag open">open: with its task</span>.</li>
+  <li><b>One at a time by default; many for those who want it.</b> Each key on a proposal acts on that one. A
+    command accepts many at once, as they are: those of a region, of the file at point, or all (<code>A</code> in
+    the AI menu). Whether to use it is the user's choice (D68).</li>
   <li><b>Placed by text, not trusted line numbers.</b> The AI quotes the line it comments on, in a tagged format
     that streams well. Approve finds that text in the file's hunks. A proposal that matches no line GitHub takes
     goes to a "Proposals" heading under its file, or under the Diff when it names no file.</li>
   <li><b>Counted and walked</b> as threads are: the Diff heading, the file heading and the line's bubble count
-    them, and a pair of jumps goes from one to the next (<code>]a</code> <code>[a</code> here
-    <span class="tag open">open</span>).</li>
+    them, and <code>]a</code> <code>[a</code> go from one to the next, in Emacs and in evil (D68).</li>
   <li><b>On your own pull request</b> they are a list of things to fix before asking for reviewers (the author's
     side, later).</li>
 </ul>
@@ -515,12 +529,13 @@ emacsclient --eval '(approve-ai-propose "https://github.com/fuzzycode/approve/pu
 <h2>Where the code lives; tests and speed</h2>
 <div class="grid2">
 <div>
-<h3>Code <span class="tag open">open</span></h3>
+<h3>Code <span class="tag set">settled</span></h3>
 <ul>
-  <li>The core never requires the AI's code, as it never requires a clone's (D36). It offers what the AI needs:
-    the context's text, the registries, the hooks (sections, diff orders), and a way into input buffers.</li>
-  <li>Either modules of Approve (<code>approve-ai.el</code> and an adapter each), wired by
-    <code>approve.el</code>, or a package of its own in this repository, <code>approve-ai</code>. Open question 4.</li>
+  <li>Approve's own modules (<code>approve-ai*.el</code>, D68), which the core never requires, as it never requires
+    a clone's (D36). <code>approve.el</code> wires them, and their autoloads define commands alone, so a user who sets
+    no backend loads none of it. One install for everyone.</li>
+  <li>The core offers what the AI needs: the pull request as text, the registries, the hooks (sections, diff
+    orders), and a way into input buffers. architecture.org lists the modules.</li>
   <li>Adapters load gptel or llm only when used, and the byte compiler is told of their functions
     (<code>declare-function</code>), so <code>make lint</code> passes without them.</li>
 </ul>
@@ -540,52 +555,46 @@ emacsclient --eval '(approve-ai-propose "https://github.com/fuzzycode/approve/pu
 
 <!-- ================================================================== -->
 <section class="shot" id="open">
-<h2>Open questions</h2>
-<p>What D68 doesn't settle yet. Each is answered with the task that needs it (<a href="../roadmap.org">Phase
-13</a>). A recommendation is marked <span class="rec">→</span>.</p>
+<h2>The questions, answered <span class="tag set">settled</span> <span class="ref">D68 · 2026-12-19</span></h2>
+<p>The first round left five questions; the author answered them in a second round the same day. What is left is
+decided with the tasks (<a href="../roadmap.org">Phase 13</a>).</p>
 
 <div class="q">
 <h3>1. Where proposed comments live until accepted</h3>
-<p>A pending review is on GitHub but only the viewer sees it. Proposals in it would survive Emacs and show in the
-browser, and they would mix with what the user wrote.</p>
-<p class="opt"><span class="rec">→</span> <b>a. In the session, as drafts are;</b> each accepted one becomes a
-  pending comment through the comment command. Killing the PR buffer drops those not accepted. D02 holds, since a
-  proposal is no state until it is accepted.</p>
-<p class="opt"><b>b. In the pending review at once</b> (the Hutch idea): the user deletes what they don't want,
-  and <code>S</code> publishes the rest. Nothing is published without <code>S</code>, but a proposal never read
-  is one <code>S</code> away.</p>
+<p class="opt"><span class="rec">✓</span> <b>In the session, as drafts are;</b> each accepted one becomes a pending
+  comment through the comment command, and killing the PR buffer drops those left. D02 holds, as a proposal is no
+  state until it is accepted.</p>
+<p class="opt">Not in the pending review at once (the Hutch idea), where the browser shows them and a proposal
+  never read is one <code>S</code> from published.</p>
 </div>
 
 <div class="q">
 <h3>2. Accepting many at once</h3>
-<p class="opt"><span class="rec">→</span> <b>One at a time only:</b> each one read is each one accepted. A user who
-  wants it otherwise binds a loop over the accept command.</p>
-<p class="opt"><b>Or</b> all of a file's, on its heading, or all on a region.</p>
+<p class="opt"><span class="rec">✓</span> <b>There, but not the default:</b> one at a time is what the keys on a
+  proposal do, and a command accepts many, as they are (a region's, the file's at point, or all). Whether to use it
+  is the user's choice.</p>
 </div>
 
 <div class="q">
 <h3>3. The repository's own guidelines</h3>
-<p class="opt"><span class="rec">→</span> <b>Fetched as repository metadata (D24) into <code>{guidelines}</code>,</b>
-  from a list of paths the user can change (<code>approve-ai-guidelines-files</code>: <code>AGENTS.md</code>,
-  <code>.github/copilot-instructions.md</code>, <code>CONTRIBUTING.md</code>), the first found on the base branch.
-  The default prompts use it when it is there.</p>
-<p class="opt"><b>Or</b> none: the user puts what they want in their prompts.</p>
+<p class="opt"><span class="rec">✓</span> <b>Not for now:</b> the user puts what they want in their prompts. The
+  idea (a file such as <code>AGENTS.md</code> fetched as repository metadata, D24, for a <code>{guidelines}</code>
+  slot) waits in the roadmap's Ideas.</p>
 </div>
 
 <div class="q">
 <h3>4. Modules of Approve, or a package of its own</h3>
-<p class="opt"><span class="rec">→</span> <b>Modules of Approve</b> (<code>approve-ai*.el</code>), as the clone's
-  are: one install, and the AI's code kept apart by the same rule. Users who don't set a backend load nothing of
-  it, as autoloads only define its commands.</p>
-<p class="opt"><b>Or</b> <code>approve-ai</code>, a package in this repository that requires Approve: installed
-  only by those who want it, released apart.</p>
+<p class="opt"><span class="rec">✓</span> <b>Modules of Approve</b> (<code>approve-ai*.el</code>), as the clone's
+  are: one install, and the AI's code kept apart by the same rule. A user who sets no backend loads none of it.</p>
 </div>
 
 <div class="q">
 <h3>5. Keys</h3>
-<p>The AI menu (<code>I</code> proposed, free in Emacs and evil), drafting in an input (<code>C-c C-g</code>
-proposed), accepting a proposal as it is, the jumps between proposals (<code>]a</code> <code>[a</code> proposed), and
-copying the pull request as markdown (no AI). Decided with their tasks, against the key table in ui.org.</p>
+<p class="opt"><span class="rec">✓</span> <b>As proposed, and easy to change later:</b> <code>I</code> the AI menu
+  (Emacs and evil), <code>C-c C-g</code> drafts an input, <code>]a</code> <code>[a</code> the next and previous
+  proposal.</p>
+<p class="opt"><span class="tag open">open</span> With their tasks: accepting a proposal as it is, and copying the
+  pull request as markdown (no AI).</p>
 </div>
 </section>
 </main>

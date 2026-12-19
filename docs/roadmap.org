@@ -797,24 +797,28 @@ without it; the user plugs in their own AI as one function, the
 backend, so Approve is never the bottleneck; AI publishes nothing
 without the user's send; prompts are the user's, with sane defaults;
 =approve-ai-attribution= is empty by default; Approve trusts the setup
-and never asks before sending; the reviewer's side comes first.  An
-exploration, [[file:html/ai.html][html/ai.html]] (a draft), shows the shape Approve builds
-toward: the pull request as text (the context), an action (a prompt in
-a registry), the backend (the user's AI) and an output (a place Approve
+and never asks before sending; the reviewer's side comes first.  A
+second round the same day settled the rest (D68): proposed comments
+live in the session until accepted, one at a time by default, with a
+command that accepts many for those who want it; the code is Approve's
+own modules; the keys are =I=, =C-c C-g= and =]a= =[a=; a repository's
+own guidelines are not fetched for now.  An exploration,
+[[file:html/ai.html][html/ai.html]] (a draft), shows the shape Approve builds toward: the
+pull request as text (the context), an action (a prompt in a
+registry), the backend (the user's AI) and an output (a place Approve
 has: a buffer of its own, a section, an input, proposals under their
-lines, an order of the diff).  The questions it leaves are answered
-with the tasks that need them, with the author, each then a decision,
-and the mockups in ui.org and their HTML views.  Where proposed comments
-live is one of them: the starting point from [[*Ideas][Ideas]], AI-assisted review
-in the spirit of Hutch, put them in the pending review.
-- [X] Design deep dive with the author, first round (2026-12-19): D68,
+lines, an order of the diff).  The details of each part are decided
+with its task, with the author, and its mockups move to ui.org and
+its HTML view.  The starting point from [[*Ideas][Ideas]], AI-assisted review in
+the spirit of Hutch, put proposals in the pending review; D68 keeps
+them in the session.
+- [X] Design deep dive with the author, two rounds (2026-12-19): D68,
       [[file:html/ai.html][html/ai.html]] and the tasks below.
 The reviewer's side:
-- [ ] Where the AI's code lives: modules of Approve that the core never
-      requires (=approve-ai*.el=, wired by =approve.el= as the clone's
-      are, [[file:decisions.org::*D36 No clone needed; a local clone adds to it][D36]]), or a package of its own in this repository.  With the
-      author, before any code; then the module table and the layers in
-      architecture.org.
+- [X] Where the AI's code lives (D68): Approve's own modules
+      (=approve-ai*.el=) that the core never requires, wired by
+      =approve.el= as the clone's are ([[file:decisions.org::*D36 No clone needed; a local clone adds to it][D36]]); the module table and the
+      layers in architecture.org say so.
 - [ ] The pull request as text (the context): pure functions from the
       store, through the selectors, for the slots of a prompt (={title}=,
       ={description}=, ={diff}=, ={file}=, ={hunk}=, ={lines}=, ={thread}=,
@@ -839,10 +843,7 @@ The reviewer's side:
       repositories alone; the prompt shown to edit before it goes
       (=C-u=, or the menu's =-e=).  The AI menu of the actions that apply
       at point, reached from the dispatch only when a backend is set
-      ([[file:decisions.org::*D06 Menus are transients; everything is reachable from =?=][D06]]).  With the author: its key (=I= is free in Emacs and
-      evil), and whether a repository's own guidelines (=AGENTS.md=,
-      =.github/copilot-instructions.md=, …) are fetched as repository
-      metadata ([[file:decisions.org::*D24 Repository metadata is fetched lazily and cached per session][D24]]) for ={guidelines}=.
+      ([[file:decisions.org::*D06 Menus are transients; everything is reachable from =?=][D06]]), and from =I= (D68).
 - [ ] Ask and explain: a question about what is at point (lines, a
       hunk, a thread, the pull request), its answer streamed into a
       buffer of its own, its paths and lines buttons to the diff.
@@ -850,20 +851,21 @@ The reviewer's side:
       text, or rewrites what is there, from what the input is for; the
       review's body from the pending comments first (=S=).  The draft is
       the buffer's text, undone with =C-/=, sent with =C-c C-c=;
-      =approve-ai-attribution= ends it when set (D68).  Its key with the
-      author (=C-c C-g= is free in =gfm-mode=).
+      =approve-ai-attribution= ends it when set (D68).  Its key is
+      =C-c C-g= (D68).
 - [ ] The pull request summed up: a section after the description, on
       command, or every time for a user who puts it on
       =approve-pr-sections-hook=, kept for the session for each head
       commit; and an order of the diff's files to review them in, among
       =approve-diff-orders= ([[file:decisions.org::*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]).
-- [ ] Proposed comments.  First, with the author: where they live until
-      accepted (in the session, each accepted one a pending comment, or
-      in the pending review at once, as the Hutch idea had it), whether
-      many can be accepted at once, and their keys.  Then a decision,
-      the flow, and the mockups in ui.org and their HTML view.  The AI
-      quotes the line it comments on and Approve places it by that text,
-      on lines GitHub takes comments on ([[file:decisions.org::*D32 Reviews are written the way GitHub's API allows (SP1)][D32]]); one it can't place goes
+- [ ] Proposed comments (D68): kept in the session until the user
+      accepts or drops each, =]a= =[a= from one to the next, accepted one
+      at a time by default, and a command that accepts many at once, as
+      they are (a region's, the file's at point, or all).  Its flow, and
+      the mockups in ui.org and their HTML view; the key that accepts
+      one as it is, without the input, with the author.  The AI quotes
+      the line it comments on and Approve places it by that text, on
+      lines GitHub takes comments on ([[file:decisions.org::*D32 Reviews are written the way GitHub's API allows (SP1)][D32]]); one it can't place goes
       under its file.  Accepting one is the comment command's work
       ([[file:flows.org::*F00 The action pipeline][F00]], [[file:decisions.org::*D22 Comments go into the pending review by default][D22]]).
 - [ ] Agents that drive Approve: the pull request offered as tools (its
@@ -914,6 +916,12 @@ Not planned yet.  Each needs a decision before it enters a phase.
   =U= advancing to the next (the file view's =U= does it already, one
   file's view after another, D67).
 - Avatars (shr images, cached) next to authors, behind a defcustom.
+- A repository's own review guidelines for the AI's prompts (Phase 13):
+  a file such as =AGENTS.md= or =.github/copilot-instructions.md=,
+  fetched from the base branch as repository metadata ([[file:decisions.org::*D24 Repository metadata is fetched lazily and cached per session][D24]]), as
+  CODEOWNERS and the templates are, for a ={guidelines}= slot, so a
+  team shares its review rules with no clone.  Not for now ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]],
+  2026-12-19): a user puts what they want in their prompts.
 - Filters on the file list and the diff: moved to [[*Phase 8 — Notifications, polish, release][Phase 8]] and done
   (2026-11-21, [[file:decisions.org::*D54 Filters on the diff, registered by the user, toggled from a menu][D54]]), with a regexp on the path and the code
   owners built in; the other examples (files with threads, unviewed,

@@ -69,6 +69,16 @@ Rules:
   (=approve-context-function=, =approve-diff-range-positions-function=).
   =approve-feedback.el= sits at the top, as it arranges the core's commands
   in its map and dispatch; its own buffers' code is the Buffers layer's.
+- Only the AI's modules (=approve-ai*.el=, [[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]) call an AI, through the
+  backend the user set, and the core never requires them: =approve.el=
+  wires them, as it wires a clone's, and with no backend set none of
+  them loads.  The core offers what they need: the pull request as text
+  (pure, read through the selectors, as the renderers read), its
+  registries and hooks (the sections, =approve-diff-orders=), and a way
+  into input buffers.  =approve-ai.el= sits at the top, as
+  =approve-feedback.el= does; what it draws is the Buffers and
+  Renderers layers' work, and what it sends to GitHub, once the user
+  accepts it, the Actions layer's.
 
 * Modules
 Planned files.  Split a file when it holds two concerns, never for its
@@ -164,6 +174,14 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 | =approve-lines.el=         | GitHub's lines in a clone's buffer (D45): a map from a diff of GitHub's text    |     7 |
 |                            | and the buffer's, in an asynchronous process, made again after edits on idle    |       |
 | =approve-dev.el=           | Development tools, fixture recording and replay (not packaged)                  |     0 |
+| =approve-ai.el=            | AI, for those who plug one in (D68): the backend (=approve-ai-backend=), the    |    13 |
+|                            | actions and their prompts (=approve-ai-actions=), the AI menu (=I=), the        |       |
+|                            | answers: a buffer of its own, drafts in inputs, the summary section and the     |       |
+|                            | diff's order, proposed comments in the session and accepting them; the tools    |       |
+|                            | offered to agents.  Split by concern as the tasks find them (D47)               |       |
+| =approve-ai-command.el=,   | Adapters to the user's AI: a command (a CLI's print mode), gptel, llm; each     |    13 |
+| =approve-ai-gptel.el=,     | loads its package only when it is used                                          |       |
+| =approve-ai-llm.el=        |                                                                                 |       |
 
 * Data model
 The store from approve-v2 (D10), with a few additions.
@@ -200,6 +218,8 @@ The store from approve-v2 (D10), with a few additions.
  │   :filters   the diff's filters that are on, :filter-combine and|or   │
  │              (D54)                                                    │
  │   :diff-order  the order of the diff's files, by name (D58)           │
+ │   :proposals   comments an AI proposed, until accepted or dropped     │
+ │                (D68)                                                  │
  └───────────────────────────────────────────────────────────────────────┘
 #+end_example
 
@@ -838,5 +858,6 @@ returns, which a change is checked for as it happens: =diff='s own
   one up to run, and only to the backend the user set.  Approve doesn't
   ask first and brings no provider of its own; a repository is kept
   away from an AI in the backend function.  What an AI writes stays in
-  Emacs for the session until the user sends it, and no tool Approve
-  offers an agent writes to GitHub.
+  Emacs for the session until the user sends it (its proposed comments
+  until the user accepts them), and no tool Approve offers an agent
+  writes to GitHub.

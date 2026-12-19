@@ -380,10 +380,15 @@ task only needs the files it touches.
   publishes nothing without the user's send.  Prompts are the user's,
   with sane defaults.  =approve-ai-attribution= marks text an AI wrote,
   empty by default.  Approve trusts the setup and never asks before
-  sending.  The reviewer's side comes first.  The shape Approve builds
-  toward, with mockups and the questions left, is in [[file:html/ai.html][html/ai.html]], a
-  draft; Phase 13's tasks are written, and the questions are answered
-  with the tasks that need them.
+  sending.  The reviewer's side comes first.  A second round the same
+  day settled the rest: proposed comments stay in the session until
+  accepted, one at a time by default, with a command that accepts many
+  for those who want it; the code is Approve's own modules
+  (=approve-ai*.el=), which the core never requires; the keys are =I=
+  (the AI menu), =C-c C-g= (draft an input) and =]a= =[a= (proposals);
+  a repository's own guidelines wait in the Ideas.  The shape Approve
+  builds toward, with mockups, is in [[file:html/ai.html][html/ai.html]], a draft; Phase
+  13's tasks are written, and the details of each are decided with it.
 
 * Reading order
 | File             | What it holds                                                  | Read it when                     |
