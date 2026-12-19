@@ -38,6 +38,9 @@
 ;; - `approve-dev-make-replay-transport' returns an
 ;;   `approve-api-transport' that answers from scenarios, so tests and
 ;;   `approve-dev-offline-mode' run without GitHub.
+;; - `approve-dev-make-ai-backend' returns an `approve-ai-backend'
+;;   that answers with given text, so tests and a try run without an
+;;   AI.
 ;; - `approve-dev-record' records a real pull request as a scenario,
 ;;   through `approve-dev-make-recording-transport', scrubbed of
 ;;   tokens and (by default) of personal data.
@@ -385,6 +388,56 @@ Example:
           (let ((timer (run-at-time (or latency 0) nil #'approve-dev--replay-answer
                                     request key exchange)))
             (lambda () (cancel-timer timer))))))))
+
+;;; A fake AI
+
+(defun approve-dev--lines (text)
+  "Return TEXT's lines, each with its newline."
+  (let ((start 0) (lines nil))
+    (while (string-match "\n" text start)
+      (push (substring text start (match-end 0)) lines)
+      (setq start (match-end 0)))
+    (when (< start (length text))
+      (push (substring text start) lines))
+    (nreverse lines)))
+
+(defun approve-dev-make-ai-backend (answers &optional latency)
+  "Return an `approve-ai-backend' that answers from ANSWERS, without an AI.
+ANSWERS is a list: each request takes the next answer, and the last
+one again when none are left.  Or it is a function, called with the
+request, that returns the answer.  An answer is a string, streamed
+line by line to :on-text, then given whole to :on-done; or (error
+MESSAGE), which goes to :on-error.  Each piece comes from a timer
+LATENCY seconds after the one before (default 0), never before the
+backend returns, as the fake API's answers do.  The returned stop
+function cancels what is left.
+
+Example, to try the AI's commands offline:
+  (setopt approve-ai-backend
+          (approve-dev-make-ai-backend \\='(\"An answer.\") 0.5))"
+  (let ((left answers))
+    (lambda (request)
+      (let* ((answer (if (functionp answers)
+                         (funcall answers request)
+                       (prog1 (car left)
+                         (when (cdr left) (setq left (cdr left))))))
+             (steps (if (stringp answer)
+                        (append
+                         (mapcar (lambda (piece) (list :on-text piece))
+                                 (approve-dev--lines answer))
+                         (list (list :on-done (string-trim answer))))
+                      (list (list :on-error (if (eq (car-safe answer) 'error)
+                                                (cadr answer)
+                                              (format "No answer: %S" answer))))))
+             (timer nil))
+        (cl-labels ((next ()
+                      (when-let* ((step (pop steps)))
+                        (when steps
+                          (setq timer (run-at-time (or latency 0) nil #'next)))
+                        (when-let* ((callback (plist-get request (car step))))
+                          (funcall callback (cadr step))))))
+          (setq timer (run-at-time (or latency 0) nil #'next)))
+        (lambda () (when timer (cancel-timer timer)) (setq steps nil))))))
 
 ;;; Offline mode
 

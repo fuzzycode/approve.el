@@ -79,7 +79,11 @@ Rules:
   into input buffers.  =approve-ai.el= sits at the top, as
   =approve-feedback.el= does; what it draws is the Buffers and
   Renderers layers' work, and what it sends to GitHub, once the user
-  accepts it, the Actions layer's.
+  accepts it, the Actions layer's.  It puts its note on the PR
+  buffer's header line (=approve-pr-header-line-functions=) when it
+  loads, which only a user with a backend makes it do.  The adapters
+  know nothing of pull requests: they take a request and answer it
+  ([[file:decisions.org::*D70 The backend: a command or a function; one request at a time][D70]]).
 
 * Modules
 Planned files.  Split a file when it holds two concerns, never for its
@@ -179,15 +183,17 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 |                            | =approve-feedback-global-mode=                                                  |       |
 | =approve-lines.el=         | GitHub's lines in a clone's buffer (D45): a map from a diff of GitHub's text    |     7 |
 |                            | and the buffer's, in an asynchronous process, made again after edits on idle    |       |
-| =approve-dev.el=           | Development tools, fixture recording and replay (not packaged)                  |     0 |
-| =approve-ai.el=            | AI, for those who plug one in (D68): the backend (=approve-ai-backend=), the    |    13 |
-|                            | actions and their prompts (=approve-ai-actions=), the AI menu (=I=), the        |       |
-|                            | answers: a buffer of its own, drafts in inputs, the summary section and the     |       |
-|                            | diff's order, proposed comments in the session and accepting them; the tools    |       |
-|                            | offered to agents.  Split by concern as the tasks find them (D47)               |       |
-| =approve-ai-command.el=,   | Adapters to the user's AI: a command (a CLI's print mode), gptel, llm; each     |    13 |
-| =approve-ai-gptel.el=,     | loads its package only when it is used                                          |       |
-| =approve-ai-llm.el=        |                                                                                 |       |
+| =approve-dev.el=           | Development tools, fixture recording and replay, a fake AI (not packaged)       |     0 |
+| =approve-ai.el=            | AI, for those who plug one in (D68): the backend (=approve-ai-backend=, D70),   |    13 |
+|                            | one request at a time for each PR, said in the header line, stopped with        |       |
+|                            | =approve-ai-stop=; the actions and their prompts (=approve-ai-actions=), the AI |       |
+|                            | menu (=I=), the answers: a buffer of its own, drafts in inputs, the summary     |       |
+|                            | section and the diff's order, proposed comments in the session and accepting    |       |
+|                            | them; the tools offered to agents.  Split by concern as the tasks find them     |       |
+|                            | (D47)                                                                           |       |
+| =approve-ai-command.el=,   | Adapters to the user's AI (D70): a command (a CLI's print mode: the prompt on   |    13 |
+| =approve-ai-gptel.el=,     | its input, in the PR's worktree or an empty directory), gptel, llm; each loads  |       |
+| =approve-ai-llm.el=        | its package only when it is used                                                |       |
 
 * Data model
 The store from approve-v2 (D10), with a few additions.

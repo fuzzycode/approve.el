@@ -124,7 +124,8 @@ characters in `approve-icon-fallbacks'.  Without a Nerd Font:
     (reaction-confused . "nf-md-emoticon_confused_outline")
     (reaction-heart . "nf-md-heart_outline")
     (reaction-rocket . "nf-md-rocket_launch_outline")
-    (reaction-eyes . "nf-md-eye_outline"))
+    (reaction-eyes . "nf-md-eye_outline")
+    (ai . "nf-md-creation"))
   "Glyph of each icon: semantic name → nerd-icons name.
 The defaults are Material Design icons (nf-md-…), but for drafts:
 Codicons' pull request draft, as gh-dash draws them; and for pull
@@ -184,7 +185,8 @@ approvals with a thumbs-up:
     (reaction-confused . "😕")
     (reaction-heart . "❤️")
     (reaction-rocket . "🚀")
-    (reaction-eyes . "👀"))
+    (reaction-eyes . "👀")
+    (ai . "✦"))
   "Unicode text of each icon when nerd-icons are not used.
 See `approve-use-nerd-icons'.  For example, a plainer comment icon:
 

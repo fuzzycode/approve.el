@@ -117,6 +117,10 @@ Marks: <span class="tag set">settled</span> is decided (D68), <span class="tag">
   <li><b>Keys, easy to change later:</b> <code>I</code> the AI menu, <code>C-c C-g</code> drafts an input,
     <code>]a</code> <code>[a</code> the next and previous proposal.</li>
   <li><b>Not for now:</b> a repository's own guidelines fetched for the prompts (in the roadmap's Ideas).</li>
+  <li><b>The pull request as markdown</b> is in the core, and <code>Y</code> in the dispatch copies it (D69,
+    done).</li>
+  <li><b>The backend is a command or a function</b> (D70, done). A command runs where the branch is checked out,
+    else in an empty directory; one request at a time for each pull request, and a new one asks to stop it.</li>
 </ul>
 </div>
 </section>
@@ -241,41 +245,46 @@ diff --git a/lisp/approve-api.el b/lisp/approve-api.el
 
 <!-- ================================================================== -->
 <section class="shot" id="backend">
-<h2>The backend: one function <span class="tag">proposal</span></h2>
-<p><code>approve-ai-backend</code> is nil by default, and then nothing about AI shows. Set, it is a function
-that takes a request and answers it:</p>
+<h2>The backend: a command or a function <span class="tag set">done · D70</span> <span class="ref">approve-ai.el · approve-ai-command.el · approve-ai-gptel.el · approve-ai-llm.el</span></h2>
+<p><code>approve-ai-backend</code> is nil by default, and then nothing about AI shows. Set, it is a command, a
+string or a list of strings, or a function that takes a request and answers it:</p>
 <pre class="code">(FUNCTION REQUEST) → a function that stops it, or nil
 
-REQUEST  :prompt     the text, its slots filled
-         :system     the instructions (approve-ai-system-prompt, the user's to change)
-         :directory  the worktree that has the PR's branch, when a clone has it (D45); else nil
-         :on-text    called with each piece as it streams in (a backend may never call it)
-         :on-done    called with the whole answer
-         :on-error   called with a message</pre>
+REQUEST  :prompt        the text, its slots filled
+         :system        the instructions (approve-ai-system-prompt, the user's to change)
+         :pull-request  :host :owner :repo :number, to refuse a repository by
+         :directory     the worktree that has the PR's branch, when a clone has it (D45); else nil
+         :on-text       called with each piece as it streams in (a backend may never call it)
+         :on-done       called with the whole answer
+         :on-error      called with a message</pre>
 <p>Approve ships adapters, each loading its package only when it is used. They are short, so a user's own is
 short too:</p>
-<pre class="code">(setopt approve-ai-backend (approve-ai-command "claude -p"))  <span class="c">; any CLI: pi -p, llm, ollama run …</span>
+<pre class="code">(setopt approve-ai-backend "claude -p")                      <span class="c">; any CLI: pi -p, llm, ollama run …</span>
+(setopt approve-ai-backend
+        '("claude" "-p" "--append-system-prompt" "{system}"))   <span class="c">; the instructions as an argument</span>
 (setopt approve-ai-backend #'approve-ai-gptel)               <span class="c">; gptel's model and settings</span>
-(setopt approve-ai-backend #'approve-ai-llm)                 <span class="c">; the llm package's provider</span>
+(setopt approve-ai-backend #'approve-ai-llm)                 <span class="c">; approve-ai-llm-provider</span>
 
-<span class="c">;; Your own, a sketch: gptel by hand, or the pi of my-ai-pi.el, in ten lines.</span>
-(defun my-approve-ai (request)
-  (let ((buffer (current-buffer)))
-    (gptel-request (plist-get request :prompt)
-      :system (plist-get request :system)
-      :callback (lambda (response info)
-                  (if (stringp response)
-                      (funcall (plist-get request :on-done) response)
-                    (funcall (plist-get request :on-error) (plist-get info :status)))))
-    (lambda () (gptel-abort buffer))))</pre>
+<span class="c">;; Your own: a repository kept away from your AI, the rest to claude.</span>
+(setopt approve-ai-backend
+        (lambda (request)
+          (when (equal (plist-get (plist-get request :pull-request) :owner) "my-employer")
+            (error "Not with this AI"))
+          (approve-ai-command "claude -p" request)))</pre>
 <ul>
   <li><b>The command adapter is the universal one.</b> Every coding agent has a print mode that reads a prompt
-    and writes an answer. It runs in <code>:directory</code>, so an agent with tools can read the code around the
-    diff on its own when a clone has the branch, and is given the text alone when none has.</li>
+    and writes an answer. The prompt goes on its input; the instructions replace <code>{system}</code> in its
+    arguments, else go before the prompt. Its error output stays out of the answer, and its last line says why a
+    command failed.</li>
+  <li><b>Where it runs.</b> In <code>:directory</code>, so an agent with tools can read the code around the diff
+    on its own when a clone has the branch. Otherwise in an empty temporary directory, deleted when it ends: the
+    agent is given the text alone, and nothing that misleads it.</li>
   <li><b>Whatever comes next</b>, an agent over ACP for example, needs one more adapter, written by anyone. Approve
     stores no keys and no model's settings: those stay where the user's AI package keeps them.</li>
   <li><b>A user who wants a repository kept away from their AI</b> says so in the function. Approve doesn't ask
     (D68).</li>
+  <li><b>The tests</b> use <code>approve-dev-make-ai-backend</code>, which answers given text, streamed line by
+    line, or fails; the adapters are tested without gptel or llm installed.</li>
 </ul>
 </section>
 
@@ -320,7 +329,7 @@ proposed three comments.</p>
 <div class="ml off"> <span class="b">*approve: fuzzycode/approve#1234*</span>   58%  L210     Approve-PR</div>
 </div>
 <div class="tr">
-<p><span class="kh">AI</span>  <span class="t">#1234 Add retry logic to the GraphQL client</span>                         <span class="d">via</span> <span class="ir">claude -p</span></p>
+<p><span class="kh">AI</span>  <span class="t">#1234 Add retry logic to the GraphQL client</span>                         <span class="d">via</span> <span class="ir">claude</span></p>
 <p><span class="kh">Lines 41–42</span>                        <span class="kh">The pull request</span></p>
 <p> <span class="k">e</span> Explain these lines              <span class="k">s</span> Sum it up</p>
 <p> <span class="k">a</span> Ask about them…                  <span class="k">o</span> An order to review the files in</p>
@@ -351,7 +360,7 @@ diff.</p>
 
 <div class="emacs" style="max-width:900px">
 <div class="win">
-<div class="hl"><span class="b">Ask</span> <span class="d">· #1234 ·</span> <span class="pi">lisp/approve-api.el:41–42</span> <span class="d">· claude -p · 0:07</span>          <span class="k">a</span> <span class="d">ask again ·</span> <span class="k">y</span> <span class="d">copy ·</span> <span class="k">q</span> <span class="d">quit</span></div>
+<div class="hl"><span class="b">Ask</span> <span class="d">· #1234 ·</span> <span class="pi">lisp/approve-api.el:41–42</span> <span class="d">· claude · 0:07</span>             <span class="k">a</span> <span class="d">ask again ·</span> <span class="k">y</span> <span class="d">copy ·</span> <span class="k">q</span> <span class="d">quit</span></div>
 <div class="buf">
 <p><span class="ai">✦</span> <span class="b">Why is retries read from a variable here, not a keyword argument?</span></p>
 <p></p>
@@ -392,7 +401,7 @@ free in <code>gfm-mode</code>, where <code>C-c C-a</code> is markdown-mode's pre
 </div>
 <div class="ml"> <span class="ir">&lt;I&gt;</span>  <span class="b">*approve-input: review #1234*</span>   All  L3    <span class="pi">Approve-Input</span></div>
 </div>
-<div class="echo"><span class="ai">✦</span> Drafted by claude -p from your 2 pending comments <span class="d">·</span> <span class="k">C-/</span> undoes it</div>
+<div class="echo"><span class="ai">✦</span> Drafted by claude from your 2 pending comments <span class="d">·</span> <span class="k">C-/</span> undoes it</div>
 </div>
 <ul>
   <li>The same key drafts a reply from the thread, a conversation comment from the timeline, a description from
@@ -421,7 +430,7 @@ push.</p>
 <div class="sb"><p>  Adds exponential back-off to <span class="code">approve-api-graphql</span>. …</p></div>
 </div>
 <div class="s">
-<p class="hd"><span class="tog"></span> <span class="ai">✦</span> <span class="h">Summary</span> <span class="d">· claude -p · for</span> <span class="m">e5f6a7b</span>                                         <span class="k">I s</span> <span class="d">again</span></p>
+<p class="hd"><span class="tog"></span> <span class="ai">✦</span> <span class="h">Summary</span> <span class="d">· claude · for</span> <span class="m">e5f6a7b</span>                                            <span class="k">I s</span> <span class="d">again</span></p>
 <div class="sb">
 <p>  Retries with exponential back-off for <span class="code">approve-api-graphql</span>: a new option,</p>
 <p>  <span class="code">approve-api-retries</span>, and a retry on 502 answers and timeouts.</p>
@@ -465,7 +474,7 @@ them and they are one <code>S</code> from published unread.</p>
 <p class="del">       <span class="ln">41    </span>  -          (timeout approve-api-timeout))</p>
 <p class="add">       <span class="ln">    41</span>  +          (timeout approve-api-timeout)</p>
 <p class="add">       <span class="ln">    42</span>  +          (retries approve-api-retries))                       <span class="bubble"><span class="ai">✦ 1</span></span></p>
-<p>                 <span class="ai">╭─ ✦ Proposed · claude -p ───────────────────────────────────</span></p>
+<p>                 <span class="ai">╭─ ✦ Proposed · claude ──────────────────────────────────────</span></p>
 <p>                 <span class="ai">│</span> <span class="code">approve-api-retries</span> is never defined: the first request signals</p>
 <p>                 <span class="ai">│</span> void-variable.</p>
 <p>                 <span class="ai">│</span> <span class="m">```suggestion</span></p>
@@ -476,7 +485,7 @@ them and they are one <code>S</code> from published unread.</p>
 </div>
 <div class="ml"> <span class="ir">&lt;N&gt;</span>  <span class="b">*approve: fuzzycode/approve#1234*</span>   61%  L254     <span class="pi">Approve-PR</span></div>
 </div>
-<div class="echo"><span class="ai">✦</span> Proposed by claude -p <span class="d">·</span> 1 of 3 <span class="d">·</span> <span class="k">]a</span> next proposal</div>
+<div class="echo"><span class="ai">✦</span> Proposed by claude <span class="d">·</span> 1 of 3 <span class="d">·</span> <span class="k">]a</span> next proposal</div>
 </div>
 <ul>
   <li><b>Accepting is commenting.</b> An accepted proposal runs the comment command with the proposal as its text,
@@ -498,14 +507,15 @@ them and they are one <code>S</code> from published unread.</p>
 
 <!-- ================================================================== -->
 <section class="shot" id="working">
-<h2>While it works <span class="tag">proposal</span> <span class="ref">speed</span></h2>
+<h2>While it works <span class="tag set">done · D70</span> <span class="ref">speed · in ui.org, "AI"</span></h2>
 <p>An AI takes seconds to minutes. Nothing waits on it: the request is a process or a callback, and the PR buffer
-redraws, moves and acts as usual. Each pull request runs one action at a time. The header line says what runs and
-for how long, as it says what is new on GitHub (D23).</p>
+redraws, moves and acts as usual. Each pull request runs one request at a time, and another asks first:
+"Stop proposing comments (0:42) and start summing up?". The header line says what runs, with which AI and for
+how long, as it says what is new on GitHub (D23).</p>
 
 <div class="emacs" style="max-width:900px">
 <div class="win">
-<div class="hl"><span class="t">#1234 Add retry logic to the GraphQL client</span>          <span class="ai">✦ proposing comments · claude -p · 0:42</span>   <span class="ok"><i data-i="open">●</i> Open</span></div>
+<div class="hl"><span class="t">#1234 Add retry logic to the GraphQL client</span>          <span class="ai">✦ proposing comments</span> <span class="d">·</span> claude <span class="d">·</span> 0:42   <span class="ok"><i data-i="open">●</i> Open</span></div>
 <div class="buf short">
 <p><span class="m">Author</span>      <span class="u">@alice</span></p>
 <p><span class="m">Branch</span>      <span class="pi">feature/retry</span> <span class="d">→</span> <span class="pi">main</span></p>
@@ -515,8 +525,10 @@ for how long, as it says what is new on GitHub (D23).</p>
 <div class="echo"></div>
 </div>
 <ul>
-  <li><code>I k</code> stops it, through the function the backend returned. What came in so far stays.</li>
-  <li>A failure says what failed in the echo area, with the backend's message, as a failed action does.</li>
+  <li><code>approve-ai-stop</code> stops it, through the function the backend returned; its key comes with the AI
+    menu (<code>I k</code> proposed). What came in so far stays. Killing the PR buffer stops it too.</li>
+  <li>A failure says what failed in the echo area, with the backend's message, as a failed action does:
+    "Approve: summing up failed: claude exited with code 1: …".</li>
   <li>Proposals and summaries are drawn as they arrive, by the redraws the PR buffer already coalesces.</li>
 </ul>
 </section>

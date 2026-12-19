@@ -475,6 +475,57 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   than it holds.  Copying is rare next to =y=, so a key in the buffer
   would spend a letter on it.
 
+** D70 The backend: a command or a function; one request at a time
+- Status :: accepted (2026-12-19, by the author, with [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s task
+  "The backend").
+- Decision ::
+  - =approve-ai-backend= is nil (no AI, the default), a command, or a
+    function.  A command is a string, split as a shell would, or a
+    list of strings: ="claude -p"=, =("pi" "-p" "--model" "sonnet")=.
+    A function is called with a request, a plist (=:prompt :system
+    :pull-request :directory :on-text :on-done :on-error=), and
+    returns at once with a function that stops it.  It may signal an
+    error when it can't start; that is how it keeps a repository
+    away from the user's AI ([[*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).
+  - Approve ships three adapters: =approve-ai-command= (any program
+    that reads a prompt and writes an answer, as a coding agent's
+    print mode does), =approve-ai-gptel= and =approve-ai-llm= (with
+    =approve-ai-llm-provider=).  Each loads its package only when a
+    request goes, so neither is a dependency, and the tests run
+    without them.
+  - A command gets the prompt on its input.  The instructions
+    (=:system=, =approve-ai-system-prompt= by default) replace
+    ="{system}"= in its arguments, as in =("claude" "-p"
+    "--append-system-prompt" "{system}")=; without the slot they go
+    before the prompt.  Its output is the answer, as it comes, then
+    whole; its error output stays out of it, and its last line says
+    why a command failed.
+  - A command runs in the worktree that has the pull request's branch
+    checked out, when a clone has one ([[*D45 A branch has the PR; its threads are placed by a diff of the text (SP8)][D45]]).  Otherwise it runs in an
+    empty temporary directory, deleted when it ends.  A function
+    backend gets the worktree or nil, and decides for itself.
+  - Each pull request runs one request at a time.  Starting another
+    while one runs asks whether to stop it and start the new one.
+    The header line says what runs, with which AI and for how long
+    (=✦ summing up · claude · 0:42=); =approve-ai-stop= stops it, and
+    what came so far stays.  Killing the PR buffer stops it.  A
+    failure is said in the echo area (=Approve: summing up failed:
+    claude exited with code 1: …=) and logged.
+  - Tests and trying offline use a fake backend,
+    =approve-dev-make-ai-backend=, that answers given text, streamed
+    line by line, or fails, as the fake API answers from fixtures.
+- Why :: A command as data is what most users have: a coding agent on
+  the command line.  Customize saves it as it is, and the header line
+  can name it, where a closure is opaque.  A function covers the rest,
+  and one's own can call the command adapter.  Outside a worktree with
+  the branch, the clone is on another branch and the home directory
+  holds everything else: an agent with tools run there could read
+  what misleads it or what it shouldn't see.  An empty directory
+  gives it the prompt alone.  Asking before a second request replaces
+  the first takes one step, and loses nothing by accident.  The
+  ={system}= slot lets a CLI that has a flag for instructions use it,
+  and any other CLI works out of the box.
+
 * UI
 ** D04 Buffers are magit-section trees built from section hooks
 - Status :: accepted (project.org)

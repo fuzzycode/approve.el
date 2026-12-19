@@ -831,22 +831,28 @@ The reviewer's side:
       =approve-copy-markdown= copies what is at point, else the pull
       request (=approve-text-parts=), useful with no AI at all; =Y= in
       the dispatch, no key in the buffer (2026-12-19).
-- [ ] The backend: =approve-ai-backend=, nil by default, a function of a
-      request (=:prompt :system :directory :on-text :on-done :on-error=)
-      that returns a function that stops it.  Adapters: a command (a
-      CLI's print mode, the prompt on its input, in the worktree that
-      has the branch when a clone has it, [[file:decisions.org::*D45 A branch has the PR; its threads are placed by a diff of the text (SP8)][D45]]), gptel and llm, each
-      loading its package only when used.  A fake backend for the tests,
-      as there is a fake API.  Nothing waits on it: one action at a time
-      for each pull request, the header line says what runs and for how
-      long, and it can be stopped.
+- [X] The backend ([[file:decisions.org::*D70 The backend: a command or a function; one request at a time][D70]]): =approve-ai-backend=, nil by default, a
+      command (a string or a list) or a function of a request
+      (=:prompt :system :pull-request :directory :on-text :on-done
+      :on-error=) that returns a function that stops it.  Adapters: a
+      command (a CLI's print mode, the prompt on its input, the
+      instructions in a ={system}= argument or before the prompt, in
+      the worktree that has the branch when a clone has it, [[file:decisions.org::*D45 A branch has the PR; its threads are placed by a diff of the text (SP8)][D45]], else
+      in an empty temporary directory), gptel and llm, each loading its
+      package only when used.  A fake backend for the tests,
+      =approve-dev-make-ai-backend=, as there is a fake API.  Nothing
+      waits on it: one request at a time for each pull request (a new
+      one asks to stop the one that runs), the header line says what
+      runs and for how long, and =approve-ai-stop= stops it; its key
+      comes with the AI menu (2026-12-19).
 - [ ] Actions and their prompts: =approve-ai-actions= (=:label :when
       :prompt :output=), a prompt a string with slots or a function,
       sane defaults as named variables, actions and prompts for some
       repositories alone; the prompt shown to edit before it goes
       (=C-u=, or the menu's =-e=).  The AI menu of the actions that apply
       at point, reached from the dispatch only when a backend is set
-      ([[file:decisions.org::*D06 Menus are transients; everything is reachable from =?=][D06]]), and from =I= (D68).
+      ([[file:decisions.org::*D06 Menus are transients; everything is reachable from =?=][D06]]), and from =I= (D68), with an entry that stops what runs
+      (=approve-ai-stop=).
 - [ ] Ask and explain: a question about what is at point (lines, a
       hunk, a thread, the pull request), its answer streamed into a
       buffer of its own, its paths and lines buttons to the diff.

@@ -139,6 +139,8 @@ and what goes to GitHub.
 | context   | Put point on lines of a rendered fixture; assert the context plist               |
 | actions   | Fake API: assert the mutation and variables sent, and the store afterwards       |
 | input     | Commit/abort callbacks, drafts kept on abort                                     |
+| ai        | A fake backend (=approve-dev-make-ai-backend=); commands run for real with =sh=  |
+|           | and =cat=; gptel and llm stood in for by functions, neither installed            |
 
 - Fixtures are recorded with =approve-dev-record= from real PRs, then scrubbed:
   no tokens, and personal data replaced where possible.  Their format is in
@@ -251,4 +253,8 @@ repository: commands under development, spikes, recording fixtures.
 - =approve-dev-model-dump= shows the store of the current PR buffer.
 - =approve-dev-benchmark= times the speed budgets with the fixtures (compile
   first: =make build=; uncompiled code is about four times slower).
+- AI offline: =(setopt approve-ai-backend (approve-dev-make-ai-backend
+  '("An answer.") 0.5))= answers without an AI, streamed line by line.
+  With a real one, each request's label, AI, size and directory go to
+  =*approve-log*= at level =info=.
 - Altair or =verb= (see approve-old's =graphql.org=) for trying queries by hand.

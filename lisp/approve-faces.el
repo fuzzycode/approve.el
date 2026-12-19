@@ -479,6 +479,15 @@ versions show a bar on their own."
   "Face of removed counts and bars in the file list."
   :group 'approve-faces)
 
+;;; AI
+
+(defface approve-ai
+  '((t :inherit font-lock-builtin-face))
+  "Face of what an AI does or wrote, until the user sends it.
+Such as the header line's note of a request that runs (decisions
+D68, D70).  Nothing has it unless `approve-ai-backend' is set."
+  :group 'approve-faces)
+
 ;;; Rendered HTML
 
 (defface approve-html-code

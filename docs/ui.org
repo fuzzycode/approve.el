@@ -379,6 +379,7 @@ review, checks on Status and Checks).
  #1234 Add retry logic … · ⟳ updated on GitHub — g to refresh · 2 new commits  ● Open
  #1234 · loading pull request, files, threads…
  #1234 Add retry logic … · 2 suggestions in the batch · x commits them  ● Open
+ #1234 Add retry logic to the GraphQL client · ✦ summing up · claude · 0:42  ● Open
 #+end_example
 
 The second form is a pull request in its base's merge queue ([[file:decisions.org::*D65 A pull request in a merge queue is queued: its own icon and word, its place as GitHub says it][D65]]):
@@ -400,7 +401,8 @@ nothing.  It is in =approve-updated=, the key in =approve-hint-key=, and it
 names the key bound to =approve-pr-refresh=.  It stays until =g=, which
 drops it as the load starts.  The fourth is the first moment, before the
 title has loaded.  The fifth counts the suggestions waiting in the batch
-([[file:flows.org::*F23 Commit a suggestion, or a batch of them][F23]]), in =approve-suggestion-batched=.
+([[file:flows.org::*F23 Commit a suggestion, or a batch of them][F23]]), in =approve-suggestion-batched=.  The sixth is an AI's request
+for this pull request, while it runs ([[*AI (Phase 13)][AI]]).
 
 * Loading, empty and error states
 #+begin_example
@@ -1425,7 +1427,7 @@ And what the echo area says on the way:
 =RET= opens the PR at the comment or review that caused the notification and
 marks it read; =x= marks read, =u= unsubscribes.
 
-* AI (Phase 13, a draft)
+* AI (Phase 13)
 Nothing about AI shows until the user sets a backend ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).  Then:
 =I= opens a menu of the AI actions that apply at point (also from the
 dispatch); =C-c C-g= in an input buffer drafts its text; and the PR
@@ -1438,6 +1440,37 @@ face and an icon of its own) until the user sends it.  Then it is the
 user's, with =approve-ai-attribution= after it, empty by default.  The
 exploration, with mockups, is in [[file:html/ai.html][html/ai.html]] (a draft); each mockup
 moves here when its task is done ([[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]).
+
+** The backend
+The backend is the user's AI ([[file:decisions.org::*D70 The backend: a command or a function; one request at a time][D70]]): a command, such as ="claude -p"=,
+or a function, such as =approve-ai-gptel= or =approve-ai-llm=.
+
+#+begin_src emacs-lisp
+(setopt approve-ai-backend "claude -p")             ; any CLI's print mode
+(setopt approve-ai-backend
+        '("pi" "-p" "--append-system-prompt" "{system}"))
+(setopt approve-ai-backend #'approve-ai-gptel)      ; gptel's model
+(setopt approve-ai-backend #'approve-ai-llm)        ; approve-ai-llm-provider
+#+end_src
+
+** While it works
+Nothing waits on an AI: the PR buffer redraws, moves and acts as usual.
+Each pull request runs one request at a time, and the header line says
+what runs, with which AI and for how long, in =approve-ai=.  Its clock
+moves each second while the buffer shows.
+
+#+begin_example
+ #1234 Add retry logic to the GraphQL client · ✦ summing up · claude · 0:42  ● Open
+#+end_example
+
+- =approve-ai-stop= stops it; what came in so far stays.  Its key comes
+  with the AI menu.  Killing the PR buffer stops it too.
+- Another request for the same pull request asks first:
+  "Stop summing up (0:42) and start proposing comments? (y or n)".  No
+  keeps the one that runs.
+- A failure says what failed in the echo area, with the AI's own
+  words, and goes to the log: "Approve: summing up failed: claude
+  exited with code 1: Credit balance is too low".
 
 * Eldoc
 Extended information about the thing at point comes in two tiers, from one
@@ -1749,6 +1782,7 @@ inherit:
 | =approve-input-prompt= / =approve-input-context= | =bold= / =font-lock-keyword-face=            | Input header line         |
 | =approve-inflight=                               | =shadow=, italic                             | Things waiting for GitHub |
 | =approve-check-success/failure/pending/skipped=  | =success= / =error= / =warning= / =shadow=   | Checks                    |
+| =approve-ai=                                     | =font-lock-builtin-face=                     | What an AI does or wrote  |
 
 * Icons
 =approve-icon= maps a semantic name to a nerd-icons glyph from the Material
@@ -1810,6 +1844,7 @@ rows align with =string-width=.  The other sets that were compared are on
 | =reaction-heart=       | =nf-md-heart_outline=                | ❤️        |
 | =reaction-rocket=      | =nf-md-rocket_launch_outline=        | 🚀       |
 | =reaction-eyes=        | =nf-md-eye_outline=                  | 👀       |
+| =ai=                   | =nf-md-creation=                     | ✦        |
 
 GitHub's eight reactions are icons like the rest, flat glyphs in the
 reaction faces; GitHub's colour emoji are only their fallbacks.  Mockups

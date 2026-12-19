@@ -395,6 +395,11 @@ task only needs the files it touches.
   region's lines, a thread, a hunk, a file), else the pull request:
   its header, description, diff in git's format and unresolved
   threads, of the files the filters show.
+- The backend, the same day ([[file:decisions.org::*D70 The backend: a command or a function; one request at a time][D70]]): =approve-ai-backend= is a command
+  (="claude -p"=) or a function; adapters for gptel and llm load their
+  package only when used.  A command runs in the worktree with the
+  branch, else in an empty directory.  One request at a time for each
+  pull request, said in the header line, stopped with =approve-ai-stop=.
 
 * Reading order
 | File             | What it holds                                                  | Read it when                     |

@@ -51,7 +51,8 @@
       "reaction-confused": ["nf-md-emoticon_confused_outline", 0xf10df],
       "reaction-heart": ["nf-md-heart_outline", 0xf02d5],
       "reaction-rocket": ["nf-md-rocket_launch_outline", 0xf14df],
-      "reaction-eyes": ["nf-md-eye_outline", 0xf06d0]
+      "reaction-eyes": ["nf-md-eye_outline", 0xf06d0],
+      "ai": ["nf-md-creation", 0xf0674]
     },
     codicons: {
       "open": ["nf-cod-git_pull_request", 0xea64],
@@ -160,7 +161,7 @@
     "lock": "🔒", "external": "↗", "person": "👤", "bell": "●", "pull-requests": "PR", "milestone": "⚑",
     "reaction-thumbs-up": "👍", "reaction-thumbs-down": "👎", "reaction-laugh": "😄",
     "reaction-hooray": "🎉", "reaction-confused": "😕", "reaction-heart": "❤️",
-    "reaction-rocket": "🚀", "reaction-eyes": "👀"
+    "reaction-rocket": "🚀", "reaction-eyes": "👀", "ai": "✦"
   };
 
   var ORDER = ["unicode", "material", "codicons", "fontawesome", "octicons"];
