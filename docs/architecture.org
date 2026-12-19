@@ -833,3 +833,10 @@ returns, which a change is checked for as it happens: =diff='s own
   against GitHub's file reads temporary files (D45), deleted once they
   are no longer needed: when the buffer is killed, changes its major
   mode or is no longer compared, and when Emacs exits.
+- AI ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]], Phase 13): a pull request's text, a private repository's
+  included, goes to an AI only when the user runs an AI command or set
+  one up to run, and only to the backend the user set.  Approve doesn't
+  ask first and brings no provider of its own; a repository is kept
+  away from an AI in the backend function.  What an AI writes stays in
+  Emacs for the session until the user sends it, and no tool Approve
+  offers an agent writes to GitHub.

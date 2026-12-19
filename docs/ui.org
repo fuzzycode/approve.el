@@ -1423,6 +1423,19 @@ And what the echo area says on the way:
 =RET= opens the PR at the comment or review that caused the notification and
 marks it read; =x= marks read, =u= unsubscribes.
 
+* AI (Phase 13, a draft)
+Nothing about AI shows until the user sets a backend ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).  Then, as
+proposed: a menu of the AI actions that apply at point, from the
+dispatch and a key of its own; a key in every input buffer that drafts
+its text; and what the user asks for in the PR buffer: an answer in a
+buffer of its own, a summary section, proposed comments under their
+lines.  What an AI wrote looks apart from what people wrote (a face and
+an icon of its own) until the user sends it.  Then it is the user's,
+with =approve-ai-attribution= after it, empty by default.  The
+exploration, with mockups, keys to choose and open questions, is in
+[[file:html/ai.html][html/ai.html]] (a draft); each mockup moves here when its task is
+decided ([[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]).
+
 * Eldoc
 Extended information about the thing at point comes in two tiers, from one
 eldoc function ([[file:decisions.org::*D27 Extended information through eldoc: one line, then the eldoc buffer][D27]]):

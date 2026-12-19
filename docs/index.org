@@ -373,6 +373,17 @@ task only needs the files it touches.
   ([[file:decisions.org::*Open questions][Q8]]).  Settled: Approve works fine without AI, and an agent is
   something the user plugs in if they want, easily.  The AI-assisted
   review of the Ideas moved there.
+- The first round of Phase 13's design deep dive was held with the
+  author on 2026-12-19 ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).  AI is an opt-in enhancement, and
+  everything works without it.  The user plugs in their own AI as one
+  function, the backend, so Approve is never the bottleneck.  AI
+  publishes nothing without the user's send.  Prompts are the user's,
+  with sane defaults.  =approve-ai-attribution= marks text an AI wrote,
+  empty by default.  Approve trusts the setup and never asks before
+  sending.  The reviewer's side comes first.  The shape Approve builds
+  toward, with mockups and the questions left, is in [[file:html/ai.html][html/ai.html]], a
+  draft; Phase 13's tasks are written, and the questions are answered
+  with the tasks that need them.
 
 * Reading order
 | File             | What it holds                                                  | Read it when                     |

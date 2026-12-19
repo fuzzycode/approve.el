@@ -352,6 +352,64 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   project, as approve-api.el already makes its requests from there.
   The clone is found from config files, without git, once a PR buffer.
 
+** D68 AI is the user's to plug in; it publishes nothing on its own
+- Status :: accepted (2026-12-19, by the author, in the first round of
+  [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s design deep dive; answers part of [[*Open questions][Q8]]).  The shape
+  Approve builds toward, with mockups and the questions still open, is
+  in [[file:html/ai.html][html/ai.html]], a draft: each part is decided with its task.
+- Decision ::
+  - AI is an enhancement for those who want it.  Everything in Approve
+    works without it, and works the same.  No AI package is required
+    ([[*D25 Dependencies][D25]]).  With no backend set, nothing about AI shows (no menu
+    entry, key, section or face), runs, or slows Approve down.  The
+    code lives apart from the core, which never requires it, as a
+    clone's does ([[*D36 No clone needed; a local clone adds to it][D36]]).
+  - Approve doesn't choose the AI.  The model, the provider, the agent
+    and how it runs are the user's, plugged in as one function (the
+    backend, =approve-ai-backend=) that takes a prompt and answers it.
+    Approve ships adapters for common ones and works with any.  It
+    gives the AI the pull request (the store as text, scoped to what
+    the user looks at) and puts what comes back in the places it has.
+    It stores no keys and no model's settings.  A new model or agent
+    needs a new adapter at most, which anyone can write.
+  - AI publishes nothing.  What an AI writes stays in Emacs, for the
+    session: in a buffer of its own, in an input buffer, or proposed
+    in the PR buffer.  It reaches GitHub only by the user's own send
+    (=C-c C-c=, [[*D40 C-c C-c applies and sends, everywhere][D40]]) or accept, as text the user has seen.  No
+    backend and no tool Approve offers an agent calls a mutation.
+    Where a proposed comment lives until it is accepted is still open.
+  - Prompts are the user's, with sane defaults.  Each action is a
+    prompt in a registry, as =approve-filters= ([[*D54 Filters on the diff, registered by the user, toggled from a menu][D54]]) and
+    =approve-diff-orders= ([[*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]) are.  Approve ships good ones, every
+    one can be changed, for some repositories alone too, and a prompt
+    can be shown and edited before it goes.
+  - =approve-ai-attribution= is a string that text an AI wrote carries
+    when it is sent.  It is empty by default: Approve marks nothing
+    unless the user asks.  When set, it is added in the input or the
+    proposal, where the user sees it and may remove it before sending.
+  - Approve trusts the setup.  Using AI is opt-in: an AI runs only by
+    a command the user gives, or by something the user set up to run
+    (a section put on the hook, for example), never by accident.  So
+    Approve never asks before it sends a pull request's text to the
+    backend the user set, a private repository's included.  A user who
+    wants a repository kept away from their AI says so in the backend.
+  - The reviewer's side comes first: the pull request summed up, a
+    question about what is at point, a text drafted, comments
+    proposed.  The author's side comes after.
+- Why :: People use AI in many ways, and the ways change fast.  An
+  Approve that picked a model or an agent would hold its users back and
+  age with its choice.  What Approve knows that no AI tool does is the
+  pull request (its store, diff and threads, the lines GitHub takes
+  comments on) and where text goes; one function between the two keeps
+  that split, and keeps the core testable with a fake backend and no
+  AI package.  A review is published in the user's name, so only the
+  user's own send publishes it, as for any text in Approve ([[*D02 Durable state lives on GitHub][D02]], [[*D22 Comments go into the pending review by default][D22]]).
+  Whether to say a tool helped is the user's choice; by default the
+  text is theirs once they send it.  Asking before each send would
+  guard against an accident that opt-in rules out, and repeat a
+  question the user answered when they set a backend.  The reviewer's
+  side comes first at the author's choice.
+
 * UI
 ** D04 Buffers are magit-section trees built from section hooks
 - Status :: accepted (project.org)
@@ -2415,4 +2473,11 @@ Each one names the spike or phase that will answer it ([[file:roadmap.org][roadm
 - Q8 :: How AI agents join getting feedback on a PR and reviewing one:
   what they do, how the user plugs one in, what they read and write.
   Settled: Approve works fine without AI, and plugging an agent in is
-  the user's choice and easy.  → [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s design deep dive.
+  the user's choice and easy.  → partly answered by [[*D68 AI is the user's to plug in; it publishes nothing on its own][D68]] (2026-12-19):
+  one function the user sets, nothing published without the user,
+  prompts the user's with defaults, an attribution empty by default,
+  no question before sending, the reviewer's side first.  Left, with
+  [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s tasks as they come ([[file:html/ai.html][html/ai.html]]): where a proposed
+  comment lives until accepted, whether many are accepted at once,
+  whether a repository's own guidelines are fetched, whether the AI's
+  code is Approve's modules or a package of its own, and the keys.

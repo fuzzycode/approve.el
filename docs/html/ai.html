@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en" data-theme="moon">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approve — AI, plugged in (draft)</title>
+<link rel="stylesheet" href="assets/approve.css">
+<script src="assets/approve.js"></script>
+<style>
+  /* Page-local, as in split.html. */
+  .callout {
+    max-width: 62rem; margin: 1rem 0; padding: .7rem 1rem; border-radius: 8px;
+    background: var(--bg); border-left: 3px solid var(--iris); color: var(--page-fg);
+  }
+  .callout.ok { border-left-color: var(--foam); }
+  .callout p { margin: .3rem 0; }
+  .callout ul { margin: .3rem 0; padding-left: 1.2rem; }
+  .tag {
+    display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .02em;
+    padding: 0 .45rem; border-radius: 4px; vertical-align: 2px;
+    color: var(--bg); background: var(--iris);
+  }
+  .tag.open { background: var(--gold); }
+  .tag.set { background: var(--foam); }
+  pre.ascii, pre.code {
+    margin: .8rem 0; padding: 1rem 1.2rem; overflow-x: auto; max-width: 62rem;
+    background: var(--bg); color: var(--fg); border: 1px solid var(--overlay); border-radius: 10px;
+    font: 13px/1.4 "JetBrainsMono Nerd Font Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  }
+  pre.ascii .a { color: var(--iris); }
+  pre.ascii .u { color: var(--gold); }
+  pre.code .c { color: var(--muted); font-style: italic; }
+  table.keys { border-collapse: collapse; margin: .8rem 0; max-width: 62rem; width: 100%; }
+  table.keys th, table.keys td { text-align: left; padding: .35rem .7rem; border-bottom: 1px solid var(--overlay); vertical-align: top; }
+  table.keys th { color: var(--page-muted); font-weight: 600; }
+  table.keys td { color: var(--page-muted); }
+  table.keys td code { white-space: nowrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; max-width: 62rem; }
+  .grid2 h3 { margin: .2rem 0; font-size: 1rem; }
+  .grid2 ul { padding-left: 1.1rem; color: var(--page-muted); margin: .3rem 0; }
+  .opt { margin: .2rem 0 .2rem 1.2rem; color: var(--page-muted); }
+  .opt b { color: var(--page-fg); }
+  .q { max-width: 62rem; margin: 1.2rem 0; padding: .8rem 1rem; background: var(--bg); border: 1px solid var(--overlay); border-radius: 8px; }
+  .q h3 { margin: 0 0 .3rem; font-size: 1rem; }
+  .q p { margin: .3rem 0; color: var(--page-muted); }
+  .rec { color: var(--foam); }
+  /* What an AI wrote, until the user sends it: its own face (approve-ai, to be chosen). */
+  .ai { color: var(--iris); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="index.html">Approve</a>
+  <nav>
+    <a href="pr.html">PR buffer</a>
+    <a href="review.html">Reviewing</a>
+    <a href="ai.html" aria-current="page">AI (draft)</a>
+    <a href="find.html">Finding PRs</a>
+    <a href="manage.html">Managing &amp; more</a>
+    <a href="clone.html">Your clone</a>
+    <a href="flows.html">Flows</a>
+    <a href="icons.html">Icons</a>
+  </nav>
+  <div class="toggles"><button id="theme-btn">Theme</button><button id="icons-btn">Icons</button></div>
+</header>
+
+<main>
+<h1>AI, plugged in <span class="tag open">draft · Phase 13 · D68</span></h1>
+<p class="lead">An exploration of <a href="../roadmap.org">Phase 13</a>, from the first round of its design deep
+dive (2026-12-19). <a href="../decisions.org">D68</a> holds what the author decided. The rest of this page is the
+shape Approve builds toward, and the questions that are left. They are answered with the tasks that need them, the
+reviewer's side first. Marks: <span class="tag set">settled</span> is decided (D68), <span class="tag">proposal</span>
+is new here, and <span class="tag open">open</span> needs the author's decision (see the end).
+<span class="hint-click">Click any <b>▾/▸</b> heading to fold it.</span></p>
+
+<ul class="toc">
+  <li><a href="#settled">What is settled</a></li>
+  <li><a href="#shape">The shape: four parts</a></li>
+  <li><a href="#context">The pull request as text</a></li>
+  <li><a href="#actions">Actions and their prompts</a></li>
+  <li><a href="#backend">The backend: one function</a></li>
+  <li><a href="#outputs">Where answers go</a></li>
+  <li><a href="#menu">The AI menu</a></li>
+  <li><a href="#ask">Ask about this</a></li>
+  <li><a href="#draft">Drafting a text</a></li>
+  <li><a href="#summary">The pull request summed up</a></li>
+  <li><a href="#proposals">Proposed comments</a></li>
+  <li><a href="#working">While it works</a></li>
+  <li><a href="#tools">Agents that drive Approve</a></li>
+  <li><a href="#author">The author's side, later</a></li>
+  <li><a href="#code">Where the code lives; tests and speed</a></li>
+  <li><a href="#open">Open questions</a></li>
+</ul>
+
+<!-- ================================================================== -->
+<section class="shot" id="settled">
+<h2>What is settled <span class="tag set">settled</span> <span class="ref">D68 · project.org</span></h2>
+<div class="callout ok">
+<ul>
+  <li><b>Opt-in.</b> Everything works perfectly without AI. AI is an enhancement for those who want it. No AI
+    package is required (D25), and with no backend set nothing about AI shows, runs or slows Approve down.</li>
+  <li><b>Flexible.</b> Everybody uses AI differently, and it changes fast. The user plugs in their own AI, so
+    Approve is never the bottleneck: the model, the provider, the agent and how it runs are the user's.</li>
+  <li><b>Nothing is published without consent.</b> What an AI writes stays in Emacs until the user sends it, with
+    the keys that send everything else (<code>C-c C-c</code>, D40) or by accepting it.</li>
+  <li><b>Prompts are the user's, with sane defaults.</b> Approve ships good prompts, and every one of them can be
+    changed.</li>
+  <li><b>An attribution is an option, empty by default.</b> <code>approve-ai-attribution</code> is a string that
+    text an AI wrote carries when it is sent. By default it is <code>""</code>, so nothing marks it.</li>
+  <li><b>Approve trusts the setup.</b> AI runs only by a command the user gives, or by something the user set up
+    to run, never by accident. So Approve never asks before sending a pull request's text to the user's backend,
+    a private repository's included.</li>
+  <li><b>The reviewer's side comes first.</b> The author's side comes after.</li>
+</ul>
+</div>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="shape">
+<h2>The shape: four parts <span class="tag">proposal</span></h2>
+<p>What Approve knows that no AI tool does is the pull request: its store, its diff and threads, the lines GitHub
+takes comments on. It also knows where text can go. The AI in between is the user's. An AI command is made of four
+parts, each a registry or an option, so a new command mostly reuses what exists. The author's own AI actions
+(<code>my-ai.el</code>) are made the same way.</p>
+
+<pre class="ascii"> <span class="u">context</span>           ×   <span class="u">action</span>              ×   <span class="u">backend</span>             ×   <span class="u">output</span>
+ the PR as text        a prompt, in a           the user's AI:          where the answer goes:
+ (Approve's)           registry, {slots}        one function            Approve's places
+                       (defaults, the user's)   (the user's)            (nothing on GitHub)
+
+ lines 41–42  ──────▶  "Explain {lines}…"  ──▶  claude -p  ──────────▶  a buffer of its own</pre>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="context">
+<h2>The pull request as text <span class="tag">proposal</span> <span class="ref">the context</span></h2>
+<p>These are pure functions from the store to text, as the renderers are: they read through the selectors and never
+touch the network. A prompt names them as slots:</p>
+<table class="keys">
+  <tr><th>Slot</th><th>What it holds</th></tr>
+  <tr><td><code>{title}</code> <code>{description}</code></td><td>The pull request's title, and its description in markdown.</td></tr>
+  <tr><td><code>{diff}</code></td><td>The diff in git's format, scoped as below.</td></tr>
+  <tr><td><code>{file}</code> <code>{hunk}</code> <code>{lines}</code></td><td>What is at point: a file's diff, a hunk, the lines of a region. Each comes with its path and line numbers.</td></tr>
+  <tr><td><code>{thread}</code> <code>{open-threads}</code></td><td>A thread with its comments, or every unresolved one, with the lines they are on.</td></tr>
+  <tr><td><code>{pending-review}</code></td><td>Your pending comments, for drafting the review's body.</td></tr>
+  <tr><td><code>{commits}</code> <code>{failing-checks}</code></td><td>The commits' messages, and the checks that failed.</td></tr>
+  <tr><td><code>{guidelines}</code></td><td>The repository's own review guidelines, if they are fetched <span class="tag open">open</span>.</td></tr>
+  <tr><td><code>{question}</code></td><td>What the user typed, for <em>Ask</em>.</td></tr>
+</table>
+<ul>
+  <li><b>The scope is what the user looks at.</b> A region sends its lines. With the diff's filters on (D54), the
+    diff sends the files that pass, in the diff's order (D58). That is how a pull request of 4 200 files stays
+    sendable, and how a reviewer says "only my team's files".</li>
+  <li><b>Useful with no AI at all.</b> A command copies the pull request as markdown (description, diff, threads),
+    to paste into any chat or agent. It needs no setup, and it belongs to the core, not to the AI's modules
+    <span class="tag open">its key: open</span>.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="actions">
+<h2>Actions and their prompts <span class="tag">proposal</span> <span class="ref">a registry, as approve-filters (D54) and approve-diff-orders (D58)</span></h2>
+<pre class="code">(defcustom approve-ai-actions
+  '((explain   :label "Explain these lines"     :when (line lines hunk)
+               :prompt approve-ai-prompt-explain :output buffer)
+    (ask       :label "Ask about this…"         :when any
+               :prompt approve-ai-prompt-ask     :output buffer)
+    (summarize :label "Sum it up"               :when pr
+               :prompt approve-ai-prompt-summary :output section)
+    (order     :label "An order to review the files in" :when pr
+               :prompt approve-ai-prompt-order   :output order)
+    (review    :label "Propose review comments" :when pr
+               :prompt approve-ai-prompt-review  :output proposals)
+    (draft     :label "Draft this text"         :when input
+               :prompt approve-ai-prompt-draft   :output input))
+  …)
+
+<span class="c">;; One of your own: a prompt with slots, where it applies, where it goes.</span>
+(add-to-list 'approve-ai-actions
+             '(tested :label "Is this tested?" :when (file lines)
+                      :prompt "Which tests cover this change?  Name the cases that are missing.\n\n{lines}"
+                      :output buffer))</pre>
+<ul>
+  <li><b>A prompt</b> is a string with <code>{slots}</code>, or a function that returns one. The defaults are named
+    variables (<code>approve-ai-prompt-review</code>, …), so one can be tuned without copying its action.</li>
+  <li><b>Edit before it goes.</b> <code>C-u</code>, or <code>-e</code> in the menu, shows the filled prompt in an
+    input buffer first, and <code>C-c C-c</code> sends it. Nothing about what is sent is hidden.</li>
+  <li><b>Per repository.</b> <code>approve-ai-actions-by-repository</code> adds actions or replaces prompts for
+    some repositories, as <code>approve-checks-group-by-repository</code> does for checks.</li>
+  <li><b>The repository's own guidelines</b> <span class="tag open">open</span>. A file such as
+    <code>AGENTS.md</code> or <code>.github/copilot-instructions.md</code> could be fetched from GitHub as
+    repository metadata (D24), as CODEOWNERS and the templates are, and fill <code>{guidelines}</code>. A team would
+    then share its review rules with no clone and no setup.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="backend">
+<h2>The backend: one function <span class="tag">proposal</span></h2>
+<p><code>approve-ai-backend</code> is nil by default, and then nothing about AI shows. Set, it is a function
+that takes a request and answers it:</p>
+<pre class="code">(FUNCTION REQUEST) → a function that stops it, or nil
+
+REQUEST  :prompt     the text, its slots filled
+         :system     the instructions (approve-ai-system-prompt, the user's to change)
+         :directory  the worktree that has the PR's branch, when a clone has it (D45); else nil
+         :on-text    called with each piece as it streams in (a backend may never call it)
+         :on-done    called with the whole answer
+         :on-error   called with a message</pre>
+<p>Approve ships adapters, each loading its package only when it is used. They are short, so a user's own is
+short too:</p>
+<pre class="code">(setopt approve-ai-backend (approve-ai-command "claude -p"))  <span class="c">; any CLI: pi -p, llm, ollama run …</span>
+(setopt approve-ai-backend #'approve-ai-gptel)               <span class="c">; gptel's model and settings</span>
+(setopt approve-ai-backend #'approve-ai-llm)                 <span class="c">; the llm package's provider</span>
+
+<span class="c">;; Your own, a sketch: gptel by hand, or the pi of my-ai-pi.el, in ten lines.</span>
+(defun my-approve-ai (request)
+  (let ((buffer (current-buffer)))
+    (gptel-request (plist-get request :prompt)
+      :system (plist-get request :system)
+      :callback (lambda (response info)
+                  (if (stringp response)
+                      (funcall (plist-get request :on-done) response)
+                    (funcall (plist-get request :on-error) (plist-get info :status)))))
+    (lambda () (gptel-abort buffer))))</pre>
+<ul>
+  <li><b>The command adapter is the universal one.</b> Every coding agent has a print mode that reads a prompt
+    and writes an answer. It runs in <code>:directory</code>, so an agent with tools can read the code around the
+    diff on its own when a clone has the branch, and is given the text alone when none has.</li>
+  <li><b>Whatever comes next</b>, an agent over ACP for example, needs one more adapter, written by anyone. Approve
+    stores no keys and no model's settings: those stay where the user's AI package keeps them.</li>
+  <li><b>A user who wants a repository kept away from their AI</b> says so in the function. Approve doesn't ask
+    (D68).</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="outputs">
+<h2>Where answers go <span class="tag">proposal</span> <span class="ref">the outputs</span></h2>
+<p>Each one is a place Approve already has. None of them is on GitHub: an answer reaches GitHub only when the user
+sends it.</p>
+<table class="keys">
+  <tr><th>Output</th><th>Where the answer lands</th><th>It reaches GitHub when</th></tr>
+  <tr><td><code>buffer</code></td><td>A buffer of its own, <code>*approve-ai: #1234 …*</code>, streamed, read-only.</td><td>never</td></tr>
+  <tr><td><code>section</code></td><td>A section of the PR buffer, folded, kept for the session for each head commit.</td><td>never</td></tr>
+  <tr><td><code>input</code></td><td>The text of an input buffer: a reply, the review's body, the description, a merge's message.</td><td>the user's <code>C-c C-c</code></td></tr>
+  <tr><td><code>proposals</code></td><td>Proposed comments under their lines in the diff.</td><td>the user accepts one, then submits (<code>S</code>) <span class="tag open">open</span></td></tr>
+  <tr><td><code>order</code></td><td>An order of the diff's files, one of <code>approve-diff-orders</code> (D58).</td><td>never</td></tr>
+  <tr><td><code>agent</code></td><td>A task for the user's coding agent, in the worktree (the author's side, later).</td><td>the user commits and pushes</td></tr>
+</table>
+<p>Until it is sent, what an AI wrote looks apart from what people wrote: a face of its own (<code>approve-ai</code>,
+in <code>approve-faces.el</code>) and an icon of its own (through <code>approve-icon</code>; <span class="ai">✦</span> in
+these mockups). Once sent, it is the user's comment, followed by <code>approve-ai-attribution</code> when the
+user set one.</p>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="menu">
+<h2>The AI menu <span class="tag">proposal</span> <span class="ref">D06 · its key: open</span></h2>
+<p>A transient of the actions whose <code>:when</code> fits the context at point, grouped by what they act on. It
+opens from the dispatch, and from a key of its own: <code>I</code> is free in Emacs and in evil's normal state
+<span class="tag open">open</span>. With no backend set, neither the key nor the dispatch's entry exists. Lines 41–42
+are selected here.</p>
+
+<div class="emacs" style="max-width:900px">
+<div class="win stack">
+<div class="win">
+<div class="buf short">
+<p class="hunk">    <span class="tog"></span> @@ -40,7 +40,12 @@ (cl-defun approve-api-graphql (query variables</p>
+<p>       <span class="ln">40  40</span>      (let* ((request-id (approve-api--generate-request-id))</p>
+<p class="del tgt">       <span class="ln">41    </span>  -          (timeout approve-api-timeout))</p>
+<p class="add tgt">       <span class="ln">    41</span>  +          (timeout approve-api-timeout)</p>
+<p class="add tgt">       <span class="ln">    42</span>  +          (retries approve-api-retries))</p>
+</div>
+<div class="ml off"> <span class="b">*approve: fuzzycode/approve#1234*</span>   58%  L210     Approve-PR</div>
+</div>
+<div class="tr">
+<p><span class="kh">AI</span>  <span class="t">#1234 Add retry logic to the GraphQL client</span>                         <span class="d">via</span> <span class="ir">claude -p</span></p>
+<p><span class="kh">Lines 41–42</span>                        <span class="kh">The pull request</span></p>
+<p> <span class="k">e</span> Explain these lines              <span class="k">s</span> Sum it up</p>
+<p> <span class="k">a</span> Ask about them…                  <span class="k">o</span> An order to review the files in</p>
+<p> <span class="k">t</span> Is this tested?                  <span class="k">r</span> Propose review comments</p>
+<p><span class="kh">Options</span></p>
+<p> <span class="k">-e</span> Edit the prompt first <span class="d">(C-u)</span></p>
+</div>
+</div>
+<div class="echo"></div>
+</div>
+<ul>
+  <li>The user's own actions join the group of their <code>:when</code>, as <em>Is this tested?</em> does here. Each
+    action is also a command (<code>approve-ai-explain</code>, …), to bind or run with <code>M-x</code>.</li>
+  <li>While an action runs for this pull request, the menu adds <code>k</code>, "Stop".</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="ask">
+<h2>Ask about this <span class="tag">proposal</span> <span class="ref">output buffer</span></h2>
+<p><code>a</code> reads a question in the minibuffer and sends it with what is at point. The answer streams into a
+buffer of its own beside the PR buffer, in markdown. Paths with lines in it are buttons that go to the line in the
+diff.</p>
+
+<div class="emacs" style="max-width:900px">
+<div class="win">
+<div class="hl"><span class="b">Ask</span> <span class="d">· #1234 ·</span> <span class="pi">lisp/approve-api.el:41–42</span> <span class="d">· claude -p · 0:07</span>          <span class="k">a</span> <span class="d">ask again ·</span> <span class="k">y</span> <span class="d">copy ·</span> <span class="k">q</span> <span class="d">quit</span></div>
+<div class="buf">
+<p><span class="ai">✦</span> <span class="b">Why is retries read from a variable here, not a keyword argument?</span></p>
+<p></p>
+<p>Every other option of <span class="code">approve-api-graphql</span> (<span class="code">:timeout</span>, <span class="code">:progress</span>) is a keyword</p>
+<p>with the variable as its default. <span class="code">retries</span> skips that step, so a caller can't ask for</p>
+<p>no retries on one request, such as a mutation that mustn't run twice.</p>
+<p></p>
+<p>Make it a keyword, as <span class="link">lisp/approve-api.el:38</span> does for <span class="code">:timeout</span>.</p>
+</div>
+<div class="ml"> <span class="ir">&lt;N&gt;</span>  <span class="b">*approve-ai: #1234 ask*</span>   All  L1    <span class="pi">Approve-AI</span></div>
+</div>
+<div class="echo"></div>
+</div>
+<ul>
+  <li><code>a</code> asks again about the same thing, with this question and answer before the new one. Approve is
+    no chat client, though: a longer conversation goes on in the user's AI tool, and <code>y</code> copies the
+    exchange to take it there.</li>
+  <li>An answer is the session's. It is not saved, and killing the buffer drops it.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="draft">
+<h2>Drafting a text <span class="tag">proposal</span> <span class="ref">output input · D60 · first: the review's body</span></h2>
+<p>A key in every input buffer drafts its text, or rewrites what is there, from what the input is for. The draft
+is ordinary text in the buffer: the user edits it, <code>C-/</code> undoes it, and <code>C-c C-c</code> sends it, as
+any text. The first is the review's body, drafted from the pending comments. <code>C-c C-g</code> is free in
+<code>gfm-mode</code> (<code>C-c C-a</code> is markdown-mode's prefix for links) <span class="tag open">its key: open</span>.</p>
+
+<div class="emacs">
+<div class="win">
+<div class="hl"><span class="b">Review body — </span><span class="ok b">Comment</span> <span class="d">· #1234 · 2 comments will be published</span> <span class="k">C-c C-c</span> <span class="d">submit ·</span> <span class="k">C-c C-k</span> <span class="d">abort ·</span> <span class="k">C-c C-g</span> <span class="d">draft</span></div>
+<div class="buf">
+<p>Two things before this goes in: <span class="code">approve-api-retries</span> is read but never</p>
+<p>defined, and the retry in <span class="code">approve-api--handle-timeout</span> has no limit. The</p>
+<p>back-off itself looks right.<span class="cursor"> </span></p>
+<p></p>
+</div>
+<div class="ml"> <span class="ir">&lt;I&gt;</span>  <span class="b">*approve-input: review #1234*</span>   All  L3    <span class="pi">Approve-Input</span></div>
+</div>
+<div class="echo"><span class="ai">✦</span> Drafted by claude -p from your 2 pending comments <span class="d">·</span> <span class="k">C-/</span> undoes it</div>
+</div>
+<ul>
+  <li>The same key drafts a reply from the thread, a conversation comment from the timeline, a description from
+    the diff, and a merge's message from the commits. The action's <code>:when</code> is the input's target,
+    so each has a prompt of its own.</li>
+  <li>With <code>approve-ai-attribution</code> set, the draft ends with it, in the buffer, where the user sees it
+    and may remove it before sending. Empty by default.</li>
+  <li>A draft streams in where point was. Typing meanwhile stops it, and what came in stays.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="summary">
+<h2>The pull request summed up <span class="tag">proposal</span> <span class="ref">outputs section and order</span></h2>
+<p><code>s</code> in the AI menu sums up the pull request in a section of its own, after the description. A user
+who wants it every time puts <code>approve-ai-insert-summary-section</code> on <code>approve-pr-sections-hook</code>,
+and then the section asks for the summary when the PR loads. That is running by setup, not by accident (D68).
+The section is kept for the session for each head commit, so <code>g</code> doesn't ask again until there is a new
+push.</p>
+
+<div class="emacs" style="max-width:900px">
+<div class="win">
+<div class="buf">
+<div class="s closed">
+<p class="hd"><span class="tog"></span> <span class="h">Description</span> <span class="d">·</span> <span class="d it">edited</span>                                                         <span class="k">e</span> <span class="d">edit</span></p>
+<div class="sb"><p>  Adds exponential back-off to <span class="code">approve-api-graphql</span>. …</p></div>
+</div>
+<div class="s">
+<p class="hd"><span class="tog"></span> <span class="ai">✦</span> <span class="h">Summary</span> <span class="d">· claude -p · for</span> <span class="m">e5f6a7b</span>                                         <span class="k">I s</span> <span class="d">again</span></p>
+<div class="sb">
+<p>  Retries with exponential back-off for <span class="code">approve-api-graphql</span>: a new option,</p>
+<p>  <span class="code">approve-api-retries</span>, and a retry on 502 answers and timeouts.</p>
+<p></p>
+<p>  <span class="b">Worth a look</span></p>
+<p>  · The retry on a timeout has no limit                <span class="link">lisp/approve-api.el:93</span></p>
+<p>  · <span class="code">approve-api-retries</span> is read but never defined      <span class="link">lisp/approve-api.el:42</span></p>
+<p>  · The tests cover 502, not timeouts                  <span class="link">tests/test-approve-api.el</span></p>
+<p></p>
+<p>  <span class="b">Read in this order</span>  approve-api.el, approve-api-queue.el, the tests      <span class="k">I o</span> <span class="d">sort the diff so</span></p>
+</div>
+</div>
+<p>▸ <span class="h">Checks</span> (9)      <span class="wa"><i data-i="check-pending">◐</i></span> <span class="ok">7 passed</span> <span class="d">·</span> <span class="er">1 failed</span> <span class="d">·</span> <span class="wa">1 running</span></p>
+</div>
+<div class="ml"> <span class="ir">&lt;N&gt;</span>  <span class="b">*approve: fuzzycode/approve#1234*</span>   18%  L24      <span class="pi">Approve-PR</span></div>
+</div>
+<div class="echo"></div>
+</div>
+<ul>
+  <li>An order is one of the diff's orders (D58), named <code>ai</code>. <code>s</code> in the filter menu goes
+    to it like any other, and the diff, the file list, <code>j /</code> and the feedback mode's next file follow
+    it.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="proposals">
+<h2>Proposed comments <span class="tag">proposal</span> <span class="tag open">open: where they live, accepting many</span></h2>
+<p><code>r</code> in the AI menu asks for a review of the diff, or of what the filters show. Each comment the AI
+proposes shows under its line, apart from people's, until the user accepts it or drops it. Hutch, from the old
+Ideas, put them straight into the pending review instead. Which is better is open question 1.</p>
+
+<div class="emacs" style="max-width:900px">
+<div class="win">
+<div class="buf">
+<p><span class="tog"></span> <span class="h">Diff</span> (12)                    4/12 viewed <span class="d">·</span> <span class="wa">4 unresolved threads</span> <span class="d">·</span> <span class="ai">✦ 3 proposed</span></p>
+<p>  <span class="tog"></span> <i data-i="unviewed">·</i> <span class="wa"><i data-i="file-modified">~</i></span> <span class="fh">lisp/approve-api.el</span>                                         <span class="ai">✦ 2</span>  <i data-i="comment">💬</i> 2</p>
+<p class="hunk">    <span class="tog"></span> @@ -40,7 +40,12 @@ (cl-defun approve-api-graphql (query variables</p>
+<p class="del">       <span class="ln">41    </span>  -          (timeout approve-api-timeout))</p>
+<p class="add">       <span class="ln">    41</span>  +          (timeout approve-api-timeout)</p>
+<p class="add">       <span class="ln">    42</span>  +          (retries approve-api-retries))                       <span class="bubble"><span class="ai">✦ 1</span></span></p>
+<p>                 <span class="ai">╭─ ✦ Proposed · claude -p ───────────────────────────────────</span></p>
+<p>                 <span class="ai">│</span> <span class="code">approve-api-retries</span> is never defined: the first request signals</p>
+<p>                 <span class="ai">│</span> void-variable.</p>
+<p>                 <span class="ai">│</span> <span class="m">```suggestion</span></p>
+<p>                 <span class="ai">│</span> <span class="m">           (retries (or approve-api-retries 0)))</span></p>
+<p>                 <span class="ai">│</span> <span class="m">```</span></p>
+<p>                 <span class="ai">╰─</span> <span class="k">c</span> <span class="d">edit, then accept ·</span> <span class="k">k</span> <span class="d">drop ───────────────────────────────</span></p>
+<p>       <span class="ln">42  43</span>        (when progress-message</p>
+</div>
+<div class="ml"> <span class="ir">&lt;N&gt;</span>  <span class="b">*approve: fuzzycode/approve#1234*</span>   61%  L254     <span class="pi">Approve-PR</span></div>
+</div>
+<div class="echo"><span class="ai">✦</span> Proposed by claude -p <span class="d">·</span> 1 of 3 <span class="d">·</span> <span class="k">]a</span> next proposal</div>
+</div>
+<ul>
+  <li><b>Accepting is commenting.</b> An accepted proposal runs the comment command with the proposal as its text,
+    on its lines (F00). The preflight (D32: lines GitHub takes) and the pending review (D22) apply as for anything
+    the user writes. Editing first opens the input, filled, on <code>c</code>, the key that comments. Accepting
+    as it is, without the input, gets a key of its own <span class="tag open">open</span>.</li>
+  <li><b>Placed by text, not trusted line numbers.</b> The AI quotes the line it comments on, in a tagged format
+    that streams well. Approve finds that text in the file's hunks. A proposal that matches no line GitHub takes
+    goes to a "Proposals" heading under its file, or under the Diff when it names no file.</li>
+  <li><b>Counted and walked</b> as threads are: the Diff heading, the file heading and the line's bubble count
+    them, and a pair of jumps goes from one to the next (<code>]a</code> <code>[a</code> here
+    <span class="tag open">open</span>).</li>
+  <li><b>On your own pull request</b> they are a list of things to fix before asking for reviewers (the author's
+    side, later).</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="working">
+<h2>While it works <span class="tag">proposal</span> <span class="ref">speed</span></h2>
+<p>An AI takes seconds to minutes. Nothing waits on it: the request is a process or a callback, and the PR buffer
+redraws, moves and acts as usual. Each pull request runs one action at a time. The header line says what runs and
+for how long, as it says what is new on GitHub (D23).</p>
+
+<div class="emacs" style="max-width:900px">
+<div class="win">
+<div class="hl"><span class="t">#1234 Add retry logic to the GraphQL client</span>          <span class="ai">✦ proposing comments · claude -p · 0:42</span>   <span class="ok"><i data-i="open">●</i> Open</span></div>
+<div class="buf short">
+<p><span class="m">Author</span>      <span class="u">@alice</span></p>
+<p><span class="m">Branch</span>      <span class="pi">feature/retry</span> <span class="d">→</span> <span class="pi">main</span></p>
+</div>
+<div class="ml"> <span class="ir">&lt;N&gt;</span>  <span class="b">*approve: fuzzycode/approve#1234*</span>   Top  L1       <span class="pi">Approve-PR</span></div>
+</div>
+<div class="echo"></div>
+</div>
+<ul>
+  <li><code>I k</code> stops it, through the function the backend returned. What came in so far stays.</li>
+  <li>A failure says what failed in the echo area, with the backend's message, as a failed action does.</li>
+  <li>Proposals and summaries are drawn as they arrive, by the redraws the PR buffer already coalesces.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="tools">
+<h2>Agents that drive Approve <span class="tag">proposal</span> <span class="ref">the other way round</span></h2>
+<p>Some users run their agent elsewhere: Claude Code in a terminal, pi, Codex. Approve can offer them the pull
+request as tools, so any agent can review in Approve without Approve knowing it. The tools are data. Adapters
+register them with gptel's tools, llm's, or an MCP server in Emacs, such as the author's
+<code>my-ai-define-tool</code>.</p>
+<pre class="code">approve-ai-tools
+  pull-request-text   the PR as text, scoped as the context is              read-only
+  pull-request-diff   the diff, or one file's                               read-only
+  threads             the threads, resolved or not, with their lines        read-only
+  file-at-head        a file of the PR at its head                          read-only
+  propose-comment     a comment proposed on lines: shown, never sent        session only
+
+<span class="c">;; From a shell, for an agent that runs commands:</span>
+emacsclient --eval '(approve-ai-propose "https://github.com/fuzzycode/approve/pull/1234"
+                      "lisp/approve-api.el" 42 "approve-api-retries is never defined …")'</pre>
+<ul>
+  <li><b>No tool writes to GitHub.</b> An agent proposes, and the user accepts.</li>
+  <li><b>Approve's promise covers only what Approve does.</b> An agent with a shell can run <code>gh</code> itself,
+    and the user's documentation says so.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="author">
+<h2>The author's side, later <span class="tag set">settled: after the reviewer's</span></h2>
+<p>Each of these is designed with the author when its task comes. The parts above carry most of them:</p>
+<ul>
+  <li><b>A new pull request's title and description</b> from its diff, in its buffer (D63), and a merge's commit
+    message (D42): <code>input</code>.</li>
+  <li><b>A review's threads summed up</b>, grouped by what they ask (<code>buffer</code> or <code>section</code>),
+    and <b>replies drafted</b> (<code>input</code>).</li>
+  <li><b>A thread fixed in your clone</b>: the thread, its file and its lines handed to the user's coding agent in
+    the worktree that has the branch (Phase 7, D45). The edits stay in the clone, the feedback mode shows the
+    threads, and the user commits and pushes with Magit. Approve builds the task, and the user's
+    <code>approve-ai-agent-function</code> starts the agent: agent-shell, a terminal, pi.</li>
+  <li><b>An agent's review of your own pull request</b> before you ask for reviewers: proposals, as a list of
+    things to fix.</li>
+</ul>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="code">
+<h2>Where the code lives; tests and speed</h2>
+<div class="grid2">
+<div>
+<h3>Code <span class="tag open">open</span></h3>
+<ul>
+  <li>The core never requires the AI's code, as it never requires a clone's (D36). It offers what the AI needs:
+    the context's text, the registries, the hooks (sections, diff orders), and a way into input buffers.</li>
+  <li>Either modules of Approve (<code>approve-ai.el</code> and an adapter each), wired by
+    <code>approve.el</code>, or a package of its own in this repository, <code>approve-ai</code>. Open question 4.</li>
+  <li>Adapters load gptel or llm only when used, and the byte compiler is told of their functions
+    (<code>declare-function</code>), so <code>make lint</code> passes without them.</li>
+</ul>
+</div>
+<div>
+<h3>Tests and speed</h3>
+<ul>
+  <li>A fake backend answers from fixtures, as the fake API does: the tests run with no AI package and no
+    network.</li>
+  <li>The prompts' text is tested as data. Parsing proposals is tested on answers recorded from real models,
+    including the malformed ones.</li>
+  <li>Nothing about AI runs while drawing. The context is computed once per action, from the store.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<!-- ================================================================== -->
+<section class="shot" id="open">
+<h2>Open questions</h2>
+<p>What D68 doesn't settle yet. Each is answered with the task that needs it (<a href="../roadmap.org">Phase
+13</a>). A recommendation is marked <span class="rec">→</span>.</p>
+
+<div class="q">
+<h3>1. Where proposed comments live until accepted</h3>
+<p>A pending review is on GitHub but only the viewer sees it. Proposals in it would survive Emacs and show in the
+browser, and they would mix with what the user wrote.</p>
+<p class="opt"><span class="rec">→</span> <b>a. In the session, as drafts are;</b> each accepted one becomes a
+  pending comment through the comment command. Killing the PR buffer drops those not accepted. D02 holds, since a
+  proposal is no state until it is accepted.</p>
+<p class="opt"><b>b. In the pending review at once</b> (the Hutch idea): the user deletes what they don't want,
+  and <code>S</code> publishes the rest. Nothing is published without <code>S</code>, but a proposal never read
+  is one <code>S</code> away.</p>
+</div>
+
+<div class="q">
+<h3>2. Accepting many at once</h3>
+<p class="opt"><span class="rec">→</span> <b>One at a time only:</b> each one read is each one accepted. A user who
+  wants it otherwise binds a loop over the accept command.</p>
+<p class="opt"><b>Or</b> all of a file's, on its heading, or all on a region.</p>
+</div>
+
+<div class="q">
+<h3>3. The repository's own guidelines</h3>
+<p class="opt"><span class="rec">→</span> <b>Fetched as repository metadata (D24) into <code>{guidelines}</code>,</b>
+  from a list of paths the user can change (<code>approve-ai-guidelines-files</code>: <code>AGENTS.md</code>,
+  <code>.github/copilot-instructions.md</code>, <code>CONTRIBUTING.md</code>), the first found on the base branch.
+  The default prompts use it when it is there.</p>
+<p class="opt"><b>Or</b> none: the user puts what they want in their prompts.</p>
+</div>
+
+<div class="q">
+<h3>4. Modules of Approve, or a package of its own</h3>
+<p class="opt"><span class="rec">→</span> <b>Modules of Approve</b> (<code>approve-ai*.el</code>), as the clone's
+  are: one install, and the AI's code kept apart by the same rule. Users who don't set a backend load nothing of
+  it, as autoloads only define its commands.</p>
+<p class="opt"><b>Or</b> <code>approve-ai</code>, a package in this repository that requires Approve: installed
+  only by those who want it, released apart.</p>
+</div>
+
+<div class="q">
+<h3>5. Keys</h3>
+<p>The AI menu (<code>I</code> proposed, free in Emacs and evil), drafting in an input (<code>C-c C-g</code>
+proposed), accepting a proposal as it is, the jumps between proposals (<code>]a</code> <code>[a</code> proposed), and
+copying the pull request as markdown (no AI). Decided with their tasks, against the key table in ui.org.</p>
+</div>
+</section>
+</main>
+</body>
+</html>
