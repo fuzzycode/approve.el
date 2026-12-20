@@ -1483,6 +1483,7 @@ anywhere.
 | ={failing-checks}=               | The checks that failed                                      |
 | ={pull-request}=                 | The parts of =approve-text-parts=, what =Y= copies there    |
 | ={question}=                     | A question, read in the minibuffer as the action starts     |
+| ={comment-format}=               | How to write comments the =proposals= output places         |
 | ={text}=                         | What an input says (the region's), which a draft replaces   |
 | ={lines}= ={hunk}= ={file}=      | At point: a region's lines or the line, the hunk, the file  |
 | ={thread}=                       | At point: the thread, its lines and comments                |
@@ -1667,6 +1668,77 @@ and a review order of the user's, every time:
 - An =:auto= action runs when nothing else runs, one at a time, never
   asking; =g= after a push runs it again for the new head.  An action
   on what is at point, or with a ={question}=, never runs on its own.
+
+** Proposed comments
+An action whose =:output= is =proposals= puts the comments its AI
+proposes in the diff, under the lines they are about, until the user
+accepts or drops each ([[file:decisions.org::*D75 Proposed comments: placed by the lines they quote, accepted with C-c C-c][D75]], [[file:flows.org::*F25 Accept or drop an AI's proposed comments][F25]]).  Approve ships no review:
+={comment-format}= tells the AI the form Approve reads.
+
+#+begin_src emacs-lisp
+(setopt approve-ai-actions
+        '((review :key "r" :label "Review" :output proposals
+                  :prompt "Review this diff.\n\n{diff}\n\n{comment-format}")))
+#+end_src
+
+The AI writes each comment as a block, quoting the lines of the diff it
+is about, markers included:
+
+#+begin_example
+<comment path="lisp/approve-api.el">
+<lines>
++           (retries approve-api-retries))
+</lines>
+`approve-api-retries` is never defined: the first request signals void-variable.
+</comment>
+#+end_example
+
+#+begin_example
+ ▾ Diff (12)                4/12 viewed · 4 unresolved threads · ✦ 3 proposed
+   ▾ ~ lisp/approve-api.el                                         ✦ 2  💬 2
+     @@ -40,7 +40,12 @@ (cl-defun approve-api-graphql (query variables
+      41     -           (timeout approve-api-timeout))
+          41 +           (timeout approve-api-timeout)
+          42 +           (retries approve-api-retries))                    ✦ 1
+             ╭─ ✦ Proposed · claude ─────────────────────────────────────────
+             │ `approve-api-retries` is never defined: the first request
+             │ signals void-variable.
+             │ ```suggestion
+             │            (retries (or approve-api-retries 0)))
+             │ ```
+             ╰─ C-c C-c accept · c edit, then accept · k drop ───────────────
+      42  43         (when progress-message
+     …
+     ▾ Proposed (1)
+       ╭─ ✦ Proposed · claude · its lines aren't in the diff ────────────
+       │ +           (setq approve-api--last nil)
+       │
+       │ Reset the cache when the token changes?
+       ╰─ C-c C-c accept · c edit, then accept · k drop ─────────────────
+─────────────────────────────────────────────────────────────────────────────
+✦ Proposed by claude · 1 of 3 · ] a next
+#+end_example
+
+- Each comment shows as its block closes, while the answer streams.
+  Its lines are found by their text, next to each other in one hunk;
+  it goes under the last of them, after the line's threads, and the
+  line unfolds.  The line's bubble, the file's heading and the Diff's
+  count the proposals.  One whose lines aren't in the diff, or that
+  quotes none, goes in a "Proposed" group under its file, and is a
+  comment on the file; one on no file of the pull request goes in a
+  group before the files, and is a comment of the conversation.
+- On a box, =C-c C-c= accepts it as it is: it joins the pending
+  review, and =S= publishes it, as any comment.  The keys that comment
+  and edit (=c=, =e=; evil's =c=, =i=) open the comment's input
+  filled with it; sending accepts it.  The key that deletes (=k=,
+  evil's =D=) drops it.  They do the same from the dispatch (=?=).
+- =]a= =[a= go from one to the next, in the diff's order, opening
+  their files.  =M-x approve-ai-accept-proposals= accepts many at once,
+  as they are: the region's, else the file's at point, else all, once
+  the user says yes; those on no file are accepted one at a time.
+- Running the action again adds the comments not there yet.  An answer
+  with no comment in the form shows in an answer's buffer.  Killing the
+  PR buffer drops the proposals left.
 
 * Eldoc
 Extended information about the thing at point comes in two tiers, from one
@@ -1855,6 +1927,8 @@ Keys are a draft to check in Phases 1–2.  Principles:
 | Next / previous AI proposal   | =]a= =[a=       | =]a= =[a=               | any (Phase 13, D68)        |
 | Ask again / copy the answer   | =a= / =y=       | =a= / =gy=              | an AI's answer (D72)       |
 | Draft an input's text (AI)    | =C-c C-g=       | =C-c C-g=               | an input (D73)             |
+| Accept an AI proposal as it   | =C-c C-c=       | =C-c C-c=               | a proposal (D75)           |
+| is; edit it first / drop it   | =c= =e= / =k=   | =c= =i= / =D=           |                            |
 
 Toggling a section (=approve-section-toggle=, also what =RET= does where there
 is nothing to visit) folds the section at point, except inside the diff: on a

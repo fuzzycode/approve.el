@@ -80,6 +80,8 @@
            action → order (approve-ai-order.el)
 :ai-auto   the actions with :auto run, an alist of action → the
            head commit they last ran for (approve-ai-actions.el)
+:ai-proposals  the comments an AI proposed, until the user accepts
+           or drops each (approve-ai-proposals.el, decision D75)
 Read and change it with `approve-session-get' and friends; they use
 the session of `approve-model-owner-buffer'.")
 

@@ -60,6 +60,12 @@
 ;; - With filters on (the session's :filters, approve-filter.el,
 ;;   decision D54), only the files that pass are drawn; the heading
 ;;   says "Diff (5 of 12)", names the filters and counts those files.
+;; - Others draw more with a file's lines, through annotations
+;;   (`approve-diff-annotation-functions'): under a line, after its
+;;   threads and counted in its bubble, or in a group under the file,
+;;   or before the files.  Notes on the headings count them
+;;   (`approve-diff-note-functions').  An AI's proposed comments are
+;;   drawn so (decision D75); the diff knows nothing of them.
 ;;
 ;; Layer rules: this is the renderer layer.  It reads the store through
 ;; selectors and inserts text; it never changes the store or calls the
@@ -123,6 +129,45 @@ patch (decision D30).  To turn it off:
   "A diff line with threads; its value is (PATH SIDE LINE).")
 (defclass approve-file-threads-section (magit-section) ()
   "File-level (value `file') or outdated (value `outdated') threads.")
+(defclass approve-diff-annotations-section (magit-section) ()
+  "A group of annotations on no line of the diff; its value is its title.")
+
+;;; Annotations
+
+(defvar approve-diff-annotation-functions nil
+  "Functions that give what else the diff draws with a file, besides threads.
+An AI's proposed comments are such annotations (decision D75).  Each
+function is called in the PR buffer with a changed file's PATH and
+HUNKS, its parsed patch (`approve-diff-parse'), nil when the store
+holds none, and returns a list of annotations, each a plist:
+
+  :side :line  the diff line it goes under, after the line's
+               threads: \"RIGHT\" and a new line number, or \"LEFT\"
+               and an old one, as a thread's.  Without them, or on
+               a line the diff doesn't show, it goes under the file,
+               after its hunks, in a group
+  :group       that group's title, such as \"Proposed\"
+  :insert      a function of no argument that inserts it at column
+               0, as `approve-thread-insert' does a thread; the diff
+               indents it
+  :mark        what the line's bubble shows of it, such as \"✦\":
+               the bubble counts the annotations of each mark
+
+Called with PATH nil, a function returns the annotations on no file
+of the pull request: the diff draws them in their groups before its
+files.  The functions are called again at each redraw, so they place
+the annotations anew in the patches the store holds.  A line with an
+annotation starts unfolded, unless every thread was folded
+\\<approve-pr-mode-map>(\\[approve-toggle-threads]).")
+
+(defvar approve-diff-note-functions nil
+  "Functions that add a note to the headings of the diff and of its files.
+Each is called in the PR buffer with a changed file's PATH, or with
+nil for the Diff's own heading, and returns a short text, or nil,
+such as \"✦ 2\".  A file's notes come before its count of threads,
+the Diff's after its other notes.  It is called for each file the
+diff shows, at each redraw: it must be quick.  An AI's proposed
+comments count themselves so (decision D75).")
 
 ;;; Parsing
 
@@ -240,7 +285,8 @@ the file's lines or nil, is counted at the page's right edge,
 padded on the left to WIDTH columns, so the counts of all headings
 line up; red with ASKING, when one of them asks for changes.  NEW,
 the number of comments in its threads new since the viewer's last
-review, is said before the count when it isn't 0 (decision D44).  A
+review, is said before the count when it isn't 0 (decision D44), and
+so are the notes of `approve-diff-note-functions'.  A
 path too long for its room loses directories in the middle
 \(`approve-render-shorten-path')."
   (let-alist file
@@ -254,6 +300,7 @@ path too long for its room loses directories in the middle
                     (approve-render-pad count (or width 0) t)))
            (count (approve-render-join
                    (list (and new (> new 0) (approve-face (format "%d new" new) 'approve-new))
+                         (and approve-diff-note-functions (approve-diff--notes .path))
                          count)
                    "  "))
            (room (- (approve-render-width)
@@ -331,6 +378,61 @@ in the diff (`approve-diff-thread-index')."
             ('ctx (puthash (cons "RIGHT" new) t keys)
                   (puthash (cons "LEFT" old) t keys))))))
     keys))
+
+;;; Drawing annotations
+
+(defun approve-diff--hook-values (hook &rest args)
+  "Return the non-nil values the functions of HOOK return for ARGS, in order."
+  (let ((values nil))
+    (apply #'run-hook-wrapped hook
+           (lambda (function &rest args)
+             (when-let* ((value (apply function args)))
+               (push value values))
+             nil)
+           args)
+    (nreverse values)))
+
+(defun approve-diff--notes (path)
+  "Return the notes of `approve-diff-note-functions' for PATH, joined, or nil."
+  (when-let* ((notes (approve-diff--hook-values 'approve-diff-note-functions path)))
+    (string-join notes "  ")))
+
+(defun approve-diff-annotations (path hunks)
+  "Return the annotations of PATH, whose patch parses to HUNKS, by place.
+They are those of `approve-diff-annotation-functions', in a plist:
+:lines, a hash table from (SIDE . LINE) to the annotations under
+that line, in order, and :groups, an alist of (TITLE . ANNOTATIONS)
+of those on no line the diff shows.  With PATH nil, those on no file
+of the pull request, all in :groups."
+  (let ((keys (approve-diff--line-keys hunks))
+        (lines (make-hash-table :test #'equal))
+        (groups nil))
+    (dolist (annotation (apply #'append (approve-diff--hook-values
+                                         'approve-diff-annotation-functions path hunks)))
+      (let ((key (cons (plist-get annotation :side) (plist-get annotation :line))))
+        (if (and path (cdr key) (gethash key keys))
+            (puthash key (append (gethash key lines) (list annotation)) lines)
+          (let* ((title (or (plist-get annotation :group) "Annotations"))
+                 (group (assoc title groups)))
+            (if group
+                (setcdr group (append (cdr group) (list annotation)))
+              (setq groups (append groups (list (list title annotation)))))))))
+    (list :lines lines :groups groups)))
+
+(defun approve-diff--insert-annotations (annotations gutter)
+  "Insert ANNOTATIONS, each indented by GUTTER columns."
+  (dolist (annotation annotations)
+    (let ((start (point)))
+      (funcall (plist-get annotation :insert))
+      (approve-render-prefix start (point) (make-string gutter ?\s)))))
+
+(defun approve-diff-insert-annotation-groups (groups gutter)
+  "Insert GROUPS, an alist of (TITLE . ANNOTATIONS), each under its title.
+The annotations are indented by GUTTER columns."
+  (pcase-dolist (`(,title . ,annotations) groups)
+    (magit-insert-section (approve-diff-annotations-section title)
+      (magit-insert-heading (approve-sections-heading title (length annotations)))
+      (approve-diff--insert-annotations annotations gutter))))
 
 ;;; Word refinement
 
@@ -557,7 +659,7 @@ and otherwise when they are settled (`approve-diff--settled-p')."
     ('shown nil)
     (_ (approve-diff--settled-p threads))))
 
-(defun approve-diff-thread-bubble (threads face &optional asking column)
+(defun approve-diff-thread-bubble (threads face &optional asking column marks)
   "Return the speech bubble for THREADS, on a line whose face is FACE.
 The diff and the file view (approve-file.el) show it on a line with
 threads.
@@ -577,13 +679,25 @@ COLUMN, when given, is the column the line's text ends at.  When the
 page (`approve-render-width') has no room for the bubble after it,
 the bubble ends a row of its own under the line, which has the
 line's background, rather than run into its text or be broken where
-the window wraps it."
-  (let* ((count (approve-sections-thread-count
-                 (cons (seq-count (lambda (thread) (not (alist-get 'isResolved thread)))
-                                  threads)
-                       (length threads))
-                 (seq-some (lambda (thread) (member (alist-get 'id thread) asking))
-                           threads)))
+the window wraps it.
+
+MARKS are the marks of the line's annotations
+\(`approve-diff-annotation-functions'): each mark, with how many of
+them have it, follows the count of THREADS, which may be nil."
+  (let* ((count (approve-render-join
+                 (cons (and threads
+                            (approve-sections-thread-count
+                             (cons (seq-count (lambda (thread)
+                                                (not (alist-get 'isResolved thread)))
+                                              threads)
+                                   (length threads))
+                             (seq-some (lambda (thread) (member (alist-get 'id thread) asking))
+                                       threads)))
+                       (mapcar (lambda (mark)
+                                 (format "%s %d" mark (seq-count (apply-partially #'equal mark)
+                                                                 marks)))
+                               (seq-uniq marks)))
+                 "  "))
          (background (approve-face-background face))
          (own-row (and column
                        (> (+ column 1 (string-width count)) (approve-render-width))))
@@ -599,13 +713,13 @@ the window wraps it."
                                                                    (string-width count))))
                                    count)))))
 
-(defun approve-diff--insert-bubble (threads &optional asking)
+(defun approve-diff--insert-bubble (threads &optional asking marks)
   "Show the bubble of THREADS on the line just inserted, before its newline.
-ASKING is as for `approve-diff-thread-bubble'.  The bubble is an overlay's
-before-string, not text: moving up and down never puts point in it,
-copying leaves it out, and it goes with the line when the buffer is
-redrawn (the overlay evaporates).  A line too long for it on the
-page gets it on a row of its own."
+ASKING and MARKS are as for `approve-diff-thread-bubble'.  The bubble
+is an overlay's before-string, not text: moving up and down never
+puts point in it, copying leaves it out, and it goes with the line
+when the buffer is redrawn (the overlay evaporates).  A line too
+long for it on the page gets it on a row of its own."
   (let* ((newline (1- (point)))
          (overlay (make-overlay newline (point) nil t)))
     (overlay-put overlay 'evaporate t)
@@ -613,16 +727,19 @@ page gets it on a row of its own."
     (overlay-put overlay 'before-string
                  (approve-diff-thread-bubble threads (get-text-property newline 'face) asking
                                              (save-excursion (goto-char newline)
-                                                             (current-column))))))
+                                                             (current-column))
+                                             marks))))
 
 (defun approve-diff--insert-hunk (path hunk width index &optional fontified)
   "Insert HUNK of PATH: its header, lines, and the threads under lines.
 WIDTH is the width of line numbers; INDEX is the file's thread
-index, from `approve-diff-thread-index'; FONTIFIED maps lines to
-their code with syntax faces, or is nil."
+index, from `approve-diff-thread-index', with its annotations by
+line in :annotations (`approve-diff-annotations'); FONTIFIED maps
+lines to their code with syntax faces, or is nil."
   (let* ((lines (approve-diff-hunk-lines hunk))
          (marks (and approve-diff-refine-hunk (approve-diff--refine lines)))
          (by-line (plist-get index :lines))
+         (annotations (plist-get index :annotations))
          (gutter (approve-diff--gutter-width width)))
     (magit-insert-section (approve-hunk-section (cons path (approve-diff-hunk-header hunk)))
       (magit-insert-heading
@@ -633,16 +750,24 @@ their code with syntax faces, or is nil."
                                               (and fontified (gethash line fontified))))
                (side (if (eq (car line) 'del) "LEFT" "RIGHT"))
                (number (if (eq (car line) 'del) (nth 1 line) (nth 2 line)))
-               (threads (approve-diff-line-threads line by-line)))
-          (if (null threads)
+               (threads (approve-diff-line-threads line by-line))
+               (extras (and annotations (approve-diff-line-threads line annotations))))
+          (if (and (null threads) (null extras))
               (insert text)
             ;; The line is the heading of its threads: it folds them,
             ;; and its bubble says they are there.
-            (magit-insert-section (approve-line-section (list path side number)
-                                                        (approve-diff-threads-folded-p threads))
+            (magit-insert-section (approve-line-section
+                                   (list path side number)
+                                   (if extras
+                                       (eq (approve-session-get :threads) 'folded)
+                                     (approve-diff-threads-folded-p threads)))
               (magit-insert-heading text)
-              (approve-diff--insert-bubble threads (plist-get index :asking))
-              (approve-diff--insert-threads threads gutter))))))))
+              (approve-diff--insert-bubble threads (plist-get index :asking)
+                                           (delq nil (mapcar (lambda (extra)
+                                                               (plist-get extra :mark))
+                                                             extras)))
+              (approve-diff--insert-threads threads gutter)
+              (approve-diff--insert-annotations extras gutter))))))))
 
 (defun approve-diff--insert-thread-group (value title threads hide &optional note)
   "Insert THREADS under a heading TITLE, as a section with VALUE.
@@ -686,8 +811,12 @@ file renamed or copied from a path only the entry would say."
          (patch (alist-get 'patch entry))
          (hunks (approve-diff-parse patch))
          (start (point))
-         (index (approve-diff-thread-index (approve-pr-threads-for-file path)
-                                           (approve-diff--line-keys hunks))))
+         (index (append (approve-diff-thread-index (approve-pr-threads-for-file path)
+                                                   (approve-diff--line-keys hunks))
+                        (and approve-diff-annotation-functions
+                             (let ((annotations (approve-diff-annotations path hunks)))
+                               (list :annotations (plist-get annotations :lines)
+                                     :groups (plist-get annotations :groups)))))))
     (let ((on-file (plist-get index :file)))
       (approve-diff--insert-thread-group 'file "On this file" on-file
                                          (approve-diff-threads-folded-p on-file)))
@@ -712,6 +841,7 @@ file renamed or copied from a path only the entry would say."
       (insert (approve-render-failure "the diff" (approve-pr-error (cons 'diff path)))))
      (t
       (insert (approve-diff--not-sent file entry))))
+    (approve-diff-insert-annotation-groups (plist-get index :groups) 2)
     (approve-diff--insert-thread-group 'outdated "Outdated" (plist-get index :outdated)
                                        (not (eq (approve-session-get :threads) 'shown))
                                        "threads on lines no longer in the diff")
@@ -764,7 +894,13 @@ buffer starts with (decision D58)."
                 (and files (approve-sections-unresolved counts))
                 (and new (approve-face (format "%d new comment%s" (length new)
                                                (if (cdr new) "s" ""))
-                                       'approve-new))))))
+                                       'approve-new))
+                (and approve-diff-note-functions (approve-diff--notes nil))))))
+      (when-let* ((groups (and approve-diff-annotation-functions
+                               (plist-get (approve-diff-annotations nil nil) :groups))))
+        (let ((start (point)))
+          (approve-diff-insert-annotation-groups groups 2)
+          (approve-sections-insert-body start)))
       (cond
        ((null all)
         (let ((start (point)))

@@ -129,6 +129,8 @@ Marks: <span class="tag set">settled</span> is decided (D68), <span class="tag">
     <code>C-c C-g</code> runs the one for the input, and the answer replaces its text once it is done.</li>
   <li><b>Summed up by the user's actions</b> (D74, done): the <code>section</code> and <code>order</code> outputs,
     and <code>:auto t</code> to run an action on its own once for each head commit.</li>
+  <li><b>Proposed comments</b> (D75, done): the <code>proposals</code> output and a <code>{comment-format}</code> slot;
+    placed by the lines they quote; <code>C-c C-c</code> on one accepts it as it is, into the pending review.</li>
 </ul>
 </div>
 </section>
@@ -297,7 +299,7 @@ short too:</p>
 
 <!-- ================================================================== -->
 <section class="shot" id="outputs">
-<h2>Where answers go <span class="tag">proposal</span> <span class="tag set">buffer, input, section, order and functions done · D71, D73, D74</span> <span class="ref">the outputs · approve-ai-outputs</span></h2>
+<h2>Where answers go <span class="tag">proposal</span> <span class="tag set">all but agent done · D71, D73, D74, D75</span> <span class="ref">the outputs · approve-ai-outputs</span></h2>
 <p>Each one is a place Approve already has. None of them is on GitHub: an answer reaches GitHub only when the user
 sends it. They are a registry, <code>approve-ai-outputs</code>: a function called as the request goes, which returns
 the answer's callbacks (<code>:on-text :on-done :on-error :on-stop</code>). An action names one, or gives its own
@@ -499,12 +501,17 @@ buttons to the diff.</p>
 
 <!-- ================================================================== -->
 <section class="shot" id="proposals">
-<h2>Proposed comments <span class="tag">proposal</span> <span class="tag set">in the session · one at a time by default</span></h2>
-<p><code>r</code> in the AI menu asks for a review of the diff, or of what the filters show. Each comment the AI
-proposes shows under its line, apart from people's, until the user accepts it or drops it. Proposals live in the
-session, as drafts do (D68): nothing of them is on GitHub until one is accepted, and killing the PR buffer drops
-those left. Hutch, from the old Ideas, put them straight into the pending review instead, where the browser shows
-them and they are one <code>S</code> from published unread.</p>
+<h2>Proposed comments <span class="tag set">done · D75</span> <span class="ref">approve-ai-proposals.el · {comment-format} · F25 · in ui.org, "Proposed comments"</span></h2>
+<p>Approve ships no review: the user's action has <code>:output proposals</code>, and its prompt
+<code>{comment-format}</code>, which tells the AI the form Approve reads, a <code>&lt;comment path="…"&gt;</code> block
+for each comment with the lines of the diff it is about. Each comment the AI proposes shows under its lines as its
+block closes, apart from people's, until the user accepts it or drops it. Proposals live in the session, as drafts
+do (D68): nothing of them is on GitHub until one is accepted, and killing the PR buffer drops those left. Hutch,
+from the old Ideas, put them straight into the pending review instead, where the browser shows them and they are one
+<code>S</code> from published unread.</p>
+<pre class="code">(setopt approve-ai-actions
+        '((review :key "r" :label "Review" :output proposals
+                  :prompt "Review this diff.\n\n{diff}\n\n{comment-format}")))</pre>
 
 <div class="emacs" style="max-width:900px">
 <div class="win">
@@ -516,31 +523,35 @@ them and they are one <code>S</code> from published unread.</p>
 <p class="add">       <span class="ln">    41</span>  +          (timeout approve-api-timeout)</p>
 <p class="add">       <span class="ln">    42</span>  +          (retries approve-api-retries))                       <span class="bubble"><span class="ai">✦ 1</span></span></p>
 <p>                 <span class="ai">╭─ ✦ Proposed · claude ──────────────────────────────────────</span></p>
-<p>                 <span class="ai">│</span> <span class="code">approve-api-retries</span> is never defined: the first request signals</p>
-<p>                 <span class="ai">│</span> void-variable.</p>
+<p>                 <span class="ai">│</span> <span class="code">`approve-api-retries`</span> is never defined: the first request</p>
+<p>                 <span class="ai">│</span> signals void-variable.</p>
 <p>                 <span class="ai">│</span> <span class="m">```suggestion</span></p>
 <p>                 <span class="ai">│</span> <span class="m">           (retries (or approve-api-retries 0)))</span></p>
 <p>                 <span class="ai">│</span> <span class="m">```</span></p>
-<p>                 <span class="ai">╰─</span> <span class="k">c</span> <span class="d">edit, then accept ·</span> <span class="k">k</span> <span class="d">drop ───────────────────────────────</span></p>
+<p>                 <span class="ai">╰─</span> <span class="k">C-c C-c</span> <span class="d">accept ·</span> <span class="k">c</span> <span class="d">edit, then accept ·</span> <span class="k">k</span> <span class="d">drop ──────────────────</span></p>
 <p>       <span class="ln">42  43</span>        (when progress-message</p>
 </div>
 <div class="ml"> <span class="ir">&lt;N&gt;</span>  <span class="b">*approve: fuzzycode/approve#1234*</span>   61%  L254     <span class="pi">Approve-PR</span></div>
 </div>
-<div class="echo"><span class="ai">✦</span> Proposed by claude <span class="d">·</span> 1 of 3 <span class="d">·</span> <span class="k">]a</span> next proposal</div>
+<div class="echo"><span class="ai">✦</span> Proposed by claude <span class="d">·</span> 1 of 3 <span class="d">·</span> <span class="k">]a</span> next</div>
 </div>
 <ul>
-  <li><b>Accepting is commenting.</b> An accepted proposal runs the comment command with the proposal as its text,
-    on its lines (F00). The preflight (D32: lines GitHub takes) and the pending review (D22) apply as for anything
-    the user writes. Editing first opens the input, filled, on <code>c</code>, the key that comments. Accepting
-    as it is, without the input, gets a key of its own <span class="tag open">open: with its task</span>.</li>
-  <li><b>One at a time by default; many for those who want it.</b> Each key on a proposal acts on that one. A
-    command accepts many at once, as they are: those of a region, of the file at point, or all (<code>A</code> in
-    the AI menu). Whether to use it is the user's choice (D68).</li>
-  <li><b>Placed by text, not trusted line numbers.</b> The AI quotes the line it comments on, in a tagged format
-    that streams well. Approve finds that text in the file's hunks. A proposal that matches no line GitHub takes
-    goes to a "Proposals" heading under its file, or under the Diff when it names no file.</li>
+  <li><b>Accepting is commenting.</b> <code>C-c C-c</code> on a proposal accepts it as it is (D40: it applies and
+    sends): the comment command's work on its lines (F00, F05), into the pending review (D22), on lines GitHub
+    takes (D32), whatever <code>approve-comment-default</code> says. Only <code>S</code> publishes it. The keys that
+    comment and edit (<code>c</code>, <code>e</code>; evil's <code>c</code>, <code>i</code>) open its input, filled,
+    to edit first; the key that deletes (<code>k</code>, evil's <code>D</code>) drops it. They are a keymap on the
+    box that remaps those commands, so the dispatch does the same.</li>
+  <li><b>One at a time by default; many for those who want it.</b> <code>M-x approve-ai-accept-proposals</code>
+    accepts many at once, as they are: those of the region, of the file at point, or all, once you say yes. No key
+    runs it (D68).</li>
+  <li><b>Placed by text, not trusted line numbers.</b> The AI copies the lines it comments on; Approve finds them
+    in the file's hunks, markers first, then text alone, anew at each redraw. One whose lines aren't there goes to a
+    "Proposed" group under its file and is a comment on the file; one on no file of the pull request goes before
+    the files and is a comment of the conversation, published as it is accepted.</li>
   <li><b>Counted and walked</b> as threads are: the Diff heading, the file heading and the line's bubble count
-    them, and <code>]a</code> <code>[a</code> go from one to the next, in Emacs and in evil (D68).</li>
+    them, and <code>]a</code> <code>[a</code> go from one to the next, in Emacs and in evil (D68). Running the
+    action again adds only the comments not there yet.</li>
   <li><b>On your own pull request</b> they are a list of things to fix before asking for reviewers (the author's
     side, later).</li>
 </ul>
@@ -685,8 +696,8 @@ decided with the tasks (<a href="../roadmap.org">Phase 13</a>).</p>
 <p class="opt"><span class="rec">✓</span> <b>As proposed, and easy to change later:</b> <code>I</code> the AI menu
   (Emacs and evil), <code>C-c C-g</code> drafts an input, <code>]a</code> <code>[a</code> the next and previous
   proposal.</p>
-<p class="opt"><span class="tag open">open</span> With its task: accepting a proposal as it is. Copying the pull
-  request as markdown is <code>Y</code> in the dispatch, with no key in the buffer (D69).</p>
+<p class="opt"><span class="rec">✓</span> With its task: accepting a proposal as it is is <code>C-c C-c</code> on
+  it (D75). Copying the pull request as markdown is <code>Y</code> in the dispatch, with no key in the buffer (D69).</p>
 </div>
 </section>
 </main>

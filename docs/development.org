@@ -265,5 +265,9 @@ repository: commands under development, spikes, recording fixtures.
   test calls =approve-ai-draft= in the input instead.  An =:auto=
   action runs after a redraw once the PR has loaded (D74): a test
   opens the PR with the backend and the action bound, or calls
-  =approve-ai-run-auto=.
+  =approve-ai-run-auto=.  Proposed comments (D75): a fake answer in the
+  form of ={comment-format}= tries them; accepting one sends a
+  mutation, which the offline fixtures don't answer and the fallback
+  sends to GitHub, so try it on the scratch repository, and a test
+  fakes the mutations' transport.
 - Altair or =verb= (see approve-old's =graphql.org=) for trying queries by hand.

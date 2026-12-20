@@ -77,21 +77,27 @@ Rules:
   [[file:decisions.org::*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]), and =C-c C-g= in input buffers, with its hint ([[file:decisions.org::*D73 Drafts: C-c C-g in an input runs the user's action for its kind][D73]]).  It puts
   =approve-insert-ai-sections= on =approve-pr-sections-hook= after the
   description, as forge adds its sections to Magit's, and the actions
-  that run on their own on =approve-pr-redraw-hook= ([[file:decisions.org::*D74 Summed up: a section and an order of the diff as outputs, :auto to run on load][D74]]); both do
-  nothing, and load nothing, without a backend.  The core offers what
-  they need: the pull request as text
+  that run on their own on =approve-pr-redraw-hook= ([[file:decisions.org::*D74 Summed up: a section and an order of the diff as outputs, :auto to run on load][D74]]), and the
+  proposed comments on the diff's annotations, with =]a= =[a= ([[file:decisions.org::*D75 Proposed comments: placed by the lines they quote, accepted with C-c C-c][D75]]);
+  all of them do nothing, and load nothing, without a backend.  The
+  core offers what they need: the pull request as text
   (=approve-text.el=, pure, read through the selectors, as the
   renderers read, [[file:decisions.org::*D69 The pull request as markdown, for any AI or none][D69]]), its
-  registries and hooks (the sections, =approve-diff-orders=), and a way
-  into input buffers (=approve-input-purpose=, the header line's
+  registries and hooks (the sections, =approve-diff-orders=, the
+  diff's =approve-diff-annotation-functions= and
+  =approve-diff-note-functions=), the comment commands with their
+  text given (=approve-commands-comment-on-code=), keys a module's
+  text remaps (=approve-action-remapped=), and a way into input
+  buffers (=approve-input-purpose=, the header line's
   =approve-input-header-line-functions= and
   =approve-input-hint-functions=).  =approve-ai.el= sits at the top, as
   =approve-feedback.el= does; what it draws is the Buffers and
   Renderers layers' work, and what it sends to GitHub, once the user
   accepts it, the Actions layer's.  =approve-ai-actions.el=,
-  =approve-ai-buffer.el=, =approve-ai-draft.el=, =approve-ai-section.el=
-  and =approve-ai-order.el= sit with it.  It puts its note on the PR
-  buffer's header line (=approve-pr-header-line-functions=) when it
+  =approve-ai-buffer.el=, =approve-ai-draft.el=, =approve-ai-section.el=,
+  =approve-ai-order.el= and =approve-ai-proposals.el= sit with it.  It
+  puts its note on the PR buffer's header line
+  (=approve-pr-header-line-functions=) when it
   loads, which only a user with a backend makes it do.  The adapters
   know nothing of pull requests: they take a request and answer it
   ([[file:decisions.org::*D70 The backend: a command or a function; one request at a time][D70]]).
@@ -125,7 +131,8 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 |                            | the diff's filters and order applied (D54, D58: =approve-diff-orders=)          |       |
 | =approve-timeline.el=      | The timeline: comments, reviews, pushes and events, folded into runs            |     1 |
 | =approve-render.el=        | Shared renderer helpers: people, dates, reactions, hints, alignment, prefixes   |     1 |
-| =approve-diff.el=          | Patch parsing, line model, thread index, file/hunk/line sections                |     1 |
+| =approve-diff.el=          | Patch parsing, line model, thread index, file/hunk/line sections; annotations   |     1 |
+|                            | under lines and notes on headings, drawn for others (D75)                       |       |
 | =approve-thread.el=        | Thread and comment sections (also used in the timeline)                         |     1 |
 | =approve-context.el=       | =approve-context-at-point=: what is under point or in the region                |     1 |
 | =approve-pr.el=            | =approve-pr-mode=, URL parsing, open/refresh, layouts, redraw, point restore,   |     1 |
@@ -197,9 +204,8 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 | =approve-dev.el=           | Development tools, fixture recording and replay, a fake AI (not packaged)       |     0 |
 | =approve-ai.el=            | AI, for those who plug one in (D68): the backend (=approve-ai-backend=, D70),   |    13 |
 |                            | one request at a time for each PR, said in the header line, stopped with        |       |
-|                            | =approve-ai-stop=; =approve-ai-attribution=.  To come: proposed comments in the |       |
-|                            | session and accepting them; the tools offered to agents.  Split by concern as   |       |
-|                            | the tasks find them (D47)                                                       |       |
+|                            | =approve-ai-stop=; =approve-ai-attribution=.  To come: the tools offered to     |       |
+|                            | agents.  Split by concern as the tasks find them (D47)                          |       |
 | =approve-ai-actions.el=    | The user's actions (D71): =approve-ai-actions= (and by repository), the slots   |    13 |
 |                            | of a prompt (=approve-ai-slots=), where an action applies, the outputs          |       |
 |                            | (=approve-ai-outputs=), running one (=approve-ai-run-action=, the prompt edited |       |
@@ -216,6 +222,10 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 |                            | head commit (=approve-insert-ai-sections=)                                      |       |
 | =approve-ai-order.el=      | The =order= output (D74): the diff's files in the order an answer names them,   |    13 |
 |                            | an order of =approve-diff-orders= named after the action, used at once          |       |
+| =approve-ai-proposals.el=  | The =proposals= output (D75, F25): the comments an AI proposes, read from       |    13 |
+|                            | ={comment-format}='s blocks as they stream, kept in the session, placed by the  |       |
+|                            | lines they quote as the diff's annotations; accepted (=C-c C-c=, through the    |       |
+|                            | comment commands), edited first, dropped; =]a= =[a=; accepting many             |       |
 | =approve-ai-command.el=,   | Adapters to the user's AI (D70): a command (a CLI's print mode: the prompt on   |    13 |
 | =approve-ai-gptel.el=,     | its input, in the PR's worktree or an empty directory), gptel, llm; each loads  |       |
 | =approve-ai-llm.el=        | its package only when it is used                                                |       |
@@ -258,8 +268,8 @@ The store from approve-v2 (D10), with a few additions.
  │   :ai-sections  action → the AI's answer, its head commit (D74)       │
  │   :ai-orders  action → the order of files its answer named (D74)      │
  │   :ai-auto   action → the head commit an :auto action ran for         │
- │   :proposals   comments an AI proposed, until accepted or dropped     │
- │                (D68)                                                  │
+ │   :ai-proposals  comments an AI proposed, until accepted or dropped   │
+ │                  (D68, D75)                                           │
  └───────────────────────────────────────────────────────────────────────┘
 #+end_example
 
@@ -486,12 +496,15 @@ buffer, which the file list opens at a file (its key is chosen with F18).
  ├── approve-files-section           file list with stats; not shown by default (D05)
  │   └── approve-file-entry-section * (value: path)
  └── approve-diff-section
+     ├── approve-diff-annotations-section  (value: title)  annotations on no file (D75)
      └── approve-file-section *      (value: path)        collapsed; body inserted lazily
          ├── approve-file-threads-section   (value: file) file-level threads
          ├── approve-hunk-section *  (value: (path . "@@ -a,b +c,d @@ …"))
-         │   └── approve-line-section *  (value: (path side line))  only lines with threads; folds them
-         │       └── approve-thread-section *  (value: thread id)  does not fold by itself
-         │           └── approve-comment-section * (value: comment id)
+         │   └── approve-line-section *  (value: (path side line))  lines with threads or annotations
+         │       ├── approve-thread-section *  (value: thread id)  does not fold by itself
+         │       │   └── approve-comment-section * (value: comment id)
+         │       └── annotations, after the threads: an AI's approve-ai-proposal-section * (value: id)
+         ├── approve-diff-annotations-section  (value: title)  annotations on no line, "Proposed"
          └── approve-file-threads-section   (value: outdated) collapsed
 #+end_example
 
@@ -718,6 +731,12 @@ supplies its own parts (the ✱ of F00) and nothing else:
   =viewerCan*=).  It must change nothing, as the menus call it too: the
   =approve-preflight= property names it, and =approve-action-why-not=
   gives its reason, which dims the command in the dispatch ([[file:decisions.org::*D06 Menus are transients; everything is reachable from =?=][D06]]).
+- Text a module draws may carry a keymap that remaps Approve's
+  commands there, as an AI's proposed comment remaps =c=, =e= and =k=
+  ([[file:decisions.org::*D75 Proposed comments: placed by the lines they quote, accepted with C-c C-c][D75]]).  The key runs the module's command at once; a command
+  remapped so runs it too from the dispatch or =M-x=
+  (=approve-action-remapped=), and the menus ask the module's command
+  whether it can run.
 - =approve-action-context= is the context at point when the command
   applies to its kind (a list of kinds, or a predicate), else the context
   of the section around point if the command applies to that (on a

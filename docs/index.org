@@ -422,6 +422,12 @@ task only needs the files it touches.
   its head commit) and =order= (the diff's files in the order the
   answer names), and =:auto t= to run an action once for each head
   commit when the pull request loads.
+- Proposed comments, the next day ([[file:decisions.org::*D75 Proposed comments: placed by the lines they quote, accepted with C-c C-c][D75]], [[file:flows.org::*F25 Accept or drop an AI's proposed comments][F25]]): the =proposals= output
+  and a ={comment-format}= slot.  Each comment is placed by the lines
+  it quotes, kept in the session, and accepted with =C-c C-c= into the
+  pending review, or edited, or dropped.  The diff gained annotations
+  (=approve-diff-annotation-functions=), and a keymap on a module's
+  text remaps Approve's commands, the dispatch's too.
 
 * Reading order
 | File             | What it holds                                                  | Read it when                     |

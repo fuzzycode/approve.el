@@ -65,7 +65,8 @@
     ;; module no longer adds goes away.
     (dolist (registry '(approve-pr-header-line-functions approve-pr-lazy-loaders
                         approve-pr-load-hook approve-pr-clear-cache-functions
-                        approve-visit-commit-functions))
+                        approve-visit-commit-functions approve-diff-annotation-functions
+                        approve-diff-note-functions))
       (when (boundp registry)
         (set registry nil)))
     ;; `defface' leaves a face it has defined before as it was; without

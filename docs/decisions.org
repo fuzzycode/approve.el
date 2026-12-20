@@ -728,6 +728,69 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   outputs keep one way to write an action: a summary and an order are
   two actions, each with its own prompt.
 
+** D75 Proposed comments: placed by the lines they quote, accepted with C-c C-c
+- Status :: accepted (2026-12-20, by the author, with [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s task
+  "Proposed comments"; settles the key [[*D68 AI is the user's to plug in; it publishes nothing on its own][D68]] left open).
+- Decision ::
+  - Approve ships no review, as for asking, drafts and summaries: a
+    =proposals= output of =approve-ai-outputs= ([[*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]) and a
+    ={comment-format}= slot.  The slot holds Approve's description of
+    the form it reads, so the form and its reader change together:
+    =(review :key "r" :label "Review" :output proposals :prompt "Review this diff.\n\n{diff}\n\n{comment-format}")=.
+  - The form: each comment a =<comment path="…">= block; in it, an
+    optional =<lines>= block that copies the diff's line or lines it is
+    about, with their markers, then the comment's markdown.  Text
+    outside the blocks is not kept.  Each comment shows as its block
+    closes, while the answer streams.  An answer with no block Approve
+    can read shows in an answer's buffer ([[*D72 Ask: a {question} slot, and an answer's buffer that links to the diff][D72]]), so nothing is lost.
+  - Placed by text, never by line numbers: Approve finds the quoted
+    lines in the file's diff, next to each other in one hunk, by their
+    text with whitespace around it aside, trusting the markers first.
+    The first such lines take it, on lines GitHub takes ([[*D32 Reviews are written the way GitHub's API allows (SP1)][D32]]).  It is
+    placed anew at each redraw, so a push moves it with its text.
+  - Where it can't be placed: under its file, in a "Proposed" group,
+    when its lines aren't in the diff or it quotes none; accepted, it
+    is a comment on the file.  One that names no file of the pull
+    request goes in a group before the files; accepted, it is a
+    comment of the conversation, published as it is accepted, so the
+    command that accepts many leaves it out.
+  - Drawn in the diff as a box like a thread's, in the =approve-ai=
+    face with ✦, under the threads of its line, which it unfolds;
+    counted in the line's bubble (=✦ 1=), its file's heading (=✦ 2=)
+    and the Diff's (=✦ 3 proposed=).  The core draws none: the diff
+    offers annotations (=approve-diff-annotation-functions=,
+    =approve-diff-note-functions=), which =approve.el= fills from the
+    AI's module only with an AI set.
+  - Keys on a proposal, in Emacs and evil: =C-c C-c= accepts it as it
+    is ([[*D40 C-c C-c applies and sends, everywhere][D40]]).  The keys that comment and edit (=c=, =e=; evil's =c=,
+    =i=) open the comment's input filled with it, to edit, then
+    accept; the key that deletes (=k=, evil's =D=) drops it.  The box
+    carries a keymap that remaps those commands; run from the dispatch
+    or =M-x=, they do the same (=approve-action-remapped=).  =]a= =[a=
+    go from one to the next, opening their files, and say "✦ Proposed
+    by claude · 2 of 5".  An aborted edit keeps the proposal, and a
+    changed text as its draft.
+  - Accepting is the comment command's work ([[file:flows.org::*F25 Accept or drop an AI's proposed comments][F25]]): it joins the
+    pending review, or starts one, whatever =approve-comment-default=
+    says, and only =S= publishes it ([[*D22 Comments go into the pending review by default][D22]]).  The proposal goes once
+    GitHub has the comment; while it is on its way it can't be
+    accepted again.  =approve-ai-attribution=, when set, ends the text,
+    which the box shows as it will be sent.
+  - =approve-ai-accept-proposals= accepts many as they are: those of
+    the region, else of the diff's file at point, else all, once the
+    user says yes.  No key runs it ([[*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).
+  - Running an action again adds the comments not there yet; one that
+    says the same on the same lines as one kept is left out.  Nothing
+    drops a proposal but the user, or killing the PR buffer.
+- Why :: The author's answers: =C-c C-c=, as everywhere else that
+  applies and sends; a slot rather than a format copied into each
+  prompt; adding rather than replacing, so only the user drops a
+  proposal; and a comment on the file rather than a lost one.  Text
+  outlives line numbers: an AI copies lines well and counts them
+  badly, and a push moves lines.  Annotations keep the diff ignorant
+  of AI, as the sections hook keeps the PR buffer ([[*D74 Summed up: a section and an order of the diff as outputs, :auto to run on load][D74]]); the remaps
+  keep the user's keys, evil's included, without new ones to learn.
+
 * UI
 ** D04 Buffers are magit-section trees built from section hooks
 - Status :: accepted (project.org)

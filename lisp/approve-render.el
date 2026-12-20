@@ -277,9 +277,10 @@ SEPARATOR defaults to a dim \" · \"."
              (or separator (approve-face " · " 'approve-dim))))
 
 (defconst approve-render--prefix-inherits
-  '(magit-section approve-line approve-thing invisible)
+  '(magit-section approve-line approve-thing invisible keymap)
   "Properties a prefix takes from the first character of its line.
-With them, the section, the diff line and the thing at point are the
+With them, the section, the diff line, the thing at point and the
+keys of what is drawn there (an AI's proposed comment's) are the
 same on the indentation as on the text after it.")
 
 (defun approve-render--extend-sections (section from to)

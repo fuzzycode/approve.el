@@ -365,7 +365,8 @@ this as its mode turns on."
 (defun approve-evil-setup ()
   "Bind `approve-evil-pr-bindings' in evil's normal state.
 Also `approve-evil-visual-bindings' in its visual state, and I, the
-AI menu, in both when an AI is set (`approve-with-ai'),
+AI menu, in both when an AI is set (`approve-with-ai'), with ]a and
+[a, to the next and previous proposed comment, in normal state,
 `approve-evil-dashboard-bindings' in the dashboard's normal state, with
 y holding `approve-dashboard-copy-map', and
 `approve-evil-file-bindings' in a file view's, where visual state
@@ -375,10 +376,15 @@ state."
     (evil-define-key* 'normal approve-pr-mode-map (kbd (car binding)) (cdr binding)))
   (dolist (binding approve-evil-visual-bindings)
     (evil-define-key* 'visual approve-pr-mode-map (kbd (car binding)) (cdr binding)))
-  ;; I opens the AI menu, only with an AI set (decision D68).
+  ;; I opens the AI menu, and ]a and [a go from one proposed comment
+  ;; to the next, only with an AI set (decisions D68, D75).
   (dolist (state '(normal visual))
     (evil-define-key* state approve-pr-mode-map "I"
                       '(menu-item "" approve-ai-menu :filter approve-with-ai)))
+  (evil-define-key* 'normal approve-pr-mode-map "]a"
+                    '(menu-item "" approve-ai-next-proposal :filter approve-with-ai))
+  (evil-define-key* 'normal approve-pr-mode-map "[a"
+                    '(menu-item "" approve-ai-previous-proposal :filter approve-with-ai))
   (dolist (binding approve-evil-dashboard-bindings)
     (evil-define-key* 'normal approve-dashboard-mode-map (kbd (car binding)) (cdr binding)))
   ;; The same map as Emacs's y, with its labels (decision D59).

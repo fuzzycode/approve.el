@@ -681,3 +681,50 @@ subgraph cluster_create { label="C-c C-c in the buffer — create";
 }
 md -> t [style=invis]; md -> d [style=invis]; md -> rows [style=invis];
 save -> cc [style=invis]; rows -> cc [style=invis];
+%% F25
+subgraph cluster_come { label="I r — the user's action, :output proposals";
+  run    [label="[user] I r: a prompt with {comment-format}" @user];
+  block  [label="each <comment path=\"…\"> block,\nas it closes, while it streams"];
+  same   [label="said already,\non the same lines?" @dec];
+  left   [label="left out" @note];
+  kept   [label="kept in the session (:ai-proposals)\nredraw soon" @ok];
+  none   [label="no block in the\nwhole answer?" @dec];
+  buf    [label="the answer in its own\nbuffer (D72)" @goto];
+  said   [label="\"claude proposed 3 comments;\n]a goes to the next\"" @ok];
+  run -> block; block -> same; same -> left [@yes]; same -> kept [@no];
+  run -> none [label=" done"]; none -> buf [@yes]; none -> said [@no];
+}
+subgraph cluster_place { label="at each redraw, each proposal";
+  file   [label="its file in the\npull request?" @dec];
+  nofile [label="\"Proposed\" before the files" @note];
+  found  [label="its <lines> next to each other\nin one hunk? (markers, then text)" @dec];
+  under  [label="\"Proposed\" under its file,\nafter its hunks" @note];
+  box    [label="a box under the last line, after its threads\n✦ 1 in the bubble · ✦ 2 on the file · ✦ 3 proposed" @ok];
+  file -> nofile [@no]; file -> found [@yes]; found -> under [@no]; found -> box [@yes];
+}
+subgraph cluster_accept { label="on a box (]a [a go from one to the next)";
+  cc     [label="[user] C-c C-c" @user];
+  c      [label="[user] c or e (evil: c, i)" @user];
+  input  [label="input \"Comment on a.go:13 · pending review\"\nfilled with the proposal" ];
+  abort  [label="C-c C-k: the proposal stays,\na changed text as its draft" @note];
+  flight [label="on its way already?" @dec];
+  ferr   [label="user-error" @err];
+  where  [label="where does it go?" @dec];
+  thread [label="addPullRequestReviewThread\nits lines, or its FILE\njoins the pending review" @api];
+  conv   [label="addComment: the conversation,\npublished now" @api];
+  gone   [label="the proposal goes · redraw" @ok];
+  k      [label="[user] k (evil: D)" @user];
+  drop   [label="dropped: \"2 left\"" @ok];
+  c -> input; input -> abort [label=" C-c C-k"]; input -> flight [label=" C-c C-c"];
+  cc -> flight; flight -> ferr [@yes]; flight -> where [@no];
+  where -> thread [label=" a file of the PR"]; where -> conv [label=" no file"];
+  thread -> gone; conv -> gone; k -> drop;
+}
+subgraph cluster_many { label="M-x approve-ai-accept-proposals (no key)";
+  many   [label="[user] M-x approve-ai-accept-proposals" @user];
+  scope  [label="the region's · else the file's at point · else all\nthose on no file left out"];
+  ask    [label="\"Accept 3 comments proposed on a.go,\nas they are, into your pending review?\"" @dec];
+  each   [label="each as C-c C-c does,\none after the other" @ok];
+  many -> scope -> ask; ask -> each [@yes];
+}
+kept -> file [style=invis]; box -> cc [style=invis]; box -> many [style=invis];

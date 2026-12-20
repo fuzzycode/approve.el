@@ -231,6 +231,17 @@ Example, on a line with two threads the viewer may reply to:
 
 ;;; Whether a command can run here
 
+(defun approve-action-remapped (command)
+  "Return the command a keymap at point remaps COMMAND to, or nil.
+Text a module draws may carry a keymap, its `keymap' property, that
+remaps Approve's commands to its own there, as an AI's proposed
+comment remaps `approve-comment' (decision D75).  The command's key
+runs the module's at once; a command so remapped runs it too when a
+menu or \\[execute-extended-command] runs it, and menus ask the module's whether it
+can run (`approve-action-why-not')."
+  (let ((map (get-char-property (point) 'keymap)))
+    (and (keymapp map) (command-remapping command nil (list map)))))
+
 (defun approve-action-why-not (command)
   "Return why COMMAND can't run at point, or nil when it can.
 COMMAND's `approve-preflight' property is a function of no arguments
@@ -239,15 +250,19 @@ that returns what the command would act on, or signals a
 command calls it first, and menus call this to dim what can't run
 here (decision D06).  A command without one can run anywhere.  Where
 threads are drawn under the lines, it can run when it can on one of
-the line's threads or comments (`approve-action-target').
+the line's threads or comments (`approve-action-target').  Where a
+keymap at point remaps COMMAND, the command it runs is asked
+\(`approve-action-remapped').
 
 Example:
   (put \='approve-resolve \='approve-preflight
        #\='approve-commands--resolve-preflight)
   (approve-action-why-not \='approve-resolve) => \"Put point on a thread\""
-  (condition-case err
-      (progn (approve-action-target command t) nil)
-    (user-error (error-message-string err))))
+  (if-let* ((other (approve-action-remapped command)))
+      (approve-action-why-not other)
+    (condition-case err
+        (progn (approve-action-target command t) nil)
+      (user-error (error-message-string err)))))
 
 ;;; Marks of the actions in flight
 

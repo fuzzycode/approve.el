@@ -892,16 +892,16 @@ The reviewer's side:
       them, an order of =approve-diff-orders= ([[file:decisions.org::*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]) used at once.
       =:auto t= runs an action on its own once for each head commit,
       when the pull request has loaded (2026-12-19).
-- [ ] Proposed comments (D68): kept in the session until the user
-      accepts or drops each, =]a= =[a= from one to the next, accepted one
-      at a time by default, and a command that accepts many at once, as
-      they are (a region's, the file's at point, or all).  Its flow, and
-      the mockups in ui.org and their HTML view; the key that accepts
-      one as it is, without the input, with the author.  The AI quotes
-      the line it comments on and Approve places it by that text, on
-      lines GitHub takes comments on ([[file:decisions.org::*D32 Reviews are written the way GitHub's API allows (SP1)][D32]]); one it can't place goes
-      under its file.  Accepting one is the comment command's work
-      ([[file:flows.org::*F00 The action pipeline][F00]], [[file:decisions.org::*D22 Comments go into the pending review by default][D22]]).
+- [X] Proposed comments ([[file:decisions.org::*D75 Proposed comments: placed by the lines they quote, accepted with C-c C-c][D75]], [[file:flows.org::*F25 Accept or drop an AI's proposed comments][F25]]): the =proposals= output and a
+      ={comment-format}= slot, no review of Approve's own.  Each comment
+      shows under the lines it quotes as its block closes, else under
+      its file, or before the files when it names none; counted in the
+      bubbles and headings, kept in the session until accepted or
+      dropped.  On a proposal, =C-c C-c= accepts it as it is into the
+      pending review, the keys that comment and edit open its input,
+      the key that deletes drops it; =]a= =[a= go from one to the next.
+      =approve-ai-accept-proposals= accepts many, with no key.  The
+      diff gained annotations for it (2026-12-20).
 - [ ] Agents that drive Approve: the pull request offered as tools (its
       text, diff, threads, a file at the head, and proposing a comment),
       as data that gptel's or llm's tools or an MCP server in Emacs

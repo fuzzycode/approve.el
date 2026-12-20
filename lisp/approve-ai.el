@@ -135,11 +135,20 @@ Empty, the default, marks nothing: the text is yours once you send
 it (decision D68).  Else an AI's draft of an input ends with it,
 after a blank line, where you see it and may remove it before you
 send; a text that has it already doesn't get it again, and a title
-never does.
+never does.  A proposed comment shows with it, and is sent so
+\(decision D75).
 
   (setopt approve-ai-attribution \"_Drafted with an AI._\")"
   :type 'string
   :group 'approve-ai)
+
+(defun approve-ai-attributed (text)
+  "Return TEXT, an AI's, ending with `approve-ai-attribution' when it is set.
+After a blank line; TEXT that has it already is returned as it is."
+  (let ((attribution (string-trim (or approve-ai-attribution ""))))
+    (if (or (string-empty-p attribution) (string-search attribution text))
+        text
+      (concat (string-trim-right text) "\n\n" attribution))))
 
 (defun approve-ai--command-p (backend)
   "Return non-nil if BACKEND is a command: a string or a list of strings."

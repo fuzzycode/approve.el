@@ -66,6 +66,7 @@ flow. Write actions all run the same pipeline (<a href="#F00">F00</a>); their ow
   <li><a href="#F22">F22 A buffer's PR, and a PR's clone</a></li>
   <li><a href="#F23">F23 Commit a suggestion, or a batch</a></li>
   <li><a href="#F24">F24 Create a pull request</a></li>
+  <li><a href="#F25">F25 Accept or drop an AI's proposed comments</a></li>
 </ul>
 
 <section class="shot" id="arch">
@@ -292,6 +293,17 @@ the buffer saves a part still open, creates the pull request, then gives it the 
 milestone chosen, and its own buffer takes the window.</p>
 <div class="flow">
 <!-- svg F24 -->
+</div>
+</section>
+<section class="shot" id="F25">
+<h2>F25 Accept or drop an AI's proposed comments <span class="ref">C-c C-c · c · k · ]a · D75 · Phase 13</span></h2>
+<p>The comments an AI proposes, in the form <code>{comment-format}</code> asks for, show in the diff as their blocks
+close: under the lines they quote, found by their text; else under their file, or before the files when they name
+none. They stay in the session until you accept or drop each. <code>C-c C-c</code> on one accepts it as it is into
+your pending review, through the comment command; the keys that comment and edit open its input first; the key that
+deletes drops it. <code>M-x approve-ai-accept-proposals</code> accepts many at once, once you say yes.</p>
+<div class="flow">
+<!-- svg F25 -->
 </div>
 </section>
 </main>

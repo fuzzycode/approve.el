@@ -450,10 +450,20 @@ or not in the pull request's diff)."
   (list 'comment (plist-get target :path) (plist-get target :side) (plist-get target :line)
         (plist-get target :start-side) (plist-get target :start-line)))
 
-(defun approve-commands--comment-on-code (context single suggest)
-  "Comment on the code of CONTEXT: a line, lines or a file.
-SINGLE asks for a single comment; SUGGEST starts the text with a
-suggested change of the lines."
+(cl-defun approve-commands-comment-on-code (context &key single suggest text initial
+                                                    target-key done marks)
+  "Comment on the code of CONTEXT: a line, lines or a file (flow F05).
+SINGLE asks for a single comment, published at once; else it joins
+the pending review, or starts one.  SUGGEST starts the text with a
+suggested change of the lines.
+
+TEXT, when non-nil, is the comment, sent as it is, without an
+input; else an input asks for it, which INITIAL fills unless a draft
+of its TARGET-KEY does (by default the draft of a comment there,
+`approve-commands--target-key').  DONE, when non-nil, is called with
+GitHub's answer once it has the comment, and MARKS are shown waiting
+for it with the lines or file (`approve-action-run').  An AI's
+proposed comment is accepted so (approve-ai-proposals.el)."
   (deactivate-mark)
   (let* ((target (approve-commands--code-target context))
          (lines (and (memq (plist-get context :kind) '(line lines)) context))
@@ -461,17 +471,28 @@ suggested change of the lines."
          (path (plist-get target :path)))
     (approve-action-run
      :what (format "comment on %s" location)
-     :input (list :prompt (format "%s on %s" (if suggest "Suggest a change" "Comment") location)
-                  :context (approve-review-comment-note single)
-                  :target (approve-commands--target-key target)
-                  :name (format "comment %s" (replace-regexp-in-string "–" "-" location))
-                  :lines lines :suggest suggest)
-     :marks (if lines
-                `((lines ,lines))
-              `((section approve-file-section ,path) (section approve-file-entry-section ,path)))
-     :send (lambda (text callback errorback)
-             (approve-review-send-comment target text :single single
-                                          :callback callback :errorback errorback)))))
+     :input (and (null text)
+                 (list :prompt (format "%s on %s" (if suggest "Suggest a change" "Comment")
+                                       location)
+                       :context (approve-review-comment-note single)
+                       :target (or target-key (approve-commands--target-key target))
+                       :name (format "comment %s" (replace-regexp-in-string "–" "-" location))
+                       :initial initial :lines lines :suggest suggest))
+     :marks (append marks
+                    (if lines
+                        `((lines ,lines))
+                      `((section approve-file-section ,path)
+                        (section approve-file-entry-section ,path))))
+     :send (lambda (input callback errorback)
+             (approve-review-send-comment target (or text input) :single single
+                                          :callback callback :errorback errorback))
+     :done done)))
+
+(defun approve-commands--comment-on-code (context single suggest)
+  "Comment on the code of CONTEXT: a line, lines or a file.
+SINGLE asks for a single comment; SUGGEST starts the text with a
+suggested change of the lines."
+  (approve-commands-comment-on-code context :single single :suggest suggest))
 
 (defun approve-commands--comment-preflight ()
   "Return the context `approve-comment' acts on.
@@ -497,12 +518,15 @@ file.  The comment joins your pending review or starts one; with a
 PREFIX argument it is a single comment, published at once (see
 `approve-comment-default').  Anywhere else, comment on the pull
 request (`approve-comment-on-pr'), where PREFIX quotes the comment
-at point."
+at point.  On what remaps it, such as an AI's proposed comment, run
+that instead (`approve-action-remapped')."
   (interactive "P")
-  (let ((context (approve-commands--comment-preflight)))
-    (if (memq (plist-get context :kind) '(line lines file))
-        (approve-commands--comment-on-code context (approve-review-single-p prefix) nil)
-      (approve-comment-on-pr prefix))))
+  (if-let* ((other (approve-action-remapped 'approve-comment)))
+      (call-interactively other)
+    (let ((context (approve-commands--comment-preflight)))
+      (if (memq (plist-get context :kind) '(line lines file))
+          (approve-commands--comment-on-code context (approve-review-single-p prefix) nil)
+        (approve-comment-on-pr prefix)))))
 
 (defun approve-commands--suggest-preflight ()
   "Return the context of the lines `approve-suggest' acts on.
@@ -660,8 +684,15 @@ description, or on text the viewer may not edit."
 The text starts as you wrote it; sending it unchanged sends nothing.
 On the pending review, write the body you will submit it with
 \(`approve-edit-review-body'); on the description, edit it
-\(`approve-edit-description')."
+\(`approve-edit-description').  On what remaps it, such as an AI's
+proposed comment, run that instead (`approve-action-remapped')."
   (interactive)
+  (if-let* ((other (approve-action-remapped 'approve-edit)))
+      (call-interactively other)
+    (approve-commands--edit)))
+
+(defun approve-commands--edit ()
+  "Edit the comment or review body at point; see `approve-edit'."
   (let ((context (approve-action-target 'approve-edit)))
     (pcase (plist-get context :kind)
       ('pending-review (approve-edit-review-body))
@@ -702,8 +733,15 @@ not delete it."
 (defun approve-delete ()
   "Delete the comment at point, after asking (flow F08).
 Deleting the last comment of a review without a body deletes the
-review too, as GitHub does."
+review too, as GitHub does.  On what remaps it, such as an AI's
+proposed comment, run that instead (`approve-action-remapped')."
   (interactive)
+  (if-let* ((other (approve-action-remapped 'approve-delete)))
+      (call-interactively other)
+    (approve-commands--delete)))
+
+(defun approve-commands--delete ()
+  "Delete the comment at point, after asking; see `approve-delete'."
   (pcase-let* ((`(,typename . ,id) (approve-action-target 'approve-delete))
                (comment (approve-model-get typename id '(viewerDidAuthor author state))))
     (when (y-or-n-p (format "Delete %s%s comment? "
@@ -863,6 +901,34 @@ Signal a `user-error' when the conversation is locked to the viewer."
 
 (put 'approve-comment-on-pr 'approve-preflight #'approve-commands--conversation-preflight)
 
+(cl-defun approve-commands-comment-on-conversation (&key text initial target-key done marks)
+  "Comment on the pull request, in its conversation (flow F10).
+TEXT, when non-nil, is the comment, published as it is, without an
+input; else an input asks for it, which INITIAL fills unless a draft
+of its TARGET-KEY does, by default the conversation's.  DONE, when
+non-nil, is called with the comment once GitHub has it, after point
+is sent to it; MARKS are shown waiting for it with the timeline.
+The viewer can't comment on a conversation locked to them."
+  (let ((number (approve-pr-field 'number)))
+    (approve-action-run
+     :what "comment on the pull request"
+     :why-not (and (approve-pr-field 'locked) (not (approve-pr-viewer-can 'update))
+                   "The conversation is locked")
+     :input (and (null text)
+                 (list :prompt (format "Comment on #%s" number) :context "conversation"
+                       :target (or target-key '(conversation))
+                       :name (format "comment #%s" number)
+                       :initial initial))
+     :marks (append marks '((section approve-timeline-section nil)))
+     :send (lambda (input callback errorback)
+             (approve-mutation-add-comment (or text input)
+                                           :callback callback :errorback errorback))
+     :done (lambda (comment)
+             (approve-commands--goto-after-redraw 'approve-issue-comment-section
+                                                  (approve-model-ref-id comment))
+             (when done
+               (funcall done comment))))))
+
 (defun approve-comment-on-pr (&optional quote)
   "Comment on the pull request, in its conversation (flow F10).
 With an active region, the comment starts by quoting it; with a
@@ -872,20 +938,10 @@ to the comment once GitHub has it."
   (let* ((context (approve-commands--conversation-preflight))
          (entity (approve-commands--comment-entity context))
          (quoted (or (approve-commands--region-text)
-                     (and quote entity (approve-commands--body (car entity) (cdr entity)))))
-         (number (approve-pr-field 'number)))
-    (approve-action-run
-     :what "comment on the pull request"
-     :input (list :prompt (format "Comment on #%s" number) :context "conversation"
-                  :target '(conversation) :name (format "comment #%s" number)
-                  :initial (and quoted (not (string-blank-p quoted))
-                                (approve-commands--quote quoted)))
-     :marks '((section approve-timeline-section nil))
-     :send (lambda (text callback errorback)
-             (approve-mutation-add-comment text :callback callback :errorback errorback))
-     :done (lambda (comment)
-             (approve-commands--goto-after-redraw 'approve-issue-comment-section
-                                                  (approve-model-ref-id comment))))))
+                     (and quote entity (approve-commands--body (car entity) (cdr entity))))))
+    (approve-commands-comment-on-conversation
+     :initial (and quoted (not (string-blank-p quoted))
+                   (approve-commands--quote quoted)))))
 
 ;;; Keys
 

@@ -95,7 +95,7 @@
        (seq-find (lambda (section) (eq (oref section type) type))
                  (oref magit-root-section children))))
 
-(defun approve-nav--goto (section)
+(defun approve-nav-goto (section)
   "Move to SECTION, showing it and every section around it."
   (let ((parent (oref section parent)))
     (while parent
@@ -112,7 +112,7 @@
 Signal a `user-error' when the buffer has no such section."
   (let ((section (or (approve-nav--top-section type)
                      (user-error "There is no such section here"))))
-    (approve-nav--goto section)
+    (approve-nav-goto section)
     (when (and show (oref section hidden))
       (magit-section-show section))
     section))
@@ -120,7 +120,8 @@ Signal a `user-error' when the buffer has no such section."
 (defun approve-nav--file-sections ()
   "Return the file sections of the diff, in order."
   (when-let* ((diff (approve-nav--top-section 'approve-diff-section)))
-    (oref diff children)))
+    (seq-filter (lambda (section) (eq (oref section type) 'approve-file-section))
+                (oref diff children))))
 
 (defun approve-nav-goto-file (path)
   "Move to the diff of PATH and expand it.  Return its section.
@@ -135,7 +136,7 @@ joins a selection of files to mark viewed (decision D62)."
                                      path (or (approve-render-key 'approve-filter-menu)
                                               "M-x approve-filter-menu"))
                        (user-error "No diff of %s here" path)))))
-    (approve-nav--goto section)
+    (approve-nav-goto section)
     (magit-section-show section)
     ;; Drawing the diff changed the buffer, which would deactivate the mark.
     (setq deactivate-mark nil)
@@ -172,7 +173,7 @@ jumps of the PR buffer."
                               (and (eq (oref section type) 'approve-thread-section)
                                    (equal (oref section value) thread-id)))))))
     (if thread
-        (approve-nav--goto thread)
+        (approve-nav-goto thread)
       (user-error "That thread is not in the diff"))))
 
 ;;; Files and threads
@@ -267,13 +268,13 @@ is collapsed again."
 (defun approve-next-thread ()
   "Move to the next unresolved review thread in the diff."
   (interactive)
-  (approve-nav--goto (or (approve-nav--thread t)
+  (approve-nav-goto (or (approve-nav--thread t)
                          (user-error "No unresolved thread after this"))))
 
 (defun approve-previous-thread ()
   "Move to the previous unresolved review thread in the diff."
   (interactive)
-  (approve-nav--goto (or (approve-nav--thread nil)
+  (approve-nav-goto (or (approve-nav--thread nil)
                          (user-error "No unresolved thread before this"))))
 
 ;;; What is new since the last review
@@ -346,7 +347,7 @@ filters hide don't count."
   (let ((pos (or (approve-nav--new-comment forward)
                  (user-error (if forward "No new comment after this"
                                "No new comment before this")))))
-    (approve-nav--goto (magit-section-at pos))))
+    (approve-nav-goto (magit-section-at pos))))
 
 (defun approve-next-new-comment ()
   "Move to the next comment new since your last review (decision D44).

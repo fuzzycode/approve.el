@@ -94,8 +94,10 @@
 ;; no AI set, none of them loads, and nothing of them shows.  With
 ;; one, I opens the AI menu, in the buffer and from the dispatch,
 ;; C-c C-g drafts an input's text (decision D73), the answers of the
-;; `section' output show after the description, and actions with
-;; :auto run on their own once a pull request has loaded (D74).
+;; `section' output show after the description, actions with :auto
+;; run on their own once a pull request has loaded (D74), and the
+;; comments an AI proposed show in the diff, ]a and [a going from one
+;; to the next (D75).
 (autoload 'approve-ai-menu "approve-ai-actions" nil t)
 (autoload 'approve-ai-run-action "approve-ai-actions" nil t)
 (autoload 'approve-ai-run-auto "approve-ai-actions")
@@ -103,6 +105,11 @@
 (autoload 'approve-ai-draft "approve-ai-draft" nil t)
 (autoload 'approve-ai-draft-hints "approve-ai-draft")
 (autoload 'approve-ai-insert-sections "approve-ai-section")
+(autoload 'approve-ai-proposals-annotations "approve-ai-proposals")
+(autoload 'approve-ai-proposals-note "approve-ai-proposals")
+(autoload 'approve-ai-next-proposal "approve-ai-proposals" nil t)
+(autoload 'approve-ai-previous-proposal "approve-ai-proposals" nil t)
+(autoload 'approve-ai-accept-proposals "approve-ai-proposals" nil t)
 
 (defun approve-with-ai (command)
   "Return COMMAND when an AI is set (`approve-ai-backend'), else nil.
@@ -140,6 +147,26 @@ For `approve-pr-redraw-hook' (decision D74)."
     (approve-ai-run-auto)))
 
 (add-hook 'approve-pr-redraw-hook #'approve--ai-run-auto)
+
+(keymap-set approve-pr-mode-map "] a"
+            '(menu-item "" approve-ai-next-proposal :filter approve-with-ai))
+(keymap-set approve-pr-mode-map "[ a"
+            '(menu-item "" approve-ai-previous-proposal :filter approve-with-ai))
+
+(defun approve--ai-proposals (path hunks)
+  "Return the comments an AI proposed on PATH, only with an AI set.
+For `approve-diff-annotation-functions'; HUNKS are PATH's patch.  It
+loads no AI module without an AI (decision D75)."
+  (and (approve-with-ai t) (approve-ai-proposals-annotations path hunks)))
+
+(add-hook 'approve-diff-annotation-functions #'approve--ai-proposals)
+
+(defun approve--ai-proposals-note (path)
+  "Return how many comments an AI proposed on PATH, only with an AI set.
+For `approve-diff-note-functions'; PATH nil counts them all."
+  (and (approve-with-ai t) (approve-ai-proposals-note path)))
+
+(add-hook 'approve-diff-note-functions #'approve--ai-proposals-note)
 
 ;;;###autoload
 (defalias 'approve-add-section-hook #'magit-add-section-hook

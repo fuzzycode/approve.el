@@ -43,8 +43,9 @@ show only what differs.  Keys are from [[file:ui.org::*Keys][ui.org]].  Mutation
 | F20 | Look up details (eldoc)                    |     1 |
 | F21 | Review feedback in a file you edit         |     7 |
 | F22 | Find a buffer's PR, and a PR's clone       |     7 |
-| F23 | Commit a suggestion, or a batch of them     |     5 |
+| F23 | Commit a suggestion, or a batch of them    |     5 |
 | F24 | Create a pull request                      |     8 |
+| F25 | Accept or drop an AI's proposed comments   |    13 |
 
 * F00 The action pipeline
 Every command that changes something on GitHub runs this pipeline.  Code
@@ -1212,3 +1213,81 @@ templates in =approve-metadata.el=.
 The title and the description are kept for the session once the buffer
 is killed (=C-c C-k=) when they were written, with the drafts of their
 inputs: writing the same pull request again starts from them.
+
+* F25 Accept or drop an AI's proposed comments
+The comments an AI proposes stay in the PR buffer's session until the
+user accepts or drops each ([[file:decisions.org::*D75 Proposed comments: placed by the lines they quote, accepted with C-c C-c][D75]]).  Code lives in
+=approve-ai-proposals.el=; accepting is the comment command's work
+([[*F05 Comment on code][F05]]), through the pipeline ([[*F00 The action pipeline][F00]]).
+
+#+begin_example
+ [user] I r: an action with :output proposals, its prompt with {comment-format}
+        │
+        ▼
+ the answer streams in ──▶ each <comment path="…"> block, as it closes
+        │                         │
+        │                         ▼
+        │                 ◇ said already, on the same lines? ◇──yes──▶ left out
+        │                         │ no
+        │                         ▼
+        │                 kept in the session (:ai-proposals) · redraw soon
+        ▼
+     ◇ no block in the whole answer? ◇──yes──▶ the answer in its own buffer (D72)
+        │ no
+        ▼
+ "Approve: claude proposed 3 comments; ]a goes to the next"
+
+
+ at each redraw, for each proposal:
+     ◇ its file in the pull request? ◇──no──▶ "Proposed" before the files
+        │ yes
+        ▼
+     ◇ its <lines> found, next to each other ◇──no──▶ "Proposed" under its file,
+     ◇ in one hunk (markers, then text)?     ◇        after its hunks
+        │ yes
+        ▼
+ a box under the last of those lines, after its threads; the line unfolds
+ counts: the line's bubble ✦ 1 · the file's heading ✦ 2 · the Diff's ✦ 3 proposed
+
+
+ [user] ]a / [a ──▶ the next / previous box, its file opened
+                    "✦ Proposed by claude · 2 of 5 · ]a next"
+
+ [user] on a box:
+   C-c C-c ──────────────────────────┐
+   c, e (evil: c, i) ──▶ input "Comment on a.go:13 · pending review",
+        │               filled with the proposal; C-c C-k keeps both
+        │ C-c C-c                    │
+        ◀────────────────────────────┘
+        ▼
+     ◇ on its way already? ◇──yes──▶ user-error
+        │ no
+        ▼
+ F00 pipeline, the box marked in flight:
+   on its lines  ──▶ addPullRequestReviewThread (lines)  ┐ joins the pending
+   on its file   ──▶ addPullRequestReviewThread (FILE)   ┘ review, or starts one
+   on no file    ──▶ addComment: the conversation, published now
+        │
+        ▼
+ the proposal goes · redraw: the thread under its line
+
+   k (evil: D) ──▶ the proposal goes; "Approve: proposal dropped; 2 left"
+
+
+ [user] M-x approve-ai-accept-proposals
+        │
+        ▼
+ the region's · else the file's at point · else all, those on no file left out
+        │
+        ▼
+     ◇ "Accept 3 comments proposed on a.go, as they are,  ◇──no──▶ nothing
+     ◇  into your pending review?"                        ◇
+        │ yes
+        ▼
+ each accepted as C-c C-c does, one after the other (the mutation queue)
+#+end_example
+
+The keys on a box are a keymap on its text that remaps the commands that
+comment, edit and delete; run from the dispatch (=?=) or =M-x=, they do
+the same there.  The text sent is the box's, =approve-ai-attribution=
+included when set.  Killing the PR buffer drops the proposals left.

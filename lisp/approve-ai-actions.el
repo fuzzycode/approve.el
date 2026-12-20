@@ -69,6 +69,13 @@
 ;; `section' output, a summary after the description, or with the
 ;; `order' output, the diff's files in the order the AI names them.
 ;;
+;; The `proposals' output puts the comments an AI proposes under their
+;; lines in the diff, to accept or drop (approve-ai-proposals.el,
+;; decision D75); {comment-format} tells the AI how to write them:
+;;
+;;   (review :label "Review" :output proposals
+;;           :prompt "Review this diff.\n\n{diff}\n\n{comment-format}")
+;;
 ;; Layer rules: an AI module, at the top (docs/architecture.org,
 ;; "Layers").  It reads the store through approve-text.el, point
 ;; through approve-context.el and approve-nav.el, and asks the AI
@@ -96,6 +103,8 @@
 (autoload 'approve-ai-draft-output "approve-ai-draft")
 (autoload 'approve-ai-section-output "approve-ai-section")
 (autoload 'approve-ai-order-output "approve-ai-order")
+(autoload 'approve-ai-proposals-output "approve-ai-proposals")
+(autoload 'approve-ai-slot-comment-format "approve-ai-proposals")
 
 ;;; Options
 
@@ -133,10 +142,10 @@ NAME is a symbol.  PROPERTIES is a plist:
            anywhere and asks no {question}, only when no request
            runs, and without the prompt to edit (decision D74)
 
-Approve ships none: they are yours (decisions D71, D73, D74).  To
+Approve ships none: they are yours (decisions D71, D73, D74, D75).  To
 ask whether the lines at point are tested, to draft the review's
-body from your comments, and to sum up each pull request as it
-loads:
+body from your comments, to sum up each pull request as it loads,
+and to have comments proposed under their lines:
 
   (setopt approve-ai-actions
           \\='((tested :key \"t\" :label \"Is this tested?\"
@@ -144,7 +153,9 @@ loads:
             (body :label \"Draft the body\" :when review-body
                   :prompt \"Sum up my comments:\\n\\n{pending-review}\")
             (summary :key \"s\" :label \"Summary\" :output section :auto t
-                     :prompt \"Sum up this pull request:\\n\\n{pull-request}\")))"
+                     :prompt \"Sum up this pull request:\\n\\n{pull-request}\")
+            (review :key \"r\" :label \"Review\" :output proposals
+                    :prompt \"Review this diff.\\n\\n{diff}\\n\\n{comment-format}\")))"
   :type '(alist :key-type (symbol :tag "Name")
                 :value-type (plist :key-type symbol :value-type sexp
                                    :options ((:label string)
@@ -185,6 +196,7 @@ requests:
     (failing-checks approve-text-failing-checks)
     (pull-request approve-text-pull-request)
     (question approve-ai-slot-question)
+    (comment-format approve-ai-slot-comment-format)
     (text approve-ai-slot-text input)
     (at-point approve-ai-slot-at-point point)
     (lines approve-text-lines lines)
@@ -214,11 +226,13 @@ author, branches, size and link), {description}, {diff} (the files
 the diff shows, in its order), {open-threads}, your
 {pending-review}, {commits}, {failing-checks}, and {pull-request},
 the parts of `approve-text-parts'.  {question} is read in the
-minibuffer as the action starts (decision D72).  {text} is what an
-input says, which a draft replaces: its region's, else all of it
-\(decision D73).  At point: {lines}, {hunk}, {file}, {thread}, and
-{at-point}, what \\<approve-pr-mode-map>\\[approve-copy-markdown] copies, or in an input
-what it is on.
+minibuffer as the action starts (decision D72).  {comment-format}
+says how to write the comments the `proposals' output puts under
+their lines (`approve-ai-proposals-format', decision D75).  {text}
+is what an input says, which a draft replaces: its region's, else
+all of it (decision D73).  At point: {lines}, {hunk}, {file},
+{thread}, and {at-point}, what \\<approve-pr-mode-map>\\[approve-copy-markdown] copies, or in an
+input what it is on.
 
 A FUNCTION may read anything.  A slot of your review guidelines,
 read from a file each time a prompt has it:
@@ -244,7 +258,8 @@ read from a file each time a prompt has it:
   '((buffer . approve-ai-buffer-output)
     (input . approve-ai-draft-output)
     (section . approve-ai-section-output)
-    (order . approve-ai-order-output))
+    (order . approve-ai-order-output)
+    (proposals . approve-ai-proposals-output))
   "Where an action's answer goes: an alist of (NAME . FUNCTION).
 An action names one in its :output (`approve-ai-actions').  FUNCTION
 is called in the pull request's buffer as the request goes, with a
@@ -265,8 +280,9 @@ None of them sends anything to GitHub (decision D68).  `buffer'
 shows the answer in a buffer of its own; `input' makes it the text
 of the input a draft is for (decision D73); `section' shows it in a
 section of the PR buffer, after the description, and `order' puts
-the diff's files in the order it names them (decision D74).  To copy
-it when it is done:
+the diff's files in the order it names them (decision D74);
+`proposals' puts the comments it proposes under their lines in the
+diff, to accept or drop (decision D75).  To copy it when it is done:
 
   (defun my-approve-ai-copy (_start)
     (list :on-done (lambda (answer) (kill-new answer))))
