@@ -411,6 +411,12 @@ task only needs the files it touches.
   the question, links the pull request's paths to the diff, asks
   again (=a=) and copies (=y=).  The plainest version of each, to be
   grown once use shows what is missing.
+- Drafts, the same day ([[file:decisions.org::*D73 Drafts: C-c C-g in an input runs the user's action for its kind][D73]]): a draft is the user's action whose
+  =:when= names kinds of input, such as =review-body= or =reply=.
+  =C-c C-g= in an input runs it; ={text}= is what the input says, and
+  the answer replaces it, once done, as one change undo takes back.
+  The input layer gained hooks for its header line and key hints, and
+  =approve-input-purpose=.
 
 * Reading order
 | File             | What it holds                                                  | Read it when                     |

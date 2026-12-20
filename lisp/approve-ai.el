@@ -129,6 +129,18 @@ A backend that has no system prompt puts them before the prompt."
   :type 'string
   :group 'approve-ai)
 
+(defcustom approve-ai-attribution ""
+  "What text an AI wrote ends with, where you send it from; empty for nothing.
+Empty, the default, marks nothing: the text is yours once you send
+it (decision D68).  Else an AI's draft of an input ends with it,
+after a blank line, where you see it and may remove it before you
+send; a text that has it already doesn't get it again, and a title
+never does.
+
+  (setopt approve-ai-attribution \"_Drafted with an AI._\")"
+  :type 'string
+  :group 'approve-ai)
+
 (defun approve-ai--command-p (backend)
   "Return non-nil if BACKEND is a command: a string or a list of strings."
   (or (stringp backend)

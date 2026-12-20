@@ -92,10 +92,13 @@
 
 ;; The core never requires the AI's modules (decisions D36, D68): with
 ;; no AI set, none of them loads, and nothing of them shows.  With
-;; one, I opens the AI menu, in the buffer and from the dispatch.
+;; one, I opens the AI menu, in the buffer and from the dispatch, and
+;; C-c C-g drafts an input's text (decision D73).
 (autoload 'approve-ai-menu "approve-ai-actions" nil t)
 (autoload 'approve-ai-run-action "approve-ai-actions" nil t)
 (autoload 'approve-ai-stop "approve-ai" nil t)
+(autoload 'approve-ai-draft "approve-ai-draft" nil t)
+(autoload 'approve-ai-draft-hints "approve-ai-draft")
 
 (defun approve-with-ai (command)
   "Return COMMAND when an AI is set (`approve-ai-backend'), else nil.
@@ -106,6 +109,15 @@ there only with an AI (decision D68)."
 (keymap-set approve-pr-mode-map "I" '(menu-item "" approve-ai-menu :filter approve-with-ai))
 (transient-append-suffix 'approve-dispatch "X"
   '("I" "AI…" approve-ai-menu :if (lambda () (approve-with-ai t))))
+(keymap-set approve-input-mode-map "C-c C-g"
+            '(menu-item "" approve-ai-draft :filter approve-with-ai))
+
+(defun approve--ai-draft-hints ()
+  "Return the key hint of an AI's draft in an input, only with an AI set.
+For `approve-input-hint-functions': it loads no AI module without one."
+  (and (approve-with-ai t) (approve-ai-draft-hints)))
+
+(add-hook 'approve-input-hint-functions #'approve--ai-draft-hints)
 
 ;;;###autoload
 (defalias 'approve-add-section-hook #'magit-add-section-hook

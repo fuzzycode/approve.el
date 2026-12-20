@@ -125,6 +125,8 @@ Marks: <span class="tag set">settled</span> is decided (D68), <span class="tag">
     answer goes (a registry of outputs, a buffer of its own by default). <code>I</code> opens their menu.</li>
   <li><b>Asking is a user's action</b> (D72, done): Approve ships the <code>{question}</code> slot, and the answer's
     buffer links its paths to the diff, asks again (<code>a</code>) and copies (<code>y</code>).</li>
+  <li><b>Drafts are the user's actions too</b> (D73, done): <code>:when</code> names kinds of input,
+    <code>C-c C-g</code> runs the one for the input, and the answer replaces its text once it is done.</li>
 </ul>
 </div>
 </section>
@@ -293,7 +295,7 @@ short too:</p>
 
 <!-- ================================================================== -->
 <section class="shot" id="outputs">
-<h2>Where answers go <span class="tag">proposal</span> <span class="tag set">buffer and functions done · D71</span> <span class="ref">the outputs · approve-ai-outputs</span></h2>
+<h2>Where answers go <span class="tag">proposal</span> <span class="tag set">buffer, input and functions done · D71, D73</span> <span class="ref">the outputs · approve-ai-outputs</span></h2>
 <p>Each one is a place Approve already has. None of them is on GitHub: an answer reaches GitHub only when the user
 sends it. They are a registry, <code>approve-ai-outputs</code>: a function called as the request goes, which returns
 the answer's callbacks (<code>:on-text :on-done :on-error :on-stop</code>). An action names one, or gives its own
@@ -403,11 +405,16 @@ in the diff.</p>
 
 <!-- ================================================================== -->
 <section class="shot" id="draft">
-<h2>Drafting a text <span class="tag">proposal</span> <span class="tag set">key: C-c C-g</span> <span class="ref">output input · D60 · first: the review's body</span></h2>
-<p>A key in every input buffer drafts its text, or rewrites what is there, from what the input is for. The draft
-is ordinary text in the buffer: the user edits it, <code>C-/</code> undoes it, and <code>C-c C-c</code> sends it, as
-any text. The first is the review's body, drafted from the pending comments. The key is <code>C-c C-g</code> (D68),
-free in <code>gfm-mode</code>, where <code>C-c C-a</code> is markdown-mode's prefix for links.</p>
+<h2>Drafting a text <span class="tag set">done · D73</span> <span class="tag set">key: C-c C-g</span> <span class="ref">approve-ai-draft.el · output input · {text} · in ui.org, "Drafts in an input"</span></h2>
+<p><code>C-c C-g</code> in an input drafts its text, or rewrites what is there. Approve ships no draft: a draft is
+the user's action whose <code>:when</code> names kinds of input (<code>review-body</code>, <code>reply</code>,
+<code>comment</code>, <code>title</code>, <code>merge-message</code>…), and <code>{text}</code> is what the input
+says. Once the AI is done, the answer replaces the text as one change: the user edits it, <code>C-/</code> undoes
+it, and <code>C-c C-c</code> sends it, as any text. The key is free in <code>gfm-mode</code>, where
+<code>C-c C-a</code> is markdown-mode's prefix for links.</p>
+<pre class="code">(setopt approve-ai-actions
+        '((body :label "Draft the body" :when review-body
+                :prompt "Sum up my comments:\n\n{pending-review}\n\n{text}")))</pre>
 
 <div class="emacs">
 <div class="win">
@@ -417,18 +424,23 @@ free in <code>gfm-mode</code>, where <code>C-c C-a</code> is markdown-mode's pre
 <p>defined, and the retry in <span class="code">approve-api--handle-timeout</span> has no limit. The</p>
 <p>back-off itself looks right.<span class="cursor"> </span></p>
 <p></p>
+<p><span class="d">_Drafted with an AI._</span></p>
 </div>
-<div class="ml"> <span class="ir">&lt;I&gt;</span>  <span class="b">*approve-input: review #1234*</span>   All  L3    <span class="pi">Approve-Input</span></div>
+<div class="ml"> <span class="ir">&lt;I&gt;</span>  <span class="b">*approve-input: review body*</span>   All  L3    <span class="pi">Approve-Input</span></div>
 </div>
-<div class="echo"><span class="ai">✦</span> Drafted by claude from your 2 pending comments <span class="d">·</span> <span class="k">C-/</span> undoes it</div>
+<div class="echo">Approve: drafted by claude; <span class="k">C-/</span> takes it back</div>
 </div>
 <ul>
-  <li>The same key drafts a reply from the thread, a conversation comment from the timeline, a description from
-    the diff, and a merge's message from the commits. The action's <code>:when</code> is the input's target,
-    so each has a prompt of its own.</li>
-  <li>With <code>approve-ai-attribution</code> set, the draft ends with it, in the buffer, where the user sees it
-    and may remove it before sending. Empty by default.</li>
-  <li>A draft streams in where point was. Typing meanwhile stops it, and what came in stays.</li>
+  <li>The same key drafts a reply, a conversation comment, a description or a merge's message, each by a draft of
+    the user's for it; with several for one input, it asks which. <code>C-u C-c C-g</code> shows the prompt to edit
+    first. An input on lines fills <code>{lines}</code>, a reply <code>{thread}</code>.</li>
+  <li>While the AI writes, the input's header line says so (<span class="ai">✦</span> Draft the body · claude ·
+    0:07), and the input stays the user's to type in. The draft comes in whole once it is done, not streamed; with a
+    region, it replaces the region alone.</li>
+  <li>With <code>approve-ai-attribution</code> set, the draft ends with it (above), in the buffer, where the user sees
+    it and may remove it before sending. Empty by default.</li>
+  <li>The key and its hint show only with an AI set and a draft for the input. Inputs of a new pull request come
+    with the author's side.</li>
 </ul>
 </section>
 

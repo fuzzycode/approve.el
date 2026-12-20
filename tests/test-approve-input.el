@@ -73,6 +73,26 @@ header line's form."
     (expect (test-input--header (test-input--open :prompt "New title" :single-line t))
             :to-match "C-c C-c send · C-c C-k abort\\'"))
 
+  (it "take parts and key hints of the header line from other modules"
+    (let* ((approve-input-header-line-functions
+            (list (lambda () "drafting") #'ignore))
+           (approve-input-hint-functions
+            (list (lambda () (list (list #'approve-input-insert-details "details")))))
+           (header (test-input--header (test-input--open :prompt "Reply"
+                                                         :context "pending review"))))
+      (expect header :to-match "\\` Reply · pending review · drafting ")
+      (expect header :to-match "C-c C-k abort · C-c C-d details · C-c C-v preview\\'")))
+
+  (it "say what their text is for"
+    (with-current-buffer (test-input--open :prompt "Reply" :context "published"
+                                           :target '(reply "PRRT_1") :single-line t)
+      (expect (approve-input-purpose)
+              :to-equal (list :kind 'reply :target '(reply "PRRT_1") :prompt "Reply"
+                              :context "published" :lines nil :source test-input--source
+                              :single-line t)))
+    (with-current-buffer (test-input--open :prompt "Text" :target "a string")
+      (expect (plist-get (approve-input-purpose) :kind) :to-be nil)))
+
   (it "name their keys even when hints are turned off, as they are bound"
     (let ((approve-show-hints nil)
           (buffer (test-input--open :prompt "Comment on a.el:42")))

@@ -260,5 +260,7 @@ repository: commands under development, spikes, recording fixtures.
   (D71): add one to =approve-ai-actions= to try =I=, and =-e= in its
   menu shows the prompt as it would go.  =setq-local= of both in one PR
   buffer tries them there alone; ={question}= reads the minibuffer, so
-  a test binds =read-string=.
+  a test binds =read-string=.  A draft (D73) needs the backend set
+  globally, as =C-c C-g= is bound in the input, not the PR buffer; a
+  test calls =approve-ai-draft= in the input instead.
 - Altair or =verb= (see approve-old's =graphql.org=) for trying queries by hand.

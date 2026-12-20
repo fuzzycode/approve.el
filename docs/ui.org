@@ -657,6 +657,7 @@ buffer until the input is committed or aborted.
 | =C-c C-d= | Insert a =<details>= block, around the region's lines; point in its    |
 |           | summary                                                                |
 | =C-c @=   | Insert a mention (completing-read, by login or name, PR's first)       |
+| =C-c C-g= | With an AI set: draft the text, or rewrite it (D73)                    |
 | =M-TAB=   | Complete =@user= (by login or name), =#123=, =:emoji:= at point        |
 
 A =#123= candidate is annotated with its title and state: "Faster lexer ·
@@ -1481,6 +1482,7 @@ anywhere.
 | ={failing-checks}=               | The checks that failed                                      |
 | ={pull-request}=                 | The parts of =approve-text-parts=, what =Y= copies there    |
 | ={question}=                     | A question, read in the minibuffer as the action starts     |
+| ={text}=                         | What an input says (the region's), which a draft replaces   |
 | ={lines}= ={hunk}= ={file}=      | At point: a region's lines or the line, the hunk, the file  |
 | ={thread}=                       | At point: the thread, its lines and comments                |
 | ={at-point}=                     | Whatever is at point, as =Y= copies it: applies anywhere    |
@@ -1572,6 +1574,48 @@ moves each second while the buffer shows.
 - A failure says what failed in the echo area, with the AI's own
   words, and goes to the log: "Approve: summing up failed: claude
   exited with code 1: Credit balance is too low".
+
+** Drafts in an input
+=C-c C-g= in an input has the AI draft its text, or rewrite what it
+says ([[file:decisions.org::*D73 Drafts: C-c C-g in an input runs the user's action for its kind][D73]]).  Approve ships no draft: a draft is the user's action
+whose =:when= names kinds of input (=review-body=, =comment=, =reply=,
+=edit=, =conversation=, =title=, =description=, =merge-message=,
+=close-comment=, =commit-suggestions=…).  The review's body, from the
+pending comments:
+
+#+begin_src emacs-lisp
+(setopt approve-ai-actions
+        '((body :label "Draft the body" :when review-body
+                :prompt "Sum up my comments:\n\n{pending-review}\n\n{text}")))
+#+end_src
+
+#+begin_example
+While it drafts (the input stays yours to type in):
+ Review body — Comment · 2 comments · ✦ Draft the body · claude · 0:07   C-c C-c submit · C-c C-k abort ·…
+ my notes: retries unbounded?
+
+Once it is done, in place of the text:
+ Review body — Comment · 2 comments     C-c C-c submit · C-c C-k abort · C-c C-g draft · C-c C-v preview
+ Two things before this goes in: approve-api-retries is read but never
+ defined, and the retry in approve-api--handle-timeout has no limit.
+ The back-off itself looks right.
+
+ _Drafted with an AI._                        ← approve-ai-attribution, when set
+ Approve: drafted by claude; C-/ takes it back                    (echo area)
+#+end_example
+
+- ={text}= is what the input says, to rewrite it: the region's when one
+  is active, and then the draft replaces the region alone.  An input on
+  lines fills ={lines}=, a reply ={thread}=, and ={at-point}= either.
+- The draft comes in whole once it is done, as one change: =C-/=
+  undoes it, and brings back what was typed meanwhile.  Nothing is
+  sent; =C-c C-c= sends, as for any text.  A title takes the first
+  line.  An input closed before the draft came puts it in the kill
+  ring.
+- With several drafts for the input, =C-c C-g= asks which; with none,
+  it says so.  =C-u C-c C-g= shows the prompt to edit first.  The key
+  and its hint are there only with an AI set and a draft for the
+  input; drafts are not in the AI menu.
 
 * Eldoc
 Extended information about the thing at point comes in two tiers, from one
@@ -1759,6 +1803,7 @@ Keys are a draft to check in Phases 1–2.  Principles:
 | with a backend set)           |                 |                         |                            |
 | Next / previous AI proposal   | =]a= =[a=       | =]a= =[a=               | any (Phase 13, D68)        |
 | Ask again / copy the answer   | =a= / =y=       | =a= / =gy=              | an AI's answer (D72)       |
+| Draft an input's text (AI)    | =C-c C-g=       | =C-c C-g=               | an input (D73)             |
 
 Toggling a section (=approve-section-toggle=, also what =RET= does where there
 is nothing to visit) folds the section at point, except inside the diff: on a
@@ -1786,7 +1831,8 @@ Input buffers: =C-c C-c= send, =C-c C-k= abort, =C-c C-s= suggestion, =C-c C-v=
 preview, =C-c C-n= / =C-c C-p= next and previous place to write, =C-c C-x= check
 a task, =C-c C-d= a =<details>= block, =C-c @= mention (same in every state;
 in normal state =]]= =[[= and =RET= too, [[file:decisions.org::*D60 Input buffers: places to write, tasks and details; the preview on C-c C-v][D60]]).  With an AI backend set,
-=C-c C-g= drafts the text, or rewrites it (Phase 13, [[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).  A one-line input (a title)
+=C-c C-g= drafts the text, or rewrites it, by the user's draft for the input
+([[file:decisions.org::*D73 Drafts: C-c C-g in an input runs the user's action for its kind][D73]]).  A one-line input (a title)
 sends with =RET= too.  In Approve's minibuffer prompts (the pickers, reasons,
 reactions, a file, a URL), =C-c C-c= does what =RET= does: it is the key that
 applies and sends everywhere ([[file:decisions.org::*D40 C-c C-c applies and sends, everywhere][D40]]).

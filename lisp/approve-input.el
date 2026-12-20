@@ -69,6 +69,11 @@
 ;;   first.  The rest is repository metadata (approve-metadata.el,
 ;;   decision D24), fetched in the background when an input opens.
 ;; - Opening the same target twice shows the buffer already open.
+;; - Other modules add to the header line and its key hints
+;;   (`approve-input-header-line-functions',
+;;   `approve-input-hint-functions'); `approve-input-purpose' says what
+;;   the text is for.  With an AI set, C-c C-g drafts the text so
+;;   (approve-ai-draft.el, decision D73).
 ;; - C-c C-c sends in every input, a line or more; a title's one line
 ;;   is sent by RET too.  `approve-input-with-submit-key' gives the
 ;;   minibuffer prompts of Approve the same key: C-c C-c does there what
@@ -283,39 +288,59 @@ instead.  Return non-nil if a draft was kept."
 
 ;;; Header line
 
+(defvar approve-input-header-line-functions nil
+  "Functions that return parts of an input's header line, or nil.
+Each is called with no arguments in the input buffer as the header
+line is drawn; the parts follow what the text is for and where it
+goes, joined with \" · \".  Use it for what runs for the text, such
+as an AI's draft.  A change that shows only there calls
+`force-mode-line-update' in the input buffer.")
+
+(defvar approve-input-hint-functions nil
+  "Functions that return more key hints of an input's header line.
+Each is called with no arguments in the input buffer and returns a
+list of (COMMAND LABEL), as `approve-render-key-hints' takes them,
+or nil.  They follow sending and aborting.")
+
 (defun approve-input--key (command)
   "Return the key of COMMAND in an input buffer, as text, or nil."
   (approve-render-key command))
 
 (defun approve-input--hints ()
   "Return the key hints of the header line, or nil.
-After sending and aborting comes the next place to write, in a
+After sending and aborting come those of
+`approve-input-hint-functions', then the next place to write, in a
 template (`approve-input-next-place'); then the suggestion, while the
 text is on code and has none yet, else the preview, unless it is one
 line.  They name the keys that run the commands here, and show even
 when `approve-show-hints' is nil: an input buffer must say how to
 leave."
   (approve-render-key-hints
-   (list (list #'approve-input-commit approve-input--commit-label)
-         (list #'approve-input-abort "abort")
-         (and (approve-input--template-p)
-              (list #'approve-input-next-place "next place"))
-         (cond
-          ((and approve-input--code (not (approve-input--suggestion-p)))
-           (list #'approve-input-insert-suggestion "suggest"))
-          ((not approve-input-single-line-mode)
-           (list #'approve-input-preview "preview"))))))
+   (append
+    (list (list #'approve-input-commit approve-input--commit-label)
+          (list #'approve-input-abort "abort"))
+    (mapcan (lambda (function) (copy-sequence (funcall function)))
+            approve-input-hint-functions)
+    (list (and (approve-input--template-p)
+               (list #'approve-input-next-place "next place"))
+          (cond
+           ((and approve-input--code (not (approve-input--suggestion-p)))
+            (list #'approve-input-insert-suggestion "suggest"))
+           ((not approve-input-single-line-mode)
+            (list #'approve-input-preview "preview")))))))
 
 (defun approve-input--header-line ()
   "Return the header line of an input buffer.
 It says what the text is for and where it goes, how many of its
 tasks are done when it has some, then the keys, at the right edge."
   (let ((left (approve-render-join
-               (list (approve-face (or approve-input--prompt "Text") 'approve-input-prompt)
-                     (and approve-input--context
-                          (approve-face-add approve-input--context
-                                            'approve-input-context))
-                     (approve-input--tasks-text))))
+               (append
+                (list (approve-face (or approve-input--prompt "Text") 'approve-input-prompt)
+                      (and approve-input--context
+                           (approve-face-add approve-input--context
+                                             'approve-input-context))
+                      (approve-input--tasks-text))
+                (mapcar #'funcall approve-input-header-line-functions))))
         (hints (approve-input--hints)))
     (concat " " left
             (and hints
@@ -347,6 +372,22 @@ tasks are done when it has some, then the keys, at the right edge."
 It is one opened from SOURCE, the current buffer by default, and
 not sent or aborted yet."
   (approve-input--find (or source (current-buffer)) target))
+
+(defun approve-input-purpose ()
+  "Return what the current input buffer's text is for, a plist.
+:kind is the first element of its target when that is a symbol,
+such as `reply' for (reply \"PRRT_1\"), else nil; :target the target
+itself; :prompt and :context what the header line says; :lines the
+range of diff lines it is about; :source the buffer it was opened
+from; :single-line non-nil for one line, such as a title."
+  (list :kind (let ((head (car-safe approve-input--target)))
+                (and head (symbolp head) head))
+        :target approve-input--target
+        :prompt approve-input--prompt
+        :context approve-input--context
+        :lines approve-input--lines
+        :source approve-input--source
+        :single-line approve-input-single-line-mode))
 
 ;;; Highlighting the lines
 

@@ -56,6 +56,14 @@
 ;; name.  -e in the menu, or C-u, shows the prompt to edit before it
 ;; goes.
 ;;
+;; An action whose :when names kinds of input is a draft (decision
+;; D73): C-c C-g in such an input runs it (approve-ai-draft.el), and
+;; its answer becomes the input's text, the `input' output.  {text}
+;; is what the input says:
+;;
+;;   (body :when review-body
+;;         :prompt "Sum up my comments:\n\n{pending-review}\n\n{text}")
+;;
 ;; Layer rules: an AI module, at the top (docs/architecture.org,
 ;; "Layers").  It reads the store through approve-text.el, point
 ;; through approve-context.el and approve-nav.el, and asks the AI
@@ -78,10 +86,13 @@
 (require 'approve-ai)
 (require 'approve-ai-buffer)
 
+;; The `input' output, with the drafts' command that loads it.
+(autoload 'approve-ai-draft-output "approve-ai-draft")
+
 ;;; Options
 
 (defcustom approve-ai-actions nil
-  "What one asks the AI, in the AI menu: a list of (NAME . PROPERTIES).
+  "What one asks the AI, in the AI menu or in an input: (NAME . PROPERTIES).
 NAME is a symbol.  PROPERTIES is a plist:
 
   :label   what the menu calls it, and the header line while it
@@ -98,19 +109,26 @@ NAME is a symbol.  PROPERTIES is a plist:
            them, or a function of the place at point that returns
            non-nil where it applies.  By default it applies where
            its prompt's slots can be filled: with {thread} on a
-           thread, with the pull request's slots alone anywhere
+           thread, with the pull request's slots alone anywhere.
+           Kinds of input (`approve-ai-input-kinds'), such as
+           `review-body' or (reply comment), make it a draft:
+           \\<approve-input-mode-map>\\[approve-ai-draft] runs it in such an input
   :output  where the answer goes: a name in `approve-ai-outputs',
-           `buffer' by default, or a function as they are
+           `buffer' by default, or a function as they are.  A
+           draft's is `input': the answer becomes the input's text
   :system  the instructions, in place of `approve-ai-system-prompt':
            a string with slots, a function or a variable, as :prompt
   :edit    non-nil to show the prompt to edit before it goes, always
 
-Approve ships none: they are yours (decision D71).  To ask whether
-the lines at point are tested:
+Approve ships none: they are yours (decisions D71, D73).  To ask
+whether the lines at point are tested, and to draft the review's
+body from your comments:
 
   (setopt approve-ai-actions
           \\='((tested :key \"t\" :label \"Is this tested?\"
-                     :prompt \"Which tests cover these lines?\\n\\n{lines}\")))"
+                     :prompt \"Which tests cover these lines?\\n\\n{lines}\")
+            (body :label \"Draft the body\" :when review-body
+                  :prompt \"Sum up my comments:\\n\\n{pending-review}\")))"
   :type '(alist :key-type (symbol :tag "Name")
                 :value-type (plist :key-type symbol :value-type sexp
                                    :options ((:label string)
@@ -150,6 +168,7 @@ requests:
     (failing-checks approve-text-failing-checks)
     (pull-request approve-text-pull-request)
     (question approve-ai-slot-question)
+    (text approve-ai-slot-text input)
     (at-point approve-ai-slot-at-point point)
     (lines approve-text-lines lines)
     (hunk approve-ai-slot-hunk hunk)
@@ -170,14 +189,19 @@ one:
   `thread'  the thread's id
   `point'   the place at point (`approve-ai-here'): it applies
             anywhere
+  `input'   the input a draft is for (`approve-ai-draft-here'),
+            a plist: :kind, :text and :prompt among others
 
 The pull request's slots are its {title}, its {header} (title,
 author, branches, size and link), {description}, {diff} (the files
 the diff shows, in its order), {open-threads}, your
 {pending-review}, {commits}, {failing-checks}, and {pull-request},
 the parts of `approve-text-parts'.  {question} is read in the
-minibuffer as the action starts (decision D72).  At point: {lines},
-{hunk}, {file}, {thread}, and {at-point}, what \\<approve-pr-mode-map>\\[approve-copy-markdown] copies.
+minibuffer as the action starts (decision D72).  {text} is what an
+input says, which a draft replaces: its region's, else all of it
+\(decision D73).  At point: {lines}, {hunk}, {file}, {thread}, and
+{at-point}, what \\<approve-pr-mode-map>\\[approve-copy-markdown] copies, or in an input
+what it is on.
 
 A FUNCTION may read anything.  A slot of your review guidelines,
 read from a file each time a prompt has it:
@@ -195,11 +219,13 @@ read from a file each time a prompt has it:
                                (const :tag "A hunk" hunk)
                                (const :tag "A changed file" file)
                                (const :tag "A thread" thread)
-                               (const :tag "Whatever is at point" point))))
+                               (const :tag "Whatever is at point" point)
+                               (const :tag "An input" input))))
   :group 'approve-ai)
 
 (defcustom approve-ai-outputs
-  '((buffer . approve-ai-buffer-output))
+  '((buffer . approve-ai-buffer-output)
+    (input . approve-ai-draft-output))
   "Where an action's answer goes: an alist of (NAME . FUNCTION).
 An action names one in its :output (`approve-ai-actions').  FUNCTION
 is called in the pull request's buffer as the request goes, with a
@@ -208,9 +234,8 @@ plist: :action, the action's name; :label; :prompt, as it is sent;
 words when the action acts on it, such as \"Line a.el:42\", else nil;
 :slots, the texts the prompt's slots were filled with, an alist of
 \(NAME . TEXT); :name, the AI's (`approve-ai-backend-name').  It
-returns the callbacks of the
-answer, a plist; each is optional, and each is called in the pull
-request's buffer:
+returns the callbacks of the answer, a plist; each is optional, and
+each is called in the pull request's buffer:
 
   :on-text   with each piece of the answer as it comes
   :on-done   with the whole answer
@@ -218,7 +243,8 @@ request's buffer:
   :on-stop   with nil, when it is stopped
 
 None of them sends anything to GitHub (decision D68).  `buffer'
-shows the answer in a buffer of its own.  To copy it when it is
+shows the answer in a buffer of its own; `input' makes it the text
+of the input a draft is for (decision D73).  To copy it when it is
 done:
 
   (defun my-approve-ai-copy (_start)
@@ -231,6 +257,35 @@ done:
 
 (defconst approve-ai--things '(lines hunk file thread)
   "The things at point an action can apply on.")
+
+(defvar approve-ai-input-kinds
+  '((review-body . "the review's body")
+    (comment . "a comment")
+    (reply . "a reply")
+    (edit . "an edited comment")
+    (conversation . "a conversation comment")
+    (title . "the title")
+    (description . "the description")
+    (merge-message . "a merge's message")
+    (auto-merge-message . "an auto-merge's message")
+    (close-comment . "a closing comment")
+    (reopen-comment . "a reopening comment")
+    (commit-suggestions . "a commit of suggestions"))
+  "The kinds of input a draft can be for, each with its words: (KIND . WORDS).
+A KIND is what `approve-input-purpose' says: the first element of
+the input's target.  An action's :when names them to draft in such
+inputs (`approve-ai-actions', decision D73).")
+
+(defun approve-ai-input-words (kind)
+  "Return KIND, a kind of input, in words, such as \"the review's body\"."
+  (or (alist-get kind approve-ai-input-kinds)
+      (if kind (format "a %s" kind) "this text")))
+
+(defun approve-ai--where-kinds (where)
+  "Return the kinds of input WHERE, an action's :when, names."
+  (seq-filter (lambda (kind) (assq kind approve-ai-input-kinds))
+              (cond ((and where (symbolp where)) (list where))
+                    ((and (consp where) (not (functionp where))) where))))
 
 (defun approve-ai--thing-key (thing)
   "Return the key of THING in a place at point, such as :lines."
@@ -257,10 +312,16 @@ path; :thread, the thread's id."
 (defun approve-ai--here-words (here)
   "Return what is at HERE, in words for a heading, or nil.
 The most precise thing: \"Lines a.el:41–42\", \"The thread on
-a.el:40\", \"A hunk of a.el\", or the file's path."
+a.el:40\", \"A hunk of a.el\", or the file's path.  In an input, what
+its header line says it is for."
   (let ((context (plist-get here :context))
-        (lines (plist-get here :lines)))
-    (cond ((plist-get here :thread)
+        (lines (plist-get here :lines))
+        (input (plist-get here :input)))
+    (cond (input
+           (or (plist-get input :prompt)
+               (let ((words (approve-ai-input-words (plist-get input :kind))))
+                 (concat (upcase (substring words 0 1)) (substring words 1)))))
+          ((plist-get here :thread)
            (if (plist-get context :path)
                (concat "The thread on " (approve-commands-location context))
              "The thread"))
@@ -283,6 +344,7 @@ a.el:40\", \"A hunk of a.el\", or the file's path."
     ('hunk "a hunk")
     ('file "a changed file")
     ('thread "a thread")
+    ('input "an input")
     (_ (symbol-name thing))))
 
 ;;; Slots and prompts
@@ -295,10 +357,16 @@ a.el:40\", \"A hunk of a.el\", or the file's path."
 It is what \\[approve-copy-markdown] copies there: the lines of a
 region of the diff, a thread, a hunk, a changed file's diff, else
 the pull request.  It reads HERE alone, not point, so an action runs
-again on the place it ran on."
+again on the place it ran on.  In an input, it is what the input is
+on: its lines, its thread, its file, else the pull request."
   (let* ((context (plist-get here :context))
          (kind (plist-get context :kind)))
-    (cond ((eq kind 'lines) (approve-text-lines context))
+    (cond ((plist-get here :input)
+           (cond ((plist-get here :lines) (approve-text-lines (plist-get here :lines)))
+                 ((plist-get here :thread) (approve-text-thread (plist-get here :thread)))
+                 ((plist-get here :file) (approve-text-file (plist-get here :file)))
+                 (t (approve-text-pull-request))))
+          ((eq kind 'lines) (approve-text-lines context))
           ((plist-get here :thread) (approve-text-thread (plist-get here :thread)))
           ((plist-get here :hunk) (approve-ai-slot-hunk (plist-get here :hunk)))
           ((eq kind 'file) (approve-text-file (plist-get context :path)))
@@ -312,11 +380,17 @@ again on the place it ran on."
 The questions asked before are its history.  An empty one asks
 nothing: it signals a `user-error'."
   (let ((question (string-trim
-                   (read-string (format "Ask %s: " (or (approve-ai-backend-name) "the AI"))
-                                nil 'approve-ai-question-history))))
+                   (approve-input-with-submit-key
+                     (read-string (format "Ask %s: " (or (approve-ai-backend-name) "the AI"))
+                                  nil 'approve-ai-question-history)))))
     (when (string-empty-p question)
       (user-error "No question asked"))
     question))
+
+(defun approve-ai-slot-text (input)
+  "Return what INPUT says, the text a draft replaces; for {text}.
+INPUT is the input of `approve-ai-draft-here'."
+  (plist-get input :text))
 
 (defun approve-ai-slot-hunk (hunk)
   "Return HUNK, (PATH . HEADER), as a patch in markdown; for {hunk}."
@@ -431,11 +505,12 @@ the menu gives it."
 (defun approve-ai--keys (actions)
   "Return ACTIONS, each with a :key: its own, or a free letter of its label.
 That is the first letter or digit of the label that neither another
-action's key nor the menu's own k is, else the first free one."
+action's key nor the menu's own k is, else the first free one.  A
+draft, which the menu doesn't show, gets none."
   (let ((taken (cons "k" (delq nil (mapcar (lambda (action) (plist-get action :key))
                                            actions)))))
     (mapcar (lambda (action)
-              (if (plist-get action :key)
+              (if (or (plist-get action :key) (approve-ai-input-action-p action))
                   action
                 (let ((key (seq-find (lambda (key) (not (member key taken)))
                                      (mapcar #'string
@@ -454,8 +529,9 @@ action's key nor the menu's own k is, else the first free one."
 
 (defun approve-ai--needs (action)
   "Return the things at point ACTION's prompt needs, from its slots.
-A list of `lines', `hunk', `file', `thread' and `point'; nil for a
-prompt that reads the pull request alone, or that is a function."
+A list of `lines', `hunk', `file', `thread', `point' and `input'; nil
+for a prompt that reads the pull request alone, or that is a
+function."
   (let ((template (approve-ai--template (plist-get action :prompt))))
     (and (stringp template)
          (delete-dups (delq nil (mapcar (lambda (slot) (nth 2 slot))
@@ -467,12 +543,29 @@ That is one with a :when, or whose prompt has a slot of a thing at
 point; the AI menu shows it under what is at point."
   (or (plist-get action :when) (approve-ai--needs action)))
 
+(defun approve-ai-input-action-p (action)
+  "Return non-nil if ACTION is a draft, for input buffers (decision D73).
+That is one whose :when names kinds of input
+\(`approve-ai-input-kinds'), whose :output is `input', or whose
+prompt has {text}.  `approve-ai-draft' runs it in an input; the AI
+menu leaves it out."
+  (or (approve-ai--where-kinds (plist-get action :when))
+      (eq (plist-get action :output) 'input)
+      (memq 'input (approve-ai--needs action))))
+
 (defun approve-ai-action-applies-p (action here)
   "Return non-nil if ACTION applies at HERE, a place at point.
 Its :when says where (`approve-ai-actions'); without one, it applies
-where its prompt's slots can be filled."
-  (let ((where (plist-get action :when)))
-    (cond ((and where (symbolp where) (memq where approve-ai--things))
+where its prompt's slots can be filled.  A draft applies only in an
+input (HERE has :input), of a kind its :when names, else in any;
+other actions never do."
+  (let ((where (plist-get action :when))
+        (input (plist-get here :input)))
+    (cond ((xor input (approve-ai-input-action-p action))
+           nil)
+          ((approve-ai--where-kinds where)
+           (memq (plist-get input :kind) (approve-ai--where-kinds where)))
+          ((and where (symbolp where) (memq where approve-ai--things))
            (plist-get here (approve-ai--thing-key where)))
           ((functionp where) (funcall where here))
           ((consp where)
@@ -482,22 +575,32 @@ where its prompt's slots can be filled."
                                 (plist-get here (approve-ai--thing-key thing))))
                           (approve-ai--needs action))))))
 
-(defun approve-ai--why-not (action)
-  "Return why ACTION doesn't apply at point, a sentence."
+(defun approve-ai--why-not (action &optional here)
+  "Return why ACTION doesn't apply at HERE, the place at point, a sentence."
   (let* ((where (plist-get action :when))
+         (kinds (approve-ai--where-kinds where))
          (things (cond ((and where (symbolp where) (memq where approve-ai--things)) (list where))
                        ((functionp where) nil)
                        ((consp where) where)
                        (t (remq 'point (approve-ai--needs action))))))
-    (if things
-        (format "%s applies on %s" (plist-get action :label)
-                (mapconcat #'approve-ai--thing-words things
-                           (if (consp where) " or " " and ")))
-      (format "%s doesn't apply here" (plist-get action :label)))))
+    (cond ((and (approve-ai-input-action-p action) (not (plist-get here :input)))
+           (format "%s drafts the text of an input: %s there"
+                   (plist-get action :label)
+                   (or (approve-render-key 'approve-ai-draft) "C-c C-g")))
+          (kinds
+           (format "%s drafts %s" (plist-get action :label)
+                   (mapconcat #'approve-ai-input-words kinds " or ")))
+          ((and things (not (plist-get here :input)))
+           (format "%s applies on %s" (plist-get action :label)
+                   (mapconcat #'approve-ai--thing-words things
+                              (if (consp where) " or " " and "))))
+          (t (format "%s doesn't apply here" (plist-get action :label))))))
 
 (defun approve-ai--output (action)
-  "Return the function of ACTION's output (`approve-ai-outputs')."
-  (let ((output (or (plist-get action :output) 'buffer)))
+  "Return the function of ACTION's output (`approve-ai-outputs').
+A draft's is `input' by default, another's `buffer'."
+  (let ((output (or (plist-get action :output)
+                    (if (approve-ai-input-action-p action) 'input 'buffer))))
     (cond ((and (symbolp output) (assq output approve-ai-outputs))
            (alist-get output approve-ai-outputs))
           ((functionp output) output)
@@ -562,7 +665,16 @@ HERE is the place it was filled for, and TEXTS its slots' texts."
       (user-error "No AI actions: see `approve-ai-actions'"))
     (unless actions
       (user-error "No AI action applies here"))
-    (cdr (assoc (completing-read "AI action: " choices nil t) choices))))
+    (cdr (assoc (approve-input-with-submit-key
+                  (completing-read "AI action: " choices nil t))
+                choices))))
+
+(defun approve-ai-input-actions (here)
+  "Return the drafts of the current buffer's pull request that apply at HERE.
+HERE is an input's place (`approve-ai-draft-here'); they are the
+actions `approve-ai-draft' chooses from, in order."
+  (seq-filter (lambda (action) (approve-ai-action-applies-p action here))
+              (approve-ai-actions-here)))
 
 ;;;###autoload
 (defun approve-ai-run-action (name &optional edit here)
@@ -574,7 +686,8 @@ here.  With EDIT, interactively the prefix argument, or when the
 action has :edit, the prompt shows first in an input buffer, to
 edit; \\<approve-input-mode-map>\\[approve-input-commit] sends it.  HERE, a place
 `approve-ai-here' returned, runs it there instead of at point: an
-answer's buffer asks again so (decision D72)."
+answer's buffer asks again so (decision D72), and an input drafts
+so, with its own place (`approve-ai-draft-here', decision D73)."
   (interactive (list (approve-ai--read-action) current-prefix-arg))
   (approve-ai--check)
   (let* ((action (or (approve-ai--action name)
@@ -582,7 +695,7 @@ answer's buffer asks again so (decision D72)."
          (at-point (null here))
          (here (or here (approve-ai-here))))
     (unless (approve-ai-action-applies-p action here)
-      (user-error "%s" (approve-ai--why-not action)))
+      (user-error "%s" (approve-ai--why-not action here)))
     (when (approve-ai--make-way (plist-get action :label))
       (pcase-let* ((`(,prompt . ,texts) (approve-ai--text (plist-get action :prompt) here))
                    (`(,system . ,texts) (approve-ai--text (plist-get action :system) here texts)))
@@ -641,9 +754,9 @@ With a prefix argument EDIT, show its prompt to edit first." name))
 (defun approve-ai--menu-suffixes (at-point)
   "Return the AI menu's suffixes, of the actions at point when AT-POINT.
 Else those of the actions on the pull request.  An action that
-doesn't apply at point is dimmed.  With no action at all, the first
-group says where they go."
-  (let ((actions (approve-ai-actions-here)))
+doesn't apply at point is dimmed; drafts are left out (decision D73).
+With no action at all, the first group says where they go."
+  (let ((actions (seq-remove #'approve-ai-input-action-p (approve-ai-actions-here))))
     (transient-parse-suffixes
      'approve-ai-menu
      (if (and at-point (null actions))

@@ -627,6 +627,57 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   the need; until then the plainest version of each, which is also
   the easiest to change.
 
+** D73 Drafts: C-c C-g in an input runs the user's action for its kind
+- Status :: accepted (2026-12-19, by the author, with [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s task
+  "Drafts in input buffers").
+- Decision ::
+  - Approve ships no draft, as for asking ([[*D72 Ask: a {question} slot, and an answer's buffer that links to the diff][D72]]): it ships what one
+    needs.  A draft is an action of =approve-ai-actions= ([[*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]])
+    whose =:when= names kinds of input (=approve-ai-input-kinds=):
+    =review-body=, =comment=, =reply=, =edit=, =conversation=,
+    =title=, =description=, =merge-message=, =auto-merge-message=,
+    =close-comment=, =reopen-comment=, =commit-suggestions=.  A kind
+    is the first element of the input's target.  An action whose
+    =:output= is =input=, or whose prompt has ={text}=, is a draft
+    for every input.  The review's body from the pending comments is
+    a line:
+    =(body :when review-body :prompt "Sum up my comments:\n\n{pending-review}")=.
+  - =C-c C-g= (=approve-ai-draft=) in an input runs the draft that
+    applies to it; with several it asks which, with none it says so
+    and names =approve-ai-actions=.  =C-u C-c C-g= shows the prompt to
+    edit first.  The key, and its hint in the input's header line,
+    are there only with an AI set and a draft for the input.  Drafts
+    are left out of the AI menu (=I=), and actions of the menu don't
+    apply in an input.  Inputs of a new pull request come with the
+    author's side.
+  - ={text}= is what the input says, the region's when one is active.
+    An input's place has the slots of what it is on: ={lines}= for a
+    comment on lines, ={thread}= for a reply, ={file}= for a comment,
+    and ={at-point}= for any of them.
+  - The answer goes to the =input= output, a draft's by default: once
+    it is done, it replaces the text, or the region, as one change
+    that undo takes back.  It doesn't stream.  The input stays the
+    user's to type in meanwhile; what they type before it is done
+    comes back with undo.  Its header line says what runs, with the
+    AI and the time (=✦ Draft the body · claude · 0:12=).  A title
+    takes the answer's first line.  An input closed first puts the
+    answer in the kill ring.
+  - =approve-ai-attribution= (D68), empty by default, ends a draft
+    after a blank line when set, unless the text has it already; a
+    title never gets it.  Nothing is sent: =C-c C-c= sends, as for
+    any text.
+  - The input layer offers what other modules add to an input:
+    =approve-input-purpose= (what the text is for),
+    =approve-input-header-line-functions= and
+    =approve-input-hint-functions=.
+- Why :: The author's answers: no default draft, the actions' own
+  registry with =:when= naming the input, and the answer put in once
+  it is done, the easiest way, rather than streamed at point as the
+  draft mockup had it.  One registry keeps one way to write a prompt,
+  and the slots work in both places.  Putting the answer in at once
+  keeps the user's typing and the AI's text apart, with undo between
+  them.
+
 * UI
 ** D04 Buffers are magit-section trees built from section hooks
 - Status :: accepted (project.org)

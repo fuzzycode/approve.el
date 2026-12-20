@@ -872,12 +872,17 @@ The reviewer's side:
       replaces the last; a follow-up with the earlier exchange, and
       more kinds of links, wait for use to show the need
       (2026-12-19).
-- [ ] Drafts in input buffers: a key in every input that drafts its
-      text, or rewrites what is there, from what the input is for; the
-      review's body from the pending comments first (=S=).  The draft is
-      the buffer's text, undone with =C-/=, sent with =C-c C-c=;
-      =approve-ai-attribution= ends it when set (D68).  Its key is
-      =C-c C-g= (D68).
+- [X] Drafts in input buffers ([[file:decisions.org::*D73 Drafts: C-c C-g in an input runs the user's action for its kind][D73]]): no draft of Approve's own; a
+      draft is the user's action whose =:when= names kinds of input
+      (=review-body=, =reply=, =comment=…), its answer the =input=
+      output.  =C-c C-g= in an input runs the one for it (asks which
+      among several; =C-u= edits the prompt first), only with an AI
+      set.  ={text}= is what the input says (the region's), and the
+      input's lines, thread or file fill the slots of what it is on.
+      Once done, the answer replaces the text (or the region) as one
+      change =C-/= undoes, sent with =C-c C-c=; the header line says
+      what runs meanwhile.  =approve-ai-attribution= ends it when set
+      (D68) (2026-12-19).
 - [ ] The pull request summed up: a section after the description, on
       command, or every time for a user who puts it on
       =approve-pr-sections-hook=, kept for the session for each head
