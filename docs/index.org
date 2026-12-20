@@ -417,6 +417,11 @@ task only needs the files it touches.
   the answer replaces it, once done, as one change undo takes back.
   The input layer gained hooks for its header line and key hints, and
   =approve-input-purpose=.
+- Summed up, the same day ([[file:decisions.org::*D74 Summed up: a section and an order of the diff as outputs, :auto to run on load][D74]]): two outputs for the user's
+  actions, =section= (the answer after the description, kept with
+  its head commit) and =order= (the diff's files in the order the
+  answer names), and =:auto t= to run an action once for each head
+  commit when the pull request loads.
 
 * Reading order
 | File             | What it holds                                                  | Read it when                     |

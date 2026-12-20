@@ -883,11 +883,15 @@ The reviewer's side:
       change =C-/= undoes, sent with =C-c C-c=; the header line says
       what runs meanwhile.  =approve-ai-attribution= ends it when set
       (D68) (2026-12-19).
-- [ ] The pull request summed up: a section after the description, on
-      command, or every time for a user who puts it on
-      =approve-pr-sections-hook=, kept for the session for each head
-      commit; and an order of the diff's files to review them in, among
-      =approve-diff-orders= ([[file:decisions.org::*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]).
+- [X] The pull request summed up ([[file:decisions.org::*D74 Summed up: a section and an order of the diff as outputs, :auto to run on load][D74]]): no summary of Approve's
+      own; two outputs for the user's actions.  =section= shows the
+      answer after the description, one section for each action, with
+      markdown's faces and its paths as buttons to the diff, kept for
+      the session with its head commit (=outdated= after a push).
+      =order= puts the diff's files in the order the answer names
+      them, an order of =approve-diff-orders= ([[file:decisions.org::*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]) used at once.
+      =:auto t= runs an action on its own once for each head commit,
+      when the pull request has loaded (2026-12-19).
 - [ ] Proposed comments (D68): kept in the session until the user
       accepts or drops each, =]a= =[a= from one to the next, accepted one
       at a time by default, and a command that accepts many at once, as

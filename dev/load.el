@@ -102,7 +102,16 @@
             (unless (and (file-exists-p compiled)
                          (not (file-newer-than-file-p source compiled)))
               (push name uncompiled)))
-          (load (expand-file-name name lisp) nil t))))
+          (load (expand-file-name name lisp) nil t)
+          ;; Its options still at their default take the new one now,
+          ;; before the modules after it add to them (approve.el puts
+          ;; its sections on the sections hook).
+          (dolist (symbol defaults)
+            (when (equal (file-name-base (or (symbol-file symbol 'defvar) "")) name)
+              (setq defaults (delq symbol defaults))
+              (let ((value (eval (car (get symbol 'standard-value)) t)))
+                (unless (equal (symbol-value symbol) value)
+                  (funcall (or (get symbol 'custom-set) #'set-default) symbol value))))))))
     (dolist (symbol defaults)
       (let ((value (eval (car (get symbol 'standard-value)) t)))
         (unless (equal (symbol-value symbol) value)

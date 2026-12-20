@@ -12,6 +12,7 @@
 (require 'buttercup)
 (require 'approve)
 (require 'approve-ai-actions)
+(require 'approve-ai-section)
 (require 'approve-dev)
 (require 'approve-test-helpers "helpers")
 
@@ -528,6 +529,67 @@ LOG is a cons whose car holds the requests it was given, newest first."
         (expect (member (list state "I" '(menu-item "" approve-ai-menu :filter approve-with-ai))
                         bound)
                 :to-be-truthy)))))
+
+(describe "Actions with :auto"
+  (it "run once the pull request has loaded, once for each head commit"
+    (approve-test-with-fixture "medium"
+      (let* ((recorder (test-ai-actions--recorder "A summary."))
+             (approve-clone-directories nil)
+             (approve-ai-backend (car recorder))
+             (approve-ai-actions-by-repository nil)
+             (approve-ai-actions '((summary :label "Summary" :output section :auto t
+                                            :prompt "Sum up {title}")))
+             (buffer (approve-test-open-pr "medium")))
+        (unwind-protect
+            (with-current-buffer buffer
+              (approve-test-wait-for
+               (lambda () (equal (plist-get (approve-ai-section-answer 'summary) :status) 'done)))
+              (expect (length (car (cdr recorder))) :to-be 1)
+              (expect (plist-get (car (car (cdr recorder))) :prompt)
+                      :to-match "\\`Sum up ")
+              (approve-pr-redraw)
+              (expect (length (car (cdr recorder))) :to-be 1)
+              ;; A new head: as if g loaded a push.
+              (approve-session-map-put :ai-auto 'summary "an older head")
+              (approve-pr-redraw)
+              (expect (length (car (cdr recorder))) :to-be 2))
+          (kill-buffer buffer)))))
+
+  (it "run one at a time, in order, and not while another request runs"
+    (test-ai-actions--with-medium
+      (let* ((log (list nil))
+             (approve-ai-backend (lambda (request) (push request (car log)) #'ignore))
+             (approve-ai-actions '((one :label "One" :output section :auto t :prompt "1")
+                                   (two :label "Two" :output section :auto t :prompt "2"))))
+        (approve-ai-run-auto)
+        (approve-ai-run-auto)
+        (expect (mapcar (lambda (request) (plist-get request :prompt)) (car log))
+                :to-equal '("1"))
+        (funcall (plist-get (car (car log)) :on-done) "Done.")
+        (approve-ai-run-auto)
+        (expect (mapcar (lambda (request) (plist-get request :prompt)) (car log))
+                :to-equal '("2" "1"))
+        (approve-ai-stop))))
+
+  (it "run only on the pull request, asking nothing, and only with :auto"
+    (expect (approve-ai-auto-p '(:prompt "{title}" :auto t)) :to-be-truthy)
+    (expect (approve-ai-auto-p '(:prompt "{at-point}" :auto t)) :to-be-truthy)
+    (expect (approve-ai-auto-p '(:prompt "{title}")) :not :to-be-truthy)
+    (expect (approve-ai-auto-p '(:prompt "{lines}" :auto t)) :not :to-be-truthy)
+    (expect (approve-ai-auto-p '(:prompt "{question} {title}" :auto t)) :not :to-be-truthy)
+    (expect (approve-ai-auto-p '(:prompt "x" :system "{question}" :auto t)) :not :to-be-truthy)
+    (expect (approve-ai-auto-p '(:prompt "x" :when review-body :auto t)) :not :to-be-truthy))
+
+  (it "don't run until the pull request has loaded, nor without an AI"
+    (test-ai-actions--with-medium
+      (let ((approve-ai-actions '((one :label "One" :output section :auto t :prompt "1"))))
+        (spy-on 'approve-ai--send)
+        (let ((approve-ai-backend nil))
+          (approve-ai-run-auto))
+        (let ((approve-ai-backend "claude -p"))
+          (spy-on 'approve-pr-loading-p :and-return-value t)
+          (approve-ai-run-auto))
+        (expect 'approve-ai--send :not :to-have-been-called)))))
 
 (provide 'test-approve-ai-actions)
 

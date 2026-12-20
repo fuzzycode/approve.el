@@ -95,7 +95,11 @@ puts it back, before the diff:
 
   (approve-add-section-hook \\='approve-pr-sections-hook
                             #\\='approve-insert-files-section
-                            #\\='approve-insert-diff-section)"
+                            #\\='approve-insert-diff-section)
+
+approve.el adds `approve-insert-ai-sections' after the description:
+with an AI set, the sections of its answers (decision D74).  Keep
+it in a list of your own to see them."
   :type 'hook
   :group 'approve)
 

@@ -1434,7 +1434,8 @@ Nothing about AI shows until the user sets a backend ([[file:decisions.org::*D68
 =I= opens a menu of the user's AI actions, on what is at point or on the
 pull request (also from the dispatch); =C-c C-g= in an input buffer drafts its text; and the PR
 buffer shows what the user asks for: an answer in a buffer of its own,
-a summary section, proposed comments under their lines (=]a= =[a= from
+a section after the description, the diff in the order an answer
+names, proposed comments under their lines (=]a= =[a= from
 one to the next).  Proposals stay in the session until the user
 accepts or drops each; one at a time by default, and a command accepts
 many at once.  What an AI wrote looks apart from what people wrote (a
@@ -1616,6 +1617,56 @@ Once it is done, in place of the text:
   it says so.  =C-u C-c C-g= shows the prompt to edit first.  The key
   and its hint are there only with an AI set and a draft for the
   input; drafts are not in the AI menu.
+
+** The pull request summed up
+An action whose =:output= is =section= shows its answer in a section of
+the PR buffer, after the description; one whose =:output= is =order=
+puts the diff's files in the order its answer names them ([[file:decisions.org::*D74 Summed up: a section and an order of the diff as outputs, :auto to run on load][D74]]).
+With =:auto t=, an action runs on its own once for each head commit,
+when the pull request has loaded.  Approve ships neither: a summary
+and a review order of the user's, every time:
+
+#+begin_src emacs-lisp
+(setopt approve-ai-actions
+        '((summary :key "s" :label "Summary" :output section :auto t
+                   :prompt "Sum up this pull request:\n\n{pull-request}")
+          (review :key "o" :label "Review order" :output order :auto t
+                  :prompt "The paths, one a line, in the order to review them:\n\n{diff}")))
+#+end_src
+
+#+begin_example
+ ▸ Description · edited                                                       e edit
+ ▾ ✦ Summary · claude · 0:12 · for e5f6a7b
+   Retries with exponential back-off for `approve-api-graphql`: a new option,
+   `approve-api-retries`, and a retry on 502 answers and timeouts.
+
+   ## Worth a look
+
+   - The retry on a timeout has no limit: lisp/approve-api.el:93
+                                          ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾  RET: line 93 in the diff
+   - `approve-api-retries` is read but never defined
+
+ ▸ Checks (9)  ◐ 7 passed · 1 failed · 1 running
+ …
+ ▾ Diff (3)                              order: review · 0/3 viewed
+ ▸ lisp/approve-api.el            (the files the answer named, in its order)
+ ▸ lisp/approve-api-queue.el
+ ▸ tests/test-approve-api.el      (then the others, in GitHub's order)
+#+end_example
+
+- The section streams in; its heading says how it went (=writing…=,
+  the time it took, =failed=, =stopped after 0:12=) and the head commit
+  it was asked for, =outdated= after a push until the action runs
+  again.  The markdown keeps its markup, in =gfm-mode='s faces; the
+  paths of the pull request's files are buttons to the diff.  Each
+  action has one section, its last answer, kept for the session.
+- The order is named after the action, among =approve-diff-orders=:
+  the diff goes in it once the answer is done, and =s= in the filter
+  menu (~=~) goes on to the next.  An answer that names no file says
+  so.
+- An =:auto= action runs when nothing else runs, one at a time, never
+  asking; =g= after a push runs it again for the new head.  An action
+  on what is at point, or with a ={question}=, never runs on its own.
 
 * Eldoc
 Extended information about the thing at point comes in two tiers, from one

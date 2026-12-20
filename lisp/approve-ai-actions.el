@@ -64,6 +64,11 @@
 ;;   (body :when review-body
 ;;         :prompt "Sum up my comments:\n\n{pending-review}\n\n{text}")
 ;;
+;; An action with :auto runs on its own, once for each head commit
+;; of a pull request, when it has loaded (decision D74): with the
+;; `section' output, a summary after the description, or with the
+;; `order' output, the diff's files in the order the AI names them.
+;;
 ;; Layer rules: an AI module, at the top (docs/architecture.org,
 ;; "Layers").  It reads the store through approve-text.el, point
 ;; through approve-context.el and approve-nav.el, and asks the AI
@@ -76,6 +81,7 @@
 (require 'subr-x)
 (require 'transient)
 (require 'approve-faces)
+(require 'approve-log)
 (require 'approve-model)
 (require 'approve-context)
 (require 'approve-pr)
@@ -86,8 +92,10 @@
 (require 'approve-ai)
 (require 'approve-ai-buffer)
 
-;; The `input' output, with the drafts' command that loads it.
+;; The outputs of their own modules, loaded when an answer first goes there.
 (autoload 'approve-ai-draft-output "approve-ai-draft")
+(autoload 'approve-ai-section-output "approve-ai-section")
+(autoload 'approve-ai-order-output "approve-ai-order")
 
 ;;; Options
 
@@ -119,16 +127,24 @@ NAME is a symbol.  PROPERTIES is a plist:
   :system  the instructions, in place of `approve-ai-system-prompt':
            a string with slots, a function or a variable, as :prompt
   :edit    non-nil to show the prompt to edit before it goes, always
+  :auto    non-nil to run it on its own, once for each head commit
+           of a pull request: when it has loaded, and again when
+           \\<approve-pr-mode-map>\\[approve-pr-refresh] loads a new head.  Only an action that applies
+           anywhere and asks no {question}, only when no request
+           runs, and without the prompt to edit (decision D74)
 
-Approve ships none: they are yours (decisions D71, D73).  To ask
-whether the lines at point are tested, and to draft the review's
-body from your comments:
+Approve ships none: they are yours (decisions D71, D73, D74).  To
+ask whether the lines at point are tested, to draft the review's
+body from your comments, and to sum up each pull request as it
+loads:
 
   (setopt approve-ai-actions
           \\='((tested :key \"t\" :label \"Is this tested?\"
                      :prompt \"Which tests cover these lines?\\n\\n{lines}\")
             (body :label \"Draft the body\" :when review-body
-                  :prompt \"Sum up my comments:\\n\\n{pending-review}\")))"
+                  :prompt \"Sum up my comments:\\n\\n{pending-review}\")
+            (summary :key \"s\" :label \"Summary\" :output section :auto t
+                     :prompt \"Sum up this pull request:\\n\\n{pull-request}\")))"
   :type '(alist :key-type (symbol :tag "Name")
                 :value-type (plist :key-type symbol :value-type sexp
                                    :options ((:label string)
@@ -137,7 +153,8 @@ body from your comments:
                                              (:when sexp)
                                              (:output (choice symbol function))
                                              (:system (choice string function variable))
-                                             (:edit boolean))))
+                                             (:edit boolean)
+                                             (:auto boolean))))
   :group 'approve-ai)
 
 (defcustom approve-ai-actions-by-repository nil
@@ -225,7 +242,9 @@ read from a file each time a prompt has it:
 
 (defcustom approve-ai-outputs
   '((buffer . approve-ai-buffer-output)
-    (input . approve-ai-draft-output))
+    (input . approve-ai-draft-output)
+    (section . approve-ai-section-output)
+    (order . approve-ai-order-output))
   "Where an action's answer goes: an alist of (NAME . FUNCTION).
 An action names one in its :output (`approve-ai-actions').  FUNCTION
 is called in the pull request's buffer as the request goes, with a
@@ -244,8 +263,10 @@ each is called in the pull request's buffer:
 
 None of them sends anything to GitHub (decision D68).  `buffer'
 shows the answer in a buffer of its own; `input' makes it the text
-of the input a draft is for (decision D73).  To copy it when it is
-done:
+of the input a draft is for (decision D73); `section' shows it in a
+section of the PR buffer, after the description, and `order' puts
+the diff's files in the order it names them (decision D74).  To copy
+it when it is done:
 
   (defun my-approve-ai-copy (_start)
     (list :on-done (lambda (answer) (kill-new answer))))
@@ -706,6 +727,60 @@ so, with its own place (`approve-ai-draft-here', decision D73)."
         (if (or edit (plist-get action :edit))
             (approve-ai--edit action here prompt system texts)
           (approve-ai--send action here prompt system texts))))))
+
+;;; Actions that run on their own (:auto)
+
+(defconst approve-ai--auto-place '(:context nil)
+  "The place an :auto action runs on: none at point, the pull request.")
+
+(defun approve-ai--asks-p (action)
+  "Return non-nil if ACTION's prompt or instructions ask a {question}."
+  (seq-some (lambda (value)
+              (let ((template (approve-ai--template value)))
+                (and (stringp template)
+                     (assq 'question (approve-ai--slots-in template)))))
+            (list (plist-get action :prompt) (plist-get action :system))))
+
+(defun approve-ai-auto-p (action)
+  "Return non-nil if ACTION runs on its own (decision D74).
+That is one with :auto that applies anywhere, the pull request, and
+asks no {question}."
+  (and (plist-get action :auto)
+       (approve-ai-action-applies-p action approve-ai--auto-place)
+       (not (approve-ai--asks-p action))))
+
+(defun approve-ai-run-auto ()
+  "Run the next action that runs on its own and hasn't for this head.
+Those are the actions of `approve-ai-actions' with :auto
+\(`approve-ai-auto-p'), each once for each head commit of the pull
+request, in their order, one at a time (decision D74).  It does
+nothing until the pull request has loaded, without an AI, or while
+a request runs: a later redraw tries again.  A failure is logged.
+For `approve-pr-redraw-hook', where approve.el puts it."
+  (when (and (derived-mode-p 'approve-pr-mode)
+             approve-ai-backend
+             (approve-model-root-ref)
+             (not (approve-pr-loading-p))
+             (not (approve-session-get :fatal))
+             (not (approve-ai-running)))
+    (when-let* ((head (approve-pr-field 'headRefOid))
+                (action (seq-find (lambda (action)
+                                    (and (approve-ai-auto-p action)
+                                         (not (equal (approve-session-map-get
+                                                      :ai-auto (plist-get action :name))
+                                                     head))))
+                                  (approve-ai-actions-here))))
+      (approve-session-map-put :ai-auto (plist-get action :name) head)
+      (condition-case-unless-debug err
+          (pcase-let* ((here approve-ai--auto-place)
+                       (`(,prompt . ,texts) (approve-ai--text (plist-get action :prompt) here))
+                       (`(,system . ,texts) (approve-ai--text (plist-get action :system)
+                                                              here texts)))
+            (when prompt
+              (approve-ai--send action here prompt system texts)))
+        (error
+         (approve-log-condition (format "The AI action %s, on its own" (plist-get action :name))
+                                err))))))
 
 (defun approve-ai--menu-edit-p ()
   "Return non-nil if the AI menu's -e is on, for the action run from it."

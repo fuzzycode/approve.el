@@ -74,6 +74,12 @@
 :diff-order  the name of the order of `approve-diff-orders' the
            diff's files are in, or nil for `approve-diff-order'
            (approve-filter.el, decision D58)
+:ai-sections  the AI's answers of the `section' output, an alist of
+           action → answer (approve-ai-section.el, decision D74)
+:ai-orders  the diff's orders the AI's answers named, an alist of
+           action → order (approve-ai-order.el)
+:ai-auto   the actions with :auto run, an alist of action → the
+           head commit they last ran for (approve-ai-actions.el)
 Read and change it with `approve-session-get' and friends; they use
 the session of `approve-model-owner-buffer'.")
 

@@ -47,6 +47,7 @@
 
 ;;; Code:
 
+(require 'cl-lib)
 (require 'seq)
 (require 'subr-x)
 (require 'markdown-mode)
@@ -175,29 +176,57 @@ Group 1 is the path, 2 the first line.")
             table))))))
 
 (defun approve-ai-buffer--link (buffer)
-  "Make buttons of the paths in BUFFER that are files of its pull request.
-A path with a line goes to the line in the diff; one without, to
-the file's diff."
+  "Make buttons of the paths in BUFFER's answer that are files of its pull request."
   (when (buffer-live-p buffer)
     (with-current-buffer buffer
-      (when-let* ((paths (approve-ai-buffer--paths (plist-get approve-ai-buffer--answer :source))))
-        (save-excursion
-          (goto-char (point-min))
-          (let ((case-fold-search nil))
-            (while (re-search-forward approve-ai-buffer--path-regexp nil t)
-              (let ((path (match-string-no-properties 1)))
-                (when (gethash path paths)
-                  (make-button (match-beginning 1) (match-end 0)
-                               :type 'approve-ai-buffer-location
-                               'approve-path path
-                               'approve-line (and (match-beginning 2)
-                                                  (string-to-number (match-string 2)))))))))))))
+      (approve-ai-buffer-link-paths (point-min) (point-max)
+                                    (plist-get approve-ai-buffer--answer :source)))))
+
+(defun approve-ai-buffer-link-paths (start end source &optional text)
+  "Make buttons of the paths from START to END that are files of SOURCE's PR.
+SOURCE is the pull request's buffer.  A path with a line, such as
+a.el:42, goes to the line in its diff there; one without, to the
+file's diff.  Other paths stay text.  With TEXT, the buttons are
+text properties, for a buffer that is drawn again from scratch,
+such as a PR buffer; else overlays, which font-lock leaves alone."
+  (when-let* ((paths (approve-ai-buffer--paths source)))
+    (save-excursion
+      (goto-char start)
+      (let ((case-fold-search nil)
+            (end (copy-marker end)))
+        (while (re-search-forward approve-ai-buffer--path-regexp end t)
+          (let ((path (match-string-no-properties 1)))
+            (when (gethash path paths)
+              (funcall (if text #'make-text-button #'make-button)
+                       (match-beginning 1) (match-end 0)
+                       :type 'approve-ai-buffer-location
+                       'approve-source source
+                       'approve-path path
+                       'approve-line (and (match-beginning 2)
+                                          (string-to-number (match-string 2)))))))
+        (set-marker end nil)))))
+
+(defun approve-ai-buffer-paths (text source)
+  "Return the paths of the files of SOURCE's pull request that TEXT names.
+They are in the order TEXT first names them, each once.  SOURCE is
+the pull request's buffer.  A path is found as the buttons of
+`approve-ai-buffer-link-paths' are, with a line or not."
+  (when-let* ((paths (approve-ai-buffer--paths source)))
+    (let ((case-fold-search nil)
+          (start 0)
+          (found nil))
+      (while (string-match approve-ai-buffer--path-regexp text start)
+        (let ((path (match-string-no-properties 1 text)))
+          (when (gethash path paths)
+            (cl-pushnew path found :test #'equal)))
+        (setq start (max (match-end 0) (1+ start))))
+      (nreverse found))))
 
 (defun approve-ai-buffer--follow (button)
   "Go to BUTTON's path and line in the diff of the pull request.
 The line when the diff shows it, else the file's diff
 \(`approve-nav-goto-diff-line')."
-  (let ((source (plist-get approve-ai-buffer--answer :source))
+  (let ((source (button-get button 'approve-source))
         (path (button-get button 'approve-path))
         (line (button-get button 'approve-line)))
     (unless (buffer-live-p source)

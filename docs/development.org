@@ -262,5 +262,8 @@ repository: commands under development, spikes, recording fixtures.
   buffer tries them there alone; ={question}= reads the minibuffer, so
   a test binds =read-string=.  A draft (D73) needs the backend set
   globally, as =C-c C-g= is bound in the input, not the PR buffer; a
-  test calls =approve-ai-draft= in the input instead.
+  test calls =approve-ai-draft= in the input instead.  An =:auto=
+  action runs after a redraw once the PR has loaded (D74): a test
+  opens the PR with the backend and the action bound, or calls
+  =approve-ai-run-auto=.
 - Altair or =verb= (see approve-old's =graphql.org=) for trying queries by hand.

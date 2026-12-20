@@ -678,6 +678,56 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   keeps the user's typing and the AI's text apart, with undo between
   them.
 
+** D74 Summed up: a section and an order of the diff as outputs, :auto to run on load
+- Status :: accepted (2026-12-19, by the author, with [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s task
+  "The pull request summed up").
+- Decision ::
+  - Approve ships no summary and no order, as for asking and drafts
+    ([[*D72 Ask: a {question} slot, and an answer's buffer that links to the diff][D72]], [[*D73 Drafts: C-c C-g in an input runs the user's action for its kind][D73]]): it ships two outputs of =approve-ai-outputs= ([[*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]])
+    and a property of actions.
+  - =section=: the answer in a section of the PR buffer, after the
+    description, one for each action, in the order of
+    =approve-ai-actions=.  Its heading names the action, the AI, how it
+    went and the head commit it was asked for: =✦ Summary · claude ·
+    0:42 · for e5f6a7b=, with =outdated= when that is no longer the
+    head.  It streams in, the PR buffer redrawing as it comes.  The
+    AI's markdown shows with =gfm-mode='s faces, its markup kept,
+    fontified locally; the paths of the pull request's files in it are
+    buttons to the diff, as in an answer's buffer (D72).  The last
+    answer of each action is kept for the session (=:ai-sections=).
+    =approve.el= puts =approve-insert-ai-sections= on
+    =approve-pr-sections-hook=, after the description, as forge adds
+    its sections to Magit's; it draws only with an AI set.
+  - =order=: the paths of the pull request's files the answer names,
+    in the order it first names them, are an order of
+    =approve-diff-orders= ([[*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]) named after the action; the files
+    it doesn't name come after, in GitHub's order.  When the answer
+    is done, the diff goes in that order at once, and the diff's
+    heading says so (=order: review=); =s= in the filter menu (~=~)
+    goes on to the next.  An
+    answer that names no file says so and changes nothing.  The order
+    is kept for the session with its head commit (=:ai-orders=).
+  - =:auto t= on an action runs it on its own, once for each head
+    commit of a pull request: once it has loaded, and again when =g=
+    loads a new head.  Only an action that applies anywhere and asks
+    no ={question}=; one at a time, in the order of the actions, and
+    only when no request runs, so it never asks to stop one; without
+    the prompt to edit.  It runs after a redraw
+    (=approve-pr-redraw-hook=), so the next one starts when the one
+    before redraws its section.  The heads they ran for are kept for
+    the session (=:ai-auto=); a failure is logged.  Setting =:auto=
+    is the setup [[*D68 AI is the user's to plug in; it publishes nothing on its own][D68]] asks for: nothing runs by accident.
+  - A summary each pull request gets as it loads, and an order to
+    review it in:
+    =(summary :label "Summary" :output section :auto t :prompt "Sum up:\n\n{pull-request}")=,
+    =(review :label "Review order" :output order :auto t :prompt "The paths in the order to review them:\n\n{diff}")=.
+- Why :: The author's answers: no default action, =:auto= on the
+  action rather than a function on the sections hook, markdown's
+  faces locally rather than GitHub's rendering (no request, and it
+  works as the answer streams in), and the order used at once.  Two
+  outputs keep one way to write an action: a summary and an order are
+  two actions, each with its own prompt.
+
 * UI
 ** D04 Buffers are magit-section trees built from section hooks
 - Status :: accepted (project.org)

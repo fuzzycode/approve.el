@@ -127,6 +127,8 @@ Marks: <span class="tag set">settled</span> is decided (D68), <span class="tag">
     buffer links its paths to the diff, asks again (<code>a</code>) and copies (<code>y</code>).</li>
   <li><b>Drafts are the user's actions too</b> (D73, done): <code>:when</code> names kinds of input,
     <code>C-c C-g</code> runs the one for the input, and the answer replaces its text once it is done.</li>
+  <li><b>Summed up by the user's actions</b> (D74, done): the <code>section</code> and <code>order</code> outputs,
+    and <code>:auto t</code> to run an action on its own once for each head commit.</li>
 </ul>
 </div>
 </section>
@@ -295,7 +297,7 @@ short too:</p>
 
 <!-- ================================================================== -->
 <section class="shot" id="outputs">
-<h2>Where answers go <span class="tag">proposal</span> <span class="tag set">buffer, input and functions done · D71, D73</span> <span class="ref">the outputs · approve-ai-outputs</span></h2>
+<h2>Where answers go <span class="tag">proposal</span> <span class="tag set">buffer, input, section, order and functions done · D71, D73, D74</span> <span class="ref">the outputs · approve-ai-outputs</span></h2>
 <p>Each one is a place Approve already has. None of them is on GitHub: an answer reaches GitHub only when the user
 sends it. They are a registry, <code>approve-ai-outputs</code>: a function called as the request goes, which returns
 the answer's callbacks (<code>:on-text :on-done :on-error :on-stop</code>). An action names one, or gives its own
@@ -303,7 +305,7 @@ function: <code>(lambda (_) (list :on-done #'kill-new))</code> copies the answer
 <table class="keys">
   <tr><th>Output</th><th>Where the answer lands</th><th>It reaches GitHub when</th></tr>
   <tr><td><code>buffer</code> <span class="tag set">done</span></td><td>A buffer of its own, <code>*approve-ai: fuzzycode/approve#1234*</code>, streamed, read-only, in markdown, beside the PR buffer, which keeps the focus. A new answer replaces the last. The default.</td><td>never</td></tr>
-  <tr><td><code>section</code></td><td>A section of the PR buffer, folded, kept for the session for each head commit.</td><td>never</td></tr>
+  <tr><td><code>section</code></td><td>A section of the PR buffer, after the description, kept for the session with its head commit.</td><td>never</td></tr>
   <tr><td><code>input</code></td><td>The text of an input buffer: a reply, the review's body, the description, a merge's message.</td><td>the user's <code>C-c C-c</code></td></tr>
   <tr><td><code>proposals</code></td><td>Proposed comments under their lines in the diff, kept in the session.</td><td>the user accepts one, then submits (<code>S</code>)</td></tr>
   <tr><td><code>order</code></td><td>An order of the diff's files, one of <code>approve-diff-orders</code> (D58).</td><td>never</td></tr>
@@ -446,12 +448,18 @@ it, and <code>C-c C-c</code> sends it, as any text. The key is free in <code>gfm
 
 <!-- ================================================================== -->
 <section class="shot" id="summary">
-<h2>The pull request summed up <span class="tag">proposal</span> <span class="ref">outputs section and order</span></h2>
-<p><code>s</code> in the AI menu sums up the pull request in a section of its own, after the description. A user
-who wants it every time puts <code>approve-ai-insert-summary-section</code> on <code>approve-pr-sections-hook</code>,
-and then the section asks for the summary when the PR loads. That is running by setup, not by accident (D68).
-The section is kept for the session for each head commit, so <code>g</code> doesn't ask again until there is a new
-push.</p>
+<h2>The pull request summed up <span class="tag set">done · D74</span> <span class="ref">approve-ai-section.el · approve-ai-order.el · :auto · in ui.org, "The pull request summed up"</span></h2>
+<p>Approve ships no summary: an action of the user's with <code>:output section</code> shows its answer in a
+section of its own, after the description, and <code>:auto t</code> runs it once the pull request has loaded, once
+for each head commit. That is running by setup, not by accident (D68). The section is kept for the session with
+the head commit it was asked for, so <code>g</code> doesn't ask again until there is a new push; until then an
+older one says <i>outdated</i>. The markdown keeps its markup, in <code>gfm-mode</code>'s faces, and its paths are
+buttons to the diff.</p>
+<pre class="code">(setopt approve-ai-actions
+        '((summary :key "s" :label "Summary" :output section :auto t
+                   :prompt "Sum up this pull request:\n\n{pull-request}")
+          (review :key "o" :label "Review order" :output order :auto t
+                  :prompt "The paths, one a line, in the order to review them:\n\n{diff}")))</pre>
 
 <div class="emacs" style="max-width:900px">
 <div class="win">
@@ -461,17 +469,16 @@ push.</p>
 <div class="sb"><p>  Adds exponential back-off to <span class="code">approve-api-graphql</span>. …</p></div>
 </div>
 <div class="s">
-<p class="hd"><span class="tog"></span> <span class="ai">✦</span> <span class="h">Summary</span> <span class="d">· claude · for</span> <span class="m">e5f6a7b</span>                                            <span class="k">I s</span> <span class="d">again</span></p>
+<p class="hd"><span class="tog"></span> <span class="ai">✦</span> <span class="h">Summary</span> <span class="d">· claude · 0:12 · for</span> <span class="m">e5f6a7b</span></p>
 <div class="sb">
-<p>  Retries with exponential back-off for <span class="code">approve-api-graphql</span>: a new option,</p>
-<p>  <span class="code">approve-api-retries</span>, and a retry on 502 answers and timeouts.</p>
+<p>  Retries with exponential back-off for <span class="code">`approve-api-graphql`</span>: a new option,</p>
+<p>  <span class="code">`approve-api-retries`</span>, and a retry on 502 answers and timeouts.</p>
 <p></p>
-<p>  <span class="b">Worth a look</span></p>
-<p>  · The retry on a timeout has no limit                <span class="link">lisp/approve-api.el:93</span></p>
-<p>  · <span class="code">approve-api-retries</span> is read but never defined      <span class="link">lisp/approve-api.el:42</span></p>
-<p>  · The tests cover 502, not timeouts                  <span class="link">tests/test-approve-api.el</span></p>
+<p>  <span class="b">## Worth a look</span></p>
 <p></p>
-<p>  <span class="b">Read in this order</span>  approve-api.el, approve-api-queue.el, the tests      <span class="k">I o</span> <span class="d">sort the diff so</span></p>
+<p>  - The retry on a timeout has no limit: <span class="link">lisp/approve-api.el:93</span></p>
+<p>  - <span class="code">`approve-api-retries`</span> is read but never defined: <span class="link">lisp/approve-api.el:42</span></p>
+<p>  - The tests cover 502, not timeouts: <span class="link">tests/test-approve-api.el</span></p>
 </div>
 </div>
 <p>▸ <span class="h">Checks</span> (9)      <span class="wa"><i data-i="check-pending">◐</i></span> <span class="ok">7 passed</span> <span class="d">·</span> <span class="er">1 failed</span> <span class="d">·</span> <span class="wa">1 running</span></p>
@@ -481,9 +488,12 @@ push.</p>
 <div class="echo"></div>
 </div>
 <ul>
-  <li>An order is one of the diff's orders (D58), named <code>ai</code>. <code>s</code> in the filter menu goes
-    to it like any other, and the diff, the file list, <code>j /</code> and the feedback mode's next file follow
-    it.</li>
+  <li>An action with <code>:output order</code> puts the diff's files in the order its answer names them, the others
+    after in GitHub's order, once the answer is done: one of the diff's orders (D58), named after the action
+    (<i>order: review</i> in the diff's heading). <code>s</code> in the filter menu goes on to the next, and the
+    diff, the file list, <code>j /</code> and the feedback mode's next file follow it.</li>
+  <li>Actions with <code>:auto</code> run one at a time, in order, only when no request runs, and never ask: one on
+    what is at point, or with a <code>{question}</code>, doesn't run on its own.</li>
 </ul>
 </section>
 

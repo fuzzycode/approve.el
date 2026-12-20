@@ -92,13 +92,17 @@
 
 ;; The core never requires the AI's modules (decisions D36, D68): with
 ;; no AI set, none of them loads, and nothing of them shows.  With
-;; one, I opens the AI menu, in the buffer and from the dispatch, and
-;; C-c C-g drafts an input's text (decision D73).
+;; one, I opens the AI menu, in the buffer and from the dispatch,
+;; C-c C-g drafts an input's text (decision D73), the answers of the
+;; `section' output show after the description, and actions with
+;; :auto run on their own once a pull request has loaded (D74).
 (autoload 'approve-ai-menu "approve-ai-actions" nil t)
 (autoload 'approve-ai-run-action "approve-ai-actions" nil t)
+(autoload 'approve-ai-run-auto "approve-ai-actions")
 (autoload 'approve-ai-stop "approve-ai" nil t)
 (autoload 'approve-ai-draft "approve-ai-draft" nil t)
 (autoload 'approve-ai-draft-hints "approve-ai-draft")
+(autoload 'approve-ai-insert-sections "approve-ai-section")
 
 (defun approve-with-ai (command)
   "Return COMMAND when an AI is set (`approve-ai-backend'), else nil.
@@ -118,6 +122,24 @@ For `approve-input-hint-functions': it loads no AI module without one."
   (and (approve-with-ai t) (approve-ai-draft-hints)))
 
 (add-hook 'approve-input-hint-functions #'approve--ai-draft-hints)
+
+(defun approve-insert-ai-sections ()
+  "Insert the sections of the AI's answers, only with an AI set.
+For `approve-pr-sections-hook', after the description, where it is
+by default; it loads no AI module without an AI (decision D74)."
+  (when (approve-with-ai t)
+    (approve-ai-insert-sections)))
+
+(magit-add-section-hook 'approve-pr-sections-hook #'approve-insert-ai-sections
+                        #'approve-insert-description-section t)
+
+(defun approve--ai-run-auto ()
+  "Run an AI action with :auto when one is due, only with an AI set.
+For `approve-pr-redraw-hook' (decision D74)."
+  (when (approve-with-ai t)
+    (approve-ai-run-auto)))
+
+(add-hook 'approve-pr-redraw-hook #'approve--ai-run-auto)
 
 ;;;###autoload
 (defalias 'approve-add-section-hook #'magit-add-section-hook
