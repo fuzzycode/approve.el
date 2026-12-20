@@ -256,5 +256,7 @@ repository: commands under development, spikes, recording fixtures.
 - AI offline: =(setopt approve-ai-backend (approve-dev-make-ai-backend
   '("An answer.") 0.5))= answers without an AI, streamed line by line.
   With a real one, each request's label, AI, size and directory go to
-  =*approve-log*= at level =info=.
+  =*approve-log*= at level =info=.  Approve has no action of its own
+  (D71): add one to =approve-ai-actions= to try =I=, and =-e= in its
+  menu shows the prompt as it would go.
 - Altair or =verb= (see approve-old's =graphql.org=) for trying queries by hand.

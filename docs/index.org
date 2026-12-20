@@ -400,6 +400,12 @@ task only needs the files it touches.
   package only when used.  A command runs in the worktree with the
   branch, else in an empty directory.  One request at a time for each
   pull request, said in the header line, stopped with =approve-ai-stop=.
+- Actions, the same day ([[file:decisions.org::*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]): the machinery, and no action of
+  Approve's own; each later task decides whether its feature comes
+  with one.  An action of =approve-ai-actions= is a prompt with slots
+  (the pull request as markdown, or what is at point), which say
+  where it applies, and an output (a buffer of its own, or a
+  function).  =I= opens the AI menu, only with a backend set.
 
 * Reading order
 | File             | What it holds                                                  | Read it when                     |

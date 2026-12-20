@@ -912,22 +912,41 @@ With a prefix argument URL, copy its URL instead."
     (approve-nav-copy-string
      (if url (plist-get context :url) (approve-nav--copy-text context)))))
 
-(defun approve-nav--hunk-at-point ()
-  "Return the value of the hunk section point is in, (PATH . HEADER), or nil."
+(defun approve-nav-hunk-at-point ()
+  "Return the hunk point is in, as (PATH . HEADER), or nil.
+HEADER is the hunk's @@ line, as `approve-text-hunk' takes it."
   (let ((section (magit-current-section)))
     (while (and section (not (eq (oref section type) 'approve-hunk-section)))
       (setq section (oref section parent)))
     (and section (oref section value))))
 
-(defun approve-nav--markdown-at-point ()
+(defun approve-nav-file-at-point ()
+  "Return the path of the changed file point is in, or nil.
+That is the file of the diff's section around point: its heading,
+its hunks, lines and threads."
+  (when-let* ((section (approve-nav--current-file)))
+    (oref section value)))
+
+(defun approve-nav-thread-at-point (&optional context)
+  "Return the id of the thread at point, or nil.
+Point is on the thread or on one of its comments, in the diff or in
+the timeline.  CONTEXT is point's, `approve-context-at-point' by
+default."
+  (let* ((context (or context (approve-context-at-point)))
+         (kind (plist-get context :kind)))
+    (and (memq kind '(thread review-comment))
+         (or (plist-get context :thread-id)
+             (approve-nav-thread-of-comment (plist-get context :comment-id))))))
+
+(defun approve-nav-markdown-at-point ()
   "Return what is at point as markdown, and what it is: (TEXT . WHAT).
-See `approve-copy-markdown'.  TEXT is nil when the store has none of it."
+The lines of a region of the diff, a thread, a hunk, a changed file,
+else the pull request; WHAT says which, such as \"the thread\".  TEXT
+is nil when the store has none of it.  See `approve-copy-markdown'."
   (let* ((context (approve-context-at-point))
          (kind (plist-get context :kind))
-         (thread (and (memq kind '(thread review-comment))
-                      (or (plist-get context :thread-id)
-                          (approve-nav-thread-of-comment (plist-get context :comment-id)))))
-         (hunk (approve-nav--hunk-at-point)))
+         (thread (approve-nav-thread-at-point context))
+         (hunk (approve-nav-hunk-at-point)))
     (cond
      ((eq kind 'lines)
       (cons (approve-text-lines context) (approve-nav--copy-text context)))
@@ -948,7 +967,7 @@ default its title and details, description, diff and unresolved
 threads, of the files the diff shows, in its order (decision D69).
 Nothing is fetched: what isn't loaded, the text says is missing."
   (interactive)
-  (pcase-let ((`(,text . ,what) (approve-nav--markdown-at-point)))
+  (pcase-let ((`(,text . ,what) (approve-nav-markdown-at-point)))
     (unless text
       (user-error "Nothing to copy here: it isn't loaded"))
     (kill-new text)

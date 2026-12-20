@@ -432,6 +432,10 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   the user's choice, so the command is there, and the default is one.
   Modules of Approve are one install, kept apart by the rule the
   clone's follow.
+- Amended (2026-12-19, by the author) :: Approve ships no action and
+  no prompt for now, only what runs them ([[*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]).  Each later task
+  decides with the author whether its feature comes with a default
+  action.
 
 ** D69 The pull request as markdown, for any AI or none
 - Status :: accepted (2026-12-19, by the author, with [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s task
@@ -525,6 +529,63 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   the first takes one step, and loses nothing by accident.  The
   ={system}= slot lets a CLI that has a flag for instructions use it,
   and any other CLI works out of the box.
+
+** D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes
+- Status :: accepted (2026-12-19, by the author, with [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s task
+  "Actions and their prompts").
+- Decision ::
+  - Approve ships no action and no prompt for now: =approve-ai-actions=
+    is empty, and holds the user's.  Each later task (ask, drafts, the
+    summary, proposals) decides with the author whether its feature
+    comes with a default action.  This amends D68's "sane defaults".
+  - An action is =(NAME . PROPERTIES)=: =:label=, =:prompt=, and
+    optionally =:key= (by default the first free letter of its
+    label), =:when=, =:output= (=buffer= by default), =:system= (in
+    place of =approve-ai-system-prompt=) and =:edit= (always show the
+    prompt first).  A prompt is a string with slots, a function of
+    the place at point that returns one, or a variable that holds
+    either.  =approve-ai-actions-by-repository= adds actions for some
+    repositories, or changes one of the same name, or hides it.
+  - Slots are a registry, =approve-ai-slots=, of =(NAME FUNCTION
+    [THING])=: the pull request's (={title}=, ={header}=,
+    ={description}=, ={diff}=, ={open-threads}=, ={pending-review}=,
+    ={commits}=, ={failing-checks}=, ={pull-request}=), and what is at
+    point (={lines}=, ={hunk}=, ={file}=, ={thread}=, ={at-point}=), all
+    from =approve-text.el= ([[*D69 The pull request as markdown, for any AI or none][D69]]).  A user adds their own, one that
+    asks a question for instance.  Anything else in braces stays as
+    it is, and what a slot puts in is not read again.
+  - Where an action applies follows from its slots: one with ={lines}=
+    on a line or a region of the diff, one with ={thread}= on a
+    thread, one with the pull request's slots alone anywhere.  =:when=
+    says otherwise: a list of things, or a function of the place at
+    point.
+  - Outputs are a registry too, =approve-ai-outputs=: a function
+    called as the request goes, which returns the answer's callbacks.
+    An action may name one or give its own function.  This task
+    brings =buffer=: the answer streamed into a read-only markdown
+    buffer, one for each pull request, shown beside the PR buffer,
+    which keeps the focus.  The others (a section, an input,
+    proposals, an order) come with their tasks.
+  - =I= opens the AI menu, in Emacs and in evil's normal and visual
+    states, and the dispatch has it as =I=; both only with an AI set.
+    The menu shows the actions on what is at point under it ("Line
+    a.el:42"), and those on the pull request apart.  One that doesn't
+    apply at point is dimmed, as in every other menu; with no action,
+    it says where they go.  =-e= in it, or =C-u=, shows the filled
+    prompt in an input buffer, and =C-c C-c= sends it.  =k= stops the
+    request that runs.  =approve-ai-run-action= runs one by name, and
+    =approve-ai-action-command= makes a command of one, to bind.
+  - An action that starts while a request runs asks first whether to
+    stop it ([[*D70 The backend: a command or a function; one request at a time][D70]]), before it fills its prompt.
+- Why :: The prompts that help are the user's own: what they review
+  and how.  Approve's part is what no prompt can do alone: the pull
+  request as text, scoped to what is at point, and places for the
+  answer.  Shipping the machinery first lets the user's actions show
+  which defaults are worth having.  Slots that say where an action
+  applies spare a setting that could disagree with the prompt.  A
+  menu that dims keeps its shape, as Approve's others do.  Asking
+  before filling the prompt saves a question to the user (a slot may
+  ask one) when they keep the request that runs.
 
 * UI
 ** D04 Buffers are magit-section trees built from section hooks

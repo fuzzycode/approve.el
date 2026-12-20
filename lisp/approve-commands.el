@@ -92,7 +92,7 @@
 
 ;;; Helpers
 
-(defun approve-commands--location (target)
+(defun approve-commands-location (target)
   "Return where TARGET is, such as \"a.go:13–14\", \"a.go:7\" or \"a.go\".
 A range from a removed line to an added one says which side each end
 is on, as GitHub does: \"a.go:-13–+14\"."
@@ -457,7 +457,7 @@ suggested change of the lines."
   (deactivate-mark)
   (let* ((target (approve-commands--code-target context))
          (lines (and (memq (plist-get context :kind) '(line lines)) context))
-         (location (approve-commands--location target))
+         (location (approve-commands-location target))
          (path (plist-get target :path)))
     (approve-action-run
      :what (format "comment on %s" location)
@@ -531,7 +531,7 @@ version, for you to edit into what it should be.  PREFIX is as for
 (defun approve-commands--thread-location (thread)
   "Return where THREAD, an alist from the store, is."
   (let-alist thread
-    (approve-commands--location
+    (approve-commands-location
      (list :path .path
            :line (and (not (equal .subjectType "FILE")) .line)
            :start-line .startLine :side .diffSide

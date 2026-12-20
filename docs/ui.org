@@ -814,7 +814,7 @@ Its dispatch (=?=):
   S Submit review…           C Conversation comment   D Draft / ready       j Jump…
   X Discard pending review                            w Subscription        = Filter and sort the diff…
   V Review range…                                     # Lock conversation   L Layout
-                                                      m Merge / close…      ! Doctor
+  I AI…                                               m Merge / close…      ! Doctor
                                                                             K Details (eldoc)
                                                                             T Fold all threads
                                                                             O Fold all but this
@@ -830,7 +830,8 @@ do: "Fold all threads", or "Unfold all threads" once they are folded; =#=
 "Lock conversation", or "Unlock conversation" once it is locked; =x=
 "Commit the batch (2)" while there is one; =b= "Take out of batch" on a
 suggestion in it; ~=~ "Filter and sort the diff… (5 of 12 files)"
-while a filter is on.  =#= has
+while a filter is on.  =I=, the AI menu, is there only with an AI set
+([[file:decisions.org::*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]): with none, nothing about AI shows ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).  =#= has
 no key in the buffer: it is seldom used.  Nor has =Y=, which copies what
 is at point as markdown, or the pull request ([[file:decisions.org::*D69 The pull request as markdown, for any AI or none][D69]]).  Nor has =G=, the fetch into
 your clones, at the author's choice ([[file:decisions.org::*D53 A pull request is fetched into its clones on the user's command][D53]]; =U= until marking viewed
@@ -1429,8 +1430,8 @@ marks it read; =x= marks read, =u= unsubscribes.
 
 * AI (Phase 13)
 Nothing about AI shows until the user sets a backend ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).  Then:
-=I= opens a menu of the AI actions that apply at point (also from the
-dispatch); =C-c C-g= in an input buffer drafts its text; and the PR
+=I= opens a menu of the user's AI actions, on what is at point or on the
+pull request (also from the dispatch); =C-c C-g= in an input buffer drafts its text; and the PR
 buffer shows what the user asks for: an answer in a buffer of its own,
 a summary section, proposed comments under their lines (=]a= =[a= from
 one to the next).  Proposals stay in the session until the user
@@ -1453,6 +1454,81 @@ or a function, such as =approve-ai-gptel= or =approve-ai-llm=.
 (setopt approve-ai-backend #'approve-ai-llm)        ; approve-ai-llm-provider
 #+end_src
 
+** Actions
+An action is the user's ([[file:decisions.org::*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]): a label, a prompt with slots, and
+where its answer goes.  Approve ships none.  The slots are filled with
+the pull request as markdown ([[file:decisions.org::*D69 The pull request as markdown, for any AI or none][D69]]), and say where the action
+applies: one with ={lines}= on a line or a region of the diff, one with
+={thread}= on a thread, one with the pull request's slots alone
+anywhere.
+
+#+begin_src emacs-lisp
+(setopt approve-ai-actions
+        '((tested :key "t" :label "Is this tested?"
+                  :prompt "Which tests cover these lines?\n\n{lines}")
+          (explain :label "Explain this" :prompt "Explain:\n\n{at-point}")
+          (summary :key "s" :label "Sum it up"
+                   :prompt "Sum up this pull request.\n\n{pull-request}")))
+#+end_src
+
+| Slot                             | What it holds                                               |
+|----------------------------------+-------------------------------------------------------------|
+| ={title}= ={header}=             | The title; the title, author, branches, size and link       |
+| ={description}=                  | The description, as it was written                          |
+| ={diff}=                         | The files the diff shows, in its order, in git's format     |
+| ={open-threads}=                 | The unresolved threads on those files                       |
+| ={pending-review}= ={commits}=   | Your pending review's comments; the commits' first lines    |
+| ={failing-checks}=               | The checks that failed                                      |
+| ={pull-request}=                 | The parts of =approve-text-parts=, what =Y= copies there    |
+| ={lines}= ={hunk}= ={file}=      | At point: a region's lines or the line, the hunk, the file  |
+| ={thread}=                       | At point: the thread, its lines and comments                |
+| ={at-point}=                     | Whatever is at point, as =Y= copies it: applies anywhere    |
+
+A user adds slots of their own to =approve-ai-slots=, one that asks a
+question for instance.  =approve-ai-actions-by-repository= adds actions
+for some repositories, or changes one of the same name.
+
+** The AI menu (=I=)
+The user's actions, those on what is at point under what it is, those on
+the pull request apart.  One that doesn't apply at point is dimmed, as
+in every other menu.  =I= is there, and the dispatch's =I= too, only with
+a backend set, in Emacs and in evil's normal and visual states.  Here
+point is on lines 41–42, and =u= needs a thread:
+
+#+begin_example
+ AI  #1234 Add retry logic to the GraphQL client  via claude
+ Lines lisp/approve-api.el:41–42   The pull request
+  t Is this tested?                 s Sum it up
+  e Explain this
+  u Sum up the thread                                       (dimmed)
+
+ Request   Options
+  k Stop    -e Edit the prompt first (--edit)
+#+end_example
+
+- =-e=, or =C-u= before an action's key, shows the filled prompt in an
+  input buffer first: =C-c C-c= sends it, =C-c C-k= drops it.
+- =k= stops the request that runs; dimmed when none does.
+- With no action yet, the menu says so: "No actions yet:
+  =approve-ai-actions= holds yours".
+- =M-x approve-ai-run-action= runs one by name, of those that apply
+  here; =approve-ai-action-command= makes a command of one, to bind.
+
+** An answer's buffer
+The =buffer= output, an action's by default: the answer streamed into a
+read-only markdown buffer, one for each pull request, beside the PR
+buffer, which keeps the focus.  A new answer replaces the last; =q=
+closes it.  The header line says what was asked, of which AI, and how
+it went: =writing…=, the time it took, =failed= or =stopped=.
+
+#+begin_example
+ ✦ Is this tested? · fuzzycode/approve#1234 · claude · 0:42      (header line)
+ Not by a test of its own.  test-approve-api.el covers the timeout of
+ approve-api-graphql, but never with retries set.
+
+ Add a case where the first request times out and the second answers.
+#+end_example
+
 ** While it works
 Nothing waits on an AI: the PR buffer redraws, moves and acts as usual.
 Each pull request runs one request at a time, and the header line says
@@ -1463,8 +1539,8 @@ moves each second while the buffer shows.
  #1234 Add retry logic to the GraphQL client · ✦ summing up · claude · 0:42  ● Open
 #+end_example
 
-- =approve-ai-stop= stops it; what came in so far stays.  Its key comes
-  with the AI menu.  Killing the PR buffer stops it too.
+- =approve-ai-stop= stops it (=k= in the AI menu); what came in so far
+  stays.  Killing the PR buffer stops it too.
 - Another request for the same pull request asks first:
   "Stop summing up (0:42) and start proposing comments? (y or n)".  No
   keeps the one that runs.

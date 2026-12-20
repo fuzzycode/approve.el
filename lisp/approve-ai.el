@@ -71,6 +71,7 @@
 
 ;;; The backend
 
+;;;###autoload
 (defcustom approve-ai-backend nil
   "The user's AI, which Approve asks; nil for none, the default.
 With none, nothing about AI shows or runs (decision D68).  It is:
@@ -173,9 +174,10 @@ comments\"."
   (when-let* ((owner (ignore-errors (approve-model-owner-buffer))))
     (plist-get (buffer-local-value 'approve-ai--running owner) :label)))
 
-(defun approve-ai--elapsed (start)
-  "Return the time since START as minutes and seconds, such as \"0:42\"."
-  (let ((seconds (max 0 (floor (float-time (time-subtract nil start))))))
+(defun approve-ai-elapsed (start &optional end)
+  "Return the time from START to END as minutes and seconds, such as \"0:42\".
+END is now by default; an hour or more has hours too: \"1:02:05\"."
+  (let ((seconds (max 0 (floor (float-time (time-subtract end start))))))
     (if (>= seconds 3600)
         (format "%d:%02d:%02d" (/ seconds 3600) (% (/ seconds 60) 60) (% seconds 60))
       (format "%d:%02d" (/ seconds 60) (% seconds 60)))))
@@ -191,7 +193,7 @@ It says what runs, with which backend and for how long:
             (approve-render-join
              (list (approve-face (plist-get running :label) 'approve-ai)
                    (plist-get running :name)
-                   (approve-ai--elapsed (plist-get running :start)))))))
+                   (approve-ai-elapsed (plist-get running :start)))))))
 
 (add-hook 'approve-pr-header-line-functions #'approve-ai-header-line 90)
 
@@ -287,6 +289,20 @@ after that arrives."
       (approve-ai--run-callback label (plist-get running :on-stop) nil)
       label)))
 
+(defun approve-ai--make-way (label)
+  "Make way for a request LABEL in the current PR buffer; non-nil if it may go.
+When one runs, ask whether to stop it and start LABEL; stop it when
+the user says yes, else say it goes on and return nil (decision D70)."
+  (cond ((not approve-ai--running) t)
+        ((y-or-n-p (format "Stop %s (%s) and start %s? "
+                           (plist-get approve-ai--running :label)
+                           (approve-ai-elapsed (plist-get approve-ai--running :start))
+                           label))
+         (approve-ai--stop)
+         t)
+        (t (message "Approve: %s goes on" (plist-get approve-ai--running :label))
+           nil)))
+
 (cl-defun approve-ai-request (prompt &key label system on-text on-done on-error on-stop)
   "Ask `approve-ai-backend' PROMPT, for the pull request of the current buffer.
 LABEL says what the request does, as the header line shows it while
@@ -313,14 +329,7 @@ returned when they keep it (decision D70)."
     (with-current-buffer owner
       (unless (approve-model-root-ref)
         (user-error "Wait until the pull request has loaded"))
-      (if (and approve-ai--running
-               (not (y-or-n-p (format "Stop %s (%s) and start %s? "
-                                      (plist-get approve-ai--running :label)
-                                      (approve-ai--elapsed (plist-get approve-ai--running :start))
-                                      label))))
-          (progn (message "Approve: %s goes on" (plist-get approve-ai--running :label))
-                 nil)
-        (approve-ai--stop)
+      (when (approve-ai--make-way label)
         (let* ((directory (approve-ai--directory))
                (token (list label))
                (callbacks (approve-ai--callbacks owner token label on-text on-done on-error))

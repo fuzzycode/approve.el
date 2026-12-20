@@ -1,0 +1,632 @@
+;;; approve-ai-actions.el --- The AI's actions, their prompts and the AI menu -*- lexical-binding: t; -*-
+
+;; Copyright (c) 2026 Björn Larsson
+
+;; Author: Björn Larsson <develop@bjornlarsson.net>
+;; URL: https://github.com/fuzzycode/approve.el
+
+;; This file is not part of GNU Emacs.
+
+;; Permission is hereby granted, free of charge, to any person obtaining a copy
+;; of this software and associated documentation files (the "Software"), to deal
+;; in the Software without restriction, including without limitation the rights
+;; to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+;; copies of the Software, and to permit persons to whom the Software is
+;; furnished to do so, subject to the following conditions:
+
+;; The above copyright notice and this permission notice shall be included in
+;; all copies or substantial portions of the Software.
+
+;; THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+;; IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+;; FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+;; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+;; LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+;; OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+;; SOFTWARE.
+
+;;; Commentary:
+
+;; What one asks an AI about a pull request (decisions D68, D71).  An
+;; action is a prompt, where it applies and where its answer goes, in
+;; `approve-ai-actions'.  Approve ships none: the actions are the
+;; user's.
+;;
+;;   (setopt approve-ai-actions
+;;           '((tested :key "t" :label "Is this tested?"
+;;                     :prompt "Which tests cover these lines?\n\n{lines}")))
+;;
+;; A prompt is a string whose slots, such as {lines} or {diff}, are
+;; filled with the pull request as markdown (approve-text.el, decision
+;; D69); `approve-ai-slots' holds them, and one may add one's own.
+;; Where an action applies follows from its slots: one with {lines}
+;; on lines of the diff, one with {thread} on a thread, one with the
+;; pull request's slots alone anywhere; :when says otherwise.  Its
+;; answer goes to an output of `approve-ai-outputs', a buffer of its
+;; own by default, or to a function.  Some repositories may have
+;; actions of their own (`approve-ai-actions-by-repository').
+;;
+;; I (`approve-ai-menu') opens the menu of the actions, those that
+;; don't apply at point dimmed; `approve-ai-run-action' runs one by
+;; name.  -e in the menu, or C-u, shows the prompt to edit before it
+;; goes.
+;;
+;; Layer rules: an AI module, at the top (docs/architecture.org,
+;; "Layers").  It reads the store through approve-text.el, point
+;; through approve-context.el and approve-nav.el, and asks the AI
+;; through approve-ai.el alone.
+
+;;; Code:
+
+(require 'cl-lib)
+(require 'seq)
+(require 'subr-x)
+(require 'transient)
+(require 'approve-faces)
+(require 'approve-model)
+(require 'approve-context)
+(require 'approve-pr)
+(require 'approve-text)
+(require 'approve-nav)
+(require 'approve-commands)
+(require 'approve-input)
+(require 'approve-ai)
+(require 'approve-ai-buffer)
+
+;;; Options
+
+(defcustom approve-ai-actions nil
+  "What one asks the AI, in the AI menu: a list of (NAME . PROPERTIES).
+NAME is a symbol.  PROPERTIES is a plist:
+
+  :label   what the menu calls it, and the header line while it
+           runs, such as \"Is this tested?\"
+  :prompt  what is sent: a string whose slots, such as {lines},
+           are filled (`approve-ai-slots'); or a function of the
+           place at point (`approve-ai-here') that returns such a
+           string; or a variable that holds either
+  :key     its key in the menu, a string; by default the first
+           letter of its label that no other action has.  k and -e
+           are the menu's own
+  :when    where it applies, when its slots don't say: a list of
+           `lines', `hunk', `file' and `thread', to apply on any of
+           them, or a function of the place at point that returns
+           non-nil where it applies.  By default it applies where
+           its prompt's slots can be filled: with {thread} on a
+           thread, with the pull request's slots alone anywhere
+  :output  where the answer goes: a name in `approve-ai-outputs',
+           `buffer' by default, or a function as they are
+  :system  the instructions, in place of `approve-ai-system-prompt':
+           a string with slots, a function or a variable, as :prompt
+  :edit    non-nil to show the prompt to edit before it goes, always
+
+Approve ships none: they are yours (decision D71).  To ask whether
+the lines at point are tested:
+
+  (setopt approve-ai-actions
+          \\='((tested :key \"t\" :label \"Is this tested?\"
+                     :prompt \"Which tests cover these lines?\\n\\n{lines}\")))"
+  :type '(alist :key-type (symbol :tag "Name")
+                :value-type (plist :key-type symbol :value-type sexp
+                                   :options ((:label string)
+                                             (:prompt (choice string function variable))
+                                             (:key string)
+                                             (:when sexp)
+                                             (:output (choice symbol function))
+                                             (:system (choice string function variable))
+                                             (:edit boolean))))
+  :group 'approve-ai)
+
+(defcustom approve-ai-actions-by-repository nil
+  "Actions for some repositories: an alist of (REGEXP . ACTIONS).
+In a pull request of a repository whose \"OWNER/NAME\" a REGEXP
+matches, ignoring case, its ACTIONS join `approve-ai-actions', in
+order; each REGEXP that matches adds its own.  They are entries of
+the same form.  One with the name of an action there changes it: its
+properties win and the others stay, and :hidden non-nil leaves the
+action out.  To use another prompt for one organization's pull
+requests:
+
+  (setopt approve-ai-actions-by-repository
+          \\='((\"^my-org/\" (review :prompt my-org-review-prompt))))"
+  :type '(alist :key-type (regexp :tag "Repository")
+                :value-type (alist :key-type (symbol :tag "Name")
+                                   :value-type (plist :key-type symbol :value-type sexp)))
+  :group 'approve-ai)
+
+(defcustom approve-ai-slots
+  '((title approve-text-title)
+    (header approve-text-header)
+    (description approve-text-description)
+    (diff approve-text-diff)
+    (open-threads approve-text-open-threads)
+    (pending-review approve-text-pending-review)
+    (commits approve-text-commits)
+    (failing-checks approve-text-failing-checks)
+    (pull-request approve-text-pull-request)
+    (at-point approve-ai-slot-at-point point)
+    (lines approve-text-lines lines)
+    (hunk approve-ai-slot-hunk hunk)
+    (file approve-text-file file)
+    (thread approve-text-thread thread))
+  "The slots of a prompt: (NAME FUNCTION [THING]).
+{NAME} in a prompt is replaced with the markdown FUNCTION returns,
+called in the pull request's buffer as the action starts; a slot
+that isn't here stays as it is.  With no THING, FUNCTION reads the
+pull request and is called with no argument.  With one, it is called
+with that thing at point, and the action applies only where there is
+one:
+
+  `lines'   the lines of a region of the diff, or the line at point,
+            a range as `approve-text-lines' takes it
+  `hunk'    the hunk, (PATH . HEADER)
+  `file'    the changed file's path
+  `thread'  the thread's id
+  `point'   whatever is at point, its context
+            (`approve-context-at-point'): it applies anywhere
+
+The pull request's slots are its {title}, its {header} (title,
+author, branches, size and link), {description}, {diff} (the files
+the diff shows, in its order), {open-threads}, your
+{pending-review}, {commits}, {failing-checks}, and {pull-request},
+the parts of `approve-text-parts'.  At point: {lines}, {hunk},
+{file}, {thread}, and {at-point}, what \\<approve-pr-mode-map>\\[approve-copy-markdown] copies.
+
+A FUNCTION may ask for something.  A slot of a question, asked each
+time a prompt has it:
+
+  (defun my-approve-question ()
+    (read-string \"Question: \"))
+  (add-to-list \\='approve-ai-slots \\='(question my-approve-question))"
+  :type '(repeat (list (symbol :tag "Name")
+                       (function :tag "Function")
+                       (choice :tag "Needs" :value nil
+                               (const :tag "The pull request alone" nil)
+                               (const :tag "Lines" lines)
+                               (const :tag "A hunk" hunk)
+                               (const :tag "A changed file" file)
+                               (const :tag "A thread" thread)
+                               (const :tag "Whatever is at point" point))))
+  :group 'approve-ai)
+
+(defcustom approve-ai-outputs
+  '((buffer . approve-ai-buffer-output))
+  "Where an action's answer goes: an alist of (NAME . FUNCTION).
+An action names one in its :output (`approve-ai-actions').  FUNCTION
+is called in the pull request's buffer as the request goes, with a
+plist: :action, the action's name; :label; :prompt, as it is sent;
+:here, the place at point (`approve-ai-here'); :name, the AI's
+\(`approve-ai-backend-name').  It returns the callbacks of the
+answer, a plist; each is optional, and each is called in the pull
+request's buffer:
+
+  :on-text   with each piece of the answer as it comes
+  :on-done   with the whole answer
+  :on-error  with what failed
+  :on-stop   with nil, when it is stopped
+
+None of them sends anything to GitHub (decision D68).  `buffer'
+shows the answer in a buffer of its own.  To copy it when it is
+done:
+
+  (defun my-approve-ai-copy (_start)
+    (list :on-done (lambda (answer) (kill-new answer))))
+  (add-to-list \\='approve-ai-outputs \\='(copy . my-approve-ai-copy))"
+  :type '(alist :key-type (symbol :tag "Name") :value-type (function :tag "Function"))
+  :group 'approve-ai)
+
+;;; The place at point
+
+(defconst approve-ai--things '(lines hunk file thread)
+  "The things at point an action can apply on.")
+
+(defun approve-ai--thing-key (thing)
+  "Return the key of THING in a place at point, such as :lines."
+  (intern (concat ":" (symbol-name thing))))
+
+(defun approve-ai-here ()
+  "Return the place at point, which an action reads: a plist.
+:context is `approve-context-at-point''s.  The others are there when
+point is on them: :lines, a range of diff lines (a region's, or the
+line at point); :hunk, (PATH . HEADER); :file, the changed file's
+path; :thread, the thread's id."
+  (let* ((context (approve-context-at-point))
+         (kind (plist-get context :kind))
+         (file (or (approve-nav-file-at-point)
+                   (and (memq kind '(line lines thread)) (plist-get context :path))))
+         (hunk (approve-nav-hunk-at-point))
+         (thread (approve-nav-thread-at-point context)))
+    (append (list :context context)
+            (and (memq kind '(line lines)) (list :lines context))
+            (and hunk (list :hunk hunk))
+            (and file (list :file file))
+            (and thread (list :thread thread)))))
+
+(defun approve-ai--here-words (here)
+  "Return what is at HERE, in words for a heading, or nil.
+The most precise thing: \"Lines a.el:41–42\", \"The thread on
+a.el:40\", \"A hunk of a.el\", or the file's path."
+  (let ((context (plist-get here :context))
+        (lines (plist-get here :lines)))
+    (cond ((plist-get here :thread)
+           (if (plist-get context :path)
+               (concat "The thread on " (approve-commands-location context))
+             "The thread"))
+          (lines
+           (concat (if (and (plist-get lines :start-line)
+                            (not (and (eql (plist-get lines :start-line) (plist-get lines :line))
+                                      (equal (plist-get lines :start-side)
+                                             (plist-get lines :side)))))
+                       "Lines "
+                     "Line ")
+                   (approve-commands-location lines)))
+          ((plist-get here :hunk)
+           (format "A hunk of %s" (car (plist-get here :hunk))))
+          ((plist-get here :file)))))
+
+(defun approve-ai--thing-words (thing)
+  "Return THING, a thing at point an action needs, in words."
+  (pcase thing
+    ('lines "lines of the diff")
+    ('hunk "a hunk")
+    ('file "a changed file")
+    ('thread "a thread")
+    (_ (symbol-name thing))))
+
+;;; Slots and prompts
+
+(defconst approve-ai--slot-regexp "{\\([a-z][a-z0-9-]*\\)}"
+  "A slot in a prompt: {name}.")
+
+(defun approve-ai-slot-at-point (_context)
+  "Return what is at point as markdown, for {at-point}.
+It is what \\[approve-copy-markdown] copies."
+  (car (approve-nav-markdown-at-point)))
+
+(defun approve-ai-slot-hunk (hunk)
+  "Return HUNK, (PATH . HEADER), as a patch in markdown; for {hunk}."
+  (approve-text-hunk (car hunk) (cdr hunk)))
+
+(defun approve-ai--slots-in (template)
+  "Return the entries of `approve-ai-slots' that TEMPLATE has, in order."
+  (let ((case-fold-search nil)
+        (start 0)
+        (found nil))
+    (while (string-match approve-ai--slot-regexp template start)
+      (when-let* ((slot (assq (intern (match-string 1 template)) approve-ai-slots)))
+        (cl-pushnew slot found :test #'eq))
+      (setq start (match-end 0)))
+    (nreverse found)))
+
+(defun approve-ai--slot-value (slot here)
+  "Return the text of SLOT, an entry of `approve-ai-slots', at HERE.
+Signal a `user-error' when it needs a thing HERE hasn't."
+  (pcase-let ((`(,name ,function ,thing) slot))
+    (or (cond ((null thing) (funcall function))
+              ((eq thing 'point) (funcall function (plist-get here :context)))
+              (t (funcall function
+                          (or (plist-get here (approve-ai--thing-key thing))
+                              (user-error "Nothing for {%s} here: it needs %s"
+                                          name (approve-ai--thing-words thing))))))
+        "")))
+
+(defun approve-ai-fill (template here)
+  "Return TEMPLATE with its slots filled for HERE, the place at point.
+Each slot of `approve-ai-slots' in it, {name}, is replaced with its
+text, computed once; anything else in braces stays.  The texts put in
+are not read again for slots."
+  (let ((case-fold-search nil)
+        (start 0)
+        (parts nil)
+        (texts nil))
+    (while (string-match approve-ai--slot-regexp template start)
+      (let* ((from (match-beginning 0))
+             (to (match-end 0))
+             (name (intern (match-string 1 template)))
+             (slot (assq name approve-ai-slots)))
+        (push (substring template start from) parts)
+        (push (cond ((not slot) (substring template from to))
+                    ((assq name texts) (alist-get name texts))
+                    (t (let ((text (approve-ai--slot-value slot here)))
+                         (push (cons name text) texts)
+                         text)))
+              parts)
+        (setq start to)))
+    (push (substring template start) parts)
+    (apply #'concat (nreverse parts))))
+
+(defun approve-ai--template (value)
+  "Return VALUE, an action's :prompt or :system, as a string or a function.
+A variable gives its value."
+  (if (and value (symbolp value) (boundp value) (not (functionp value)))
+      (symbol-value value)
+    value))
+
+(defun approve-ai--text (value here)
+  "Return VALUE, an action's :prompt or :system, as text for HERE, or nil.
+A function is called with HERE; a string, or what the function
+returns, has its slots filled."
+  (let ((template (approve-ai--template value)))
+    (when (functionp template)
+      (setq template (funcall template here)))
+    (and (stringp template) (approve-ai-fill template here))))
+
+;;; Actions
+
+(defun approve-ai--repository ()
+  "Return the current buffer's repository, \"OWNER/NAME\"."
+  (format "%s/%s" (approve-model-meta :owner) (approve-model-meta :repo)))
+
+(defun approve-ai-actions-here ()
+  "Return the actions of the current buffer's pull request, in order.
+They are those of `approve-ai-actions', changed and added to by
+`approve-ai-actions-by-repository'.  Each is a plist, its name in
+:name, its :label its name's when it has none, and its :key the one
+the menu gives it."
+  (let ((actions (mapcar (lambda (entry) (cons (car entry) (cdr entry)))
+                         approve-ai-actions))
+        (repository (approve-ai--repository)))
+    (pcase-dolist (`(,regexp . ,more) approve-ai-actions-by-repository)
+      (when (let ((case-fold-search t))
+              (string-match-p regexp repository))
+        (pcase-dolist (`(,name . ,properties) more)
+          (if-let* ((old (assq name actions)))
+              (setcdr old (append properties (cdr old)))
+            (setq actions (append actions (list (cons name properties))))))))
+    (approve-ai--keys
+     (delq nil (mapcar (lambda (entry)
+                         (let ((properties (cdr entry)))
+                           (unless (plist-get properties :hidden)
+                             (append (list :name (car entry)
+                                           :label (or (plist-get properties :label)
+                                                      (symbol-name (car entry))))
+                                     properties))))
+                       actions)))))
+
+(defun approve-ai--keys (actions)
+  "Return ACTIONS, each with a :key: its own, or a free letter of its label.
+That is the first letter or digit of the label that neither another
+action's key nor the menu's own k is, else the first free one."
+  (let ((taken (cons "k" (delq nil (mapcar (lambda (action) (plist-get action :key))
+                                           actions)))))
+    (mapcar (lambda (action)
+              (if (plist-get action :key)
+                  action
+                (let ((key (seq-find (lambda (key) (not (member key taken)))
+                                     (mapcar #'string
+                                             (concat (seq-filter (lambda (char)
+                                                                   (or (<= ?a char ?z) (<= ?0 char ?9)))
+                                                                 (downcase (plist-get action :label)))
+                                                     "abcdefghijlmnopqrstuvwxyz0123456789")))))
+                  (push key taken)
+                  (append (list :key key) action))))
+            actions)))
+
+(defun approve-ai--action (name)
+  "Return the action NAME of the current buffer's pull request, or nil."
+  (seq-find (lambda (action) (eq (plist-get action :name) name))
+            (approve-ai-actions-here)))
+
+(defun approve-ai--needs (action)
+  "Return the things at point ACTION's prompt needs, from its slots.
+A list of `lines', `hunk', `file', `thread' and `point'; nil for a
+prompt that reads the pull request alone, or that is a function."
+  (let ((template (approve-ai--template (plist-get action :prompt))))
+    (and (stringp template)
+         (delete-dups (delq nil (mapcar (lambda (slot) (nth 2 slot))
+                                        (approve-ai--slots-in template)))))))
+
+(defun approve-ai-action-at-point-p (action)
+  "Return non-nil if ACTION acts on what is at point, not on the pull request.
+That is one with a :when, or whose prompt has a slot of a thing at
+point; the AI menu shows it under what is at point."
+  (or (plist-get action :when) (approve-ai--needs action)))
+
+(defun approve-ai-action-applies-p (action here)
+  "Return non-nil if ACTION applies at HERE, a place at point.
+Its :when says where (`approve-ai-actions'); without one, it applies
+where its prompt's slots can be filled."
+  (let ((where (plist-get action :when)))
+    (cond ((and where (symbolp where) (memq where approve-ai--things))
+           (plist-get here (approve-ai--thing-key where)))
+          ((functionp where) (funcall where here))
+          ((consp where)
+           (seq-some (lambda (thing) (plist-get here (approve-ai--thing-key thing))) where))
+          (t (seq-every-p (lambda (thing)
+                            (or (eq thing 'point)
+                                (plist-get here (approve-ai--thing-key thing))))
+                          (approve-ai--needs action))))))
+
+(defun approve-ai--why-not (action)
+  "Return why ACTION doesn't apply at point, a sentence."
+  (let* ((where (plist-get action :when))
+         (things (cond ((and where (symbolp where) (memq where approve-ai--things)) (list where))
+                       ((functionp where) nil)
+                       ((consp where) where)
+                       (t (remq 'point (approve-ai--needs action))))))
+    (if things
+        (format "%s applies on %s" (plist-get action :label)
+                (mapconcat #'approve-ai--thing-words things
+                           (if (consp where) " or " " and ")))
+      (format "%s doesn't apply here" (plist-get action :label)))))
+
+(defun approve-ai--output (action)
+  "Return the function of ACTION's output (`approve-ai-outputs')."
+  (let ((output (or (plist-get action :output) 'buffer)))
+    (cond ((and (symbolp output) (assq output approve-ai-outputs))
+           (alist-get output approve-ai-outputs))
+          ((functionp output) output)
+          (t (user-error "No output %s: see `approve-ai-outputs'" output)))))
+
+;;; Running an action
+
+(defun approve-ai--check ()
+  "Signal a `user-error' unless an action can run in the current buffer.
+It runs in a pull request's buffer, once the pull request has
+loaded, with an AI set."
+  (unless (derived-mode-p 'approve-pr-mode)
+    (user-error "Not in an Approve pull request buffer"))
+  (unless approve-ai-backend
+    (user-error "No AI is set: see `approve-ai-backend'"))
+  (unless (approve-model-root-ref)
+    (user-error "Wait until the pull request has loaded")))
+
+(defun approve-ai--send (action here prompt system)
+  "Ask the AI PROMPT, with SYSTEM, for ACTION at HERE; non-nil if it went.
+The answer goes to ACTION's output."
+  (let* ((label (plist-get action :label))
+         (callbacks (funcall (approve-ai--output action)
+                             (list :action (plist-get action :name) :label label
+                                   :prompt prompt :here here
+                                   :name (approve-ai-backend-name)))))
+    (or (approve-ai-request prompt :label label :system system
+                            :on-text (plist-get callbacks :on-text)
+                            :on-done (plist-get callbacks :on-done)
+                            :on-error (plist-get callbacks :on-error)
+                            :on-stop (plist-get callbacks :on-stop))
+        (when-let* ((on-stop (plist-get callbacks :on-stop)))
+          (funcall on-stop nil)
+          nil))))
+
+(defun approve-ai--edit (action here prompt system)
+  "Show PROMPT of ACTION to edit; sending it asks the AI, with SYSTEM.
+HERE is the place it was filled for."
+  (let ((name (or (approve-ai-backend-name) "the AI")))
+    (approve-input-read
+     :prompt (format "Prompt: %s" (plist-get action :label))
+     :context (format "to %s" name)
+     :name (format "AI prompt %s" (plist-get action :name))
+     :initial prompt
+     :commit-label (format "send to %s" name)
+     :on-commit (lambda (text) (approve-ai--send action here text system)))))
+
+(defun approve-ai--read-action ()
+  "Read the name of an action that applies at point."
+  (approve-ai--check)
+  (let* ((here (approve-ai-here))
+         (all (approve-ai-actions-here))
+         (actions (seq-filter (lambda (action) (approve-ai-action-applies-p action here)) all))
+         (choices (mapcar (lambda (action)
+                            (cons (plist-get action :label) (plist-get action :name)))
+                          actions)))
+    (unless all
+      (user-error "No AI actions: see `approve-ai-actions'"))
+    (unless actions
+      (user-error "No AI action applies here"))
+    (cdr (assoc (completing-read "AI action: " choices nil t) choices))))
+
+;;;###autoload
+(defun approve-ai-run-action (name &optional edit)
+  "Run the AI action NAME on what is at point, in a pull request's buffer.
+NAME is the symbol of an action of `approve-ai-actions'.  Its prompt
+is filled for the place at point and sent; the answer goes to its
+output.  Interactively, read which action, among those that apply
+here.  With EDIT, interactively the prefix argument, or when the
+action has :edit, the prompt shows first in an input buffer, to
+edit; \\<approve-input-mode-map>\\[approve-input-commit] sends it."
+  (interactive (list (approve-ai--read-action) current-prefix-arg))
+  (approve-ai--check)
+  (let* ((action (or (approve-ai--action name)
+                     (user-error "No AI action %s: see `approve-ai-actions'" name)))
+         (here (approve-ai-here)))
+    (unless (approve-ai-action-applies-p action here)
+      (user-error "%s" (approve-ai--why-not action)))
+    (when (approve-ai--make-way (plist-get action :label))
+      (let ((prompt (approve-ai--text (plist-get action :prompt) here))
+            (system (approve-ai--text (plist-get action :system) here)))
+        (unless prompt
+          (user-error "The AI action %s has no prompt" name))
+        (when (use-region-p)
+          (deactivate-mark))
+        (if (or edit (plist-get action :edit))
+            (approve-ai--edit action here prompt system)
+          (approve-ai--send action here prompt system))))))
+
+(defun approve-ai--menu-edit-p ()
+  "Return non-nil if the AI menu's -e is on, for the action run from it."
+  (and (eq transient-current-command 'approve-ai-menu)
+       (member "--edit" (transient-args 'approve-ai-menu))
+       t))
+
+(defun approve-ai-action-command (name)
+  "Return a command that runs the AI action NAME, to bind to a key.
+It is `approve-ai-action-NAME'.  With a prefix argument, or -e in
+the AI menu, it shows the prompt to edit first.
+
+  (keymap-set approve-pr-mode-map \"C-c t\"
+              (approve-ai-action-command \\='tested))"
+  (let ((command (intern (format "approve-ai-action-%s" name))))
+    (defalias command
+      (lambda (&optional edit)
+        (interactive (list (or current-prefix-arg (approve-ai--menu-edit-p))))
+        (approve-ai-run-action name edit))
+      (format "Run the AI action `%s' of `approve-ai-actions'.
+With a prefix argument EDIT, show its prompt to edit first." name))
+    command))
+
+;;; The AI menu (I)
+
+(defvar approve-ai--menu-here nil
+  "The place at point when the AI menu opened, which its suffixes read.")
+
+(defun approve-ai--menu-heading ()
+  "Return the heading of the AI menu: the pull request, and which AI."
+  (concat (propertize "AI" 'face 'transient-heading) "  "
+          (propertize (string-trim-right
+                       (format "#%s %s" (approve-model-meta :number)
+                               (truncate-string-to-width
+                                (or (approve-pr-field 'title) "") 50 nil nil "…")))
+                      'face 'approve-title)
+          (if-let* ((name (approve-ai-backend-name)))
+              (concat "  " (propertize (format "via %s" name) 'face 'approve-dim))
+            "")))
+
+(defun approve-ai--at-point-heading ()
+  "Return the heading of the AI menu's actions on what is at point."
+  (propertize (or (approve-ai--here-words approve-ai--menu-here) "At point")
+              'face 'transient-heading))
+
+(defun approve-ai--menu-suffixes (at-point)
+  "Return the AI menu's suffixes, of the actions at point when AT-POINT.
+Else those of the actions on the pull request.  An action that
+doesn't apply at point is dimmed.  With no action at all, the first
+group says where they go."
+  (let ((actions (approve-ai-actions-here)))
+    (transient-parse-suffixes
+     'approve-ai-menu
+     (if (and at-point (null actions))
+         '((:info "No actions yet: `approve-ai-actions' holds yours"))
+       (mapcar (lambda (action)
+                 (list (plist-get action :key) (plist-get action :label)
+                       (approve-ai-action-command (plist-get action :name))
+                       :inapt-if (lambda ()
+                                   (not (approve-ai-action-applies-p action approve-ai--menu-here)))))
+               (seq-filter (lambda (action)
+                             (eq (and (approve-ai-action-at-point-p action) t) at-point))
+                           actions))))))
+
+;;;###autoload (autoload 'approve-ai-menu "approve-ai-actions" nil t)
+(transient-define-prefix approve-ai-menu ()
+  "The AI's actions on what is at point, or on the pull request (D71).
+They are those of `approve-ai-actions'; one that doesn't apply at
+point is dimmed.  -e shows the prompt to edit before it goes.  k
+stops the request that runs for the pull request."
+  [:description approve-ai--menu-heading
+   [:description approve-ai--at-point-heading
+    :class transient-column
+    :setup-children (lambda (_) (approve-ai--menu-suffixes t))]
+   ["The pull request"
+    :class transient-column
+    :setup-children (lambda (_) (approve-ai--menu-suffixes nil))]]
+  [["Request"
+    ("k" "Stop" approve-ai-stop :inapt-if-not approve-ai-running)]
+   ["Options"
+    ("-e" "Edit the prompt first" "--edit")]]
+  (interactive)
+  (approve-ai--check)
+  (setq approve-ai--menu-here (approve-ai-here))
+  (transient-setup 'approve-ai-menu))
+
+(provide 'approve-ai-actions)
+
+;;; approve-ai-actions.el ends here

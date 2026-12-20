@@ -72,14 +72,17 @@ Rules:
 - Only the AI's modules (=approve-ai*.el=, [[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]) call an AI, through the
   backend the user set, and the core never requires them: =approve.el=
   wires them, as it wires a clone's, and with no backend set none of
-  them loads.  The core offers what they need: the pull request as text
+  them loads.  It autoloads their commands, binds =I= and adds it to
+  the dispatch, both only with a backend set (=approve-with-ai=,
+  [[file:decisions.org::*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]).  The core offers what they need: the pull request as text
   (=approve-text.el=, pure, read through the selectors, as the
   renderers read, [[file:decisions.org::*D69 The pull request as markdown, for any AI or none][D69]]), its
   registries and hooks (the sections, =approve-diff-orders=), and a way
   into input buffers.  =approve-ai.el= sits at the top, as
   =approve-feedback.el= does; what it draws is the Buffers and
   Renderers layers' work, and what it sends to GitHub, once the user
-  accepts it, the Actions layer's.  It puts its note on the PR
+  accepts it, the Actions layer's.  =approve-ai-actions.el= and
+  =approve-ai-buffer.el= sit with it.  It puts its note on the PR
   buffer's header line (=approve-pr-header-line-functions=) when it
   loads, which only a user with a backend makes it do.  The adapters
   know nothing of pull requests: they take a request and answer it
@@ -186,11 +189,15 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 | =approve-dev.el=           | Development tools, fixture recording and replay, a fake AI (not packaged)       |     0 |
 | =approve-ai.el=            | AI, for those who plug one in (D68): the backend (=approve-ai-backend=, D70),   |    13 |
 |                            | one request at a time for each PR, said in the header line, stopped with        |       |
-|                            | =approve-ai-stop=; the actions and their prompts (=approve-ai-actions=), the AI |       |
-|                            | menu (=I=), the answers: a buffer of its own, drafts in inputs, the summary     |       |
-|                            | section and the diff's order, proposed comments in the session and accepting    |       |
-|                            | them; the tools offered to agents.  Split by concern as the tasks find them     |       |
-|                            | (D47)                                                                           |       |
+|                            | =approve-ai-stop=; to come: drafts in inputs, the summary section and the       |       |
+|                            | diff's order, proposed comments in the session and accepting them; the tools    |       |
+|                            | offered to agents.  Split by concern as the tasks find them (D47)               |       |
+| =approve-ai-actions.el=    | The user's actions (D71): =approve-ai-actions= (and by repository), the slots   |    13 |
+|                            | of a prompt (=approve-ai-slots=), where an action applies, the outputs          |       |
+|                            | (=approve-ai-outputs=), running one (=approve-ai-run-action=, the prompt edited |       |
+|                            | first), the AI menu (=I=)                                                       |       |
+| =approve-ai-buffer.el=     | The =buffer= output (D71): an answer streamed into a read-only markdown buffer  |    13 |
+|                            | of its own, one for each PR                                                     |       |
 | =approve-ai-command.el=,   | Adapters to the user's AI (D70): a command (a CLI's print mode: the prompt on   |    13 |
 | =approve-ai-gptel.el=,     | its input, in the PR's worktree or an empty directory), gptel, llm; each loads  |       |
 | =approve-ai-llm.el=        | its package only when it is used                                                |       |

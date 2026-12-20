@@ -344,7 +344,8 @@ folding mode's z keys: the feedback mode passes those on itself."
 
 (defun approve-evil-setup ()
   "Bind `approve-evil-pr-bindings' in evil's normal state.
-Also `approve-evil-visual-bindings' in its visual state,
+Also `approve-evil-visual-bindings' in its visual state, and I, the
+AI menu, in both when an AI is set (`approve-with-ai'),
 `approve-evil-dashboard-bindings' in the dashboard's normal state, with
 y holding `approve-dashboard-copy-map', and
 `approve-evil-file-bindings' in a file view's, where visual state
@@ -354,6 +355,10 @@ state."
     (evil-define-key* 'normal approve-pr-mode-map (kbd (car binding)) (cdr binding)))
   (dolist (binding approve-evil-visual-bindings)
     (evil-define-key* 'visual approve-pr-mode-map (kbd (car binding)) (cdr binding)))
+  ;; I opens the AI menu, only with an AI set (decision D68).
+  (dolist (state '(normal visual))
+    (evil-define-key* state approve-pr-mode-map "I"
+                      '(menu-item "" approve-ai-menu :filter approve-with-ai)))
   (dolist (binding approve-evil-dashboard-bindings)
     (evil-define-key* 'normal approve-dashboard-mode-map (kbd (car binding)) (cdr binding)))
   ;; The same map as Emacs's y, with its labels (decision D59).

@@ -21,6 +21,8 @@
 (defconst test-menus--thread "PRRT_kwDO85-qIzFQYiTYBM"
   "A published, unresolved thread on line 15 of parser.go.")
 
+(defvar approve-ai-backend)
+
 (defconst test-menus--dispatch-only '(approve-toggle-lock approve-fetch-pull-request
                                                          approve-copy-markdown)
   "The commands with a key in the dispatch menu alone, none in the buffer.")
@@ -96,11 +98,13 @@ The diff of `test-menus--path' is expanded first, for its threads."
       (expect (member '(visual "?" approve-dispatch) bound) :to-be-truthy)))
 
   (it "lists only commands that exist, with the keys of the PR buffer"
-    (dolist (suffix (test-menus--suffixes 'approve-dispatch))
-      (let ((command (plist-get suffix :command)))
-        (expect (commandp command) :to-be-truthy)
-        (expect (keymap-lookup approve-pr-mode-map (plist-get suffix :key))
-                :to-be (unless (memq command test-menus--dispatch-only) command)))))
+    ;; I, the AI menu, is there only with an AI (decision D68).
+    (let ((approve-ai-backend "claude -p"))
+      (dolist (suffix (test-menus--suffixes 'approve-dispatch))
+        (let ((command (plist-get suffix :command)))
+          (expect (commandp command) :to-be-truthy)
+          (expect (keymap-lookup approve-pr-mode-map (plist-get suffix :key))
+                  :to-be (unless (memq command test-menus--dispatch-only) command))))))
 
   (it "reaches every command a PR buffer binds, itself or through j and S"
     (let ((reachable (append '(approve-dispatch)

@@ -845,17 +845,28 @@ The reviewer's side:
       one asks to stop the one that runs), the header line says what
       runs and for how long, and =approve-ai-stop= stops it; its key
       comes with the AI menu (2026-12-19).
-- [ ] Actions and their prompts: =approve-ai-actions= (=:label :when
-      :prompt :output=), a prompt a string with slots or a function,
-      sane defaults as named variables, actions and prompts for some
-      repositories alone; the prompt shown to edit before it goes
-      (=C-u=, or the menu's =-e=).  The AI menu of the actions that apply
-      at point, reached from the dispatch only when a backend is set
-      ([[file:decisions.org::*D06 Menus are transients; everything is reachable from =?=][D06]]), and from =I= (D68), with an entry that stops what runs
-      (=approve-ai-stop=).
+- [X] Actions and their prompts ([[file:decisions.org::*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]): the machinery, and no
+      action of Approve's own: =approve-ai-actions= is empty, for the
+      user's (=:label :prompt=, and =:key :when :output :system
+      :edit=), and each later task decides with the author whether its
+      feature comes with one.  A prompt is a string with slots of
+      =approve-ai-slots= (the pull request's, and what is at point:
+      ={lines}=, ={hunk}=, ={file}=, ={thread}=, ={at-point}=), a
+      function, or a variable; where an action applies follows from
+      its slots, or its =:when=.  Actions for some repositories alone
+      (=approve-ai-actions-by-repository=).  Outputs in a registry,
+      =approve-ai-outputs=, with =buffer= (a buffer of its own, plain
+      for now) or a function.  The prompt shown to edit before it goes
+      (=C-u=, or the menu's =-e=).  The AI menu (=I=, and =I= in the
+      dispatch, only with a backend set, [[file:decisions.org::*D06 Menus are transients; everything is reachable from =?=][D06]]) puts the actions on
+      what is at point apart from those on the pull request, dims
+      those that don't apply, and stops what runs (=k=,
+      =approve-ai-stop=) (2026-12-19).
 - [ ] Ask and explain: a question about what is at point (lines, a
       hunk, a thread, the pull request), its answer streamed into a
-      buffer of its own, its paths and lines buttons to the diff.
+      buffer of its own, its paths and lines buttons to the diff; the
+      =buffer= output grows from D71's plain one.  Whether it comes
+      with a default action, with the author (D71).
 - [ ] Drafts in input buffers: a key in every input that drafts its
       text, or rewrites what is there, from what the input is for; the
       review's body from the pending comments first (=S=).  The draft is

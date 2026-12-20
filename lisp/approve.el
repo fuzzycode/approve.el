@@ -88,6 +88,25 @@
 (add-hook 'approve-pr-directory-functions #'approve-clone-pull-request-directory)
 (add-hook 'approve-create-head-functions #'approve-clone-new-pull-request-head)
 
+;;; AI, for those who plug one in
+
+;; The core never requires the AI's modules (decisions D36, D68): with
+;; no AI set, none of them loads, and nothing of them shows.  With
+;; one, I opens the AI menu, in the buffer and from the dispatch.
+(autoload 'approve-ai-menu "approve-ai-actions" nil t)
+(autoload 'approve-ai-run-action "approve-ai-actions" nil t)
+(autoload 'approve-ai-stop "approve-ai" nil t)
+
+(defun approve-with-ai (command)
+  "Return COMMAND when an AI is set (`approve-ai-backend'), else nil.
+A key bound to (menu-item \"\" COMMAND :filter approve-with-ai) is
+there only with an AI (decision D68)."
+  (and (bound-and-true-p approve-ai-backend) command))
+
+(keymap-set approve-pr-mode-map "I" '(menu-item "" approve-ai-menu :filter approve-with-ai))
+(transient-append-suffix 'approve-dispatch "X"
+  '("I" "AI…" approve-ai-menu :if (lambda () (approve-with-ai t))))
+
 ;;;###autoload
 (defalias 'approve-add-section-hook #'magit-add-section-hook
   "Add a section inserter to an Approve section hook.

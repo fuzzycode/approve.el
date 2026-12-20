@@ -119,9 +119,9 @@ LOG is a cons whose car holds the requests it was given, newest first."
 
   (it "counts the minutes and hours it runs"
     (let ((now (current-time)))
-      (expect (approve-ai--elapsed (time-subtract now 42)) :to-equal "0:42")
-      (expect (approve-ai--elapsed (time-subtract now 125)) :to-equal "2:05")
-      (expect (approve-ai--elapsed (time-subtract now 3725)) :to-equal "1:02:05")))
+      (expect (approve-ai-elapsed (time-subtract now 42)) :to-equal "0:42")
+      (expect (approve-ai-elapsed (time-subtract now 125)) :to-equal "2:05")
+      (expect (approve-ai-elapsed (time-subtract now 3725)) :to-equal "1:02:05")))
 
   (it "draws the clock anew each second while the buffer shows"
     (test-ai--with-medium
