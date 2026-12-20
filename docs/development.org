@@ -258,5 +258,7 @@ repository: commands under development, spikes, recording fixtures.
   With a real one, each request's label, AI, size and directory go to
   =*approve-log*= at level =info=.  Approve has no action of its own
   (D71): add one to =approve-ai-actions= to try =I=, and =-e= in its
-  menu shows the prompt as it would go.
+  menu shows the prompt as it would go.  =setq-local= of both in one PR
+  buffer tries them there alone; ={question}= reads the minibuffer, so
+  a test binds =read-string=.
 - Altair or =verb= (see approve-old's =graphql.org=) for trying queries by hand.

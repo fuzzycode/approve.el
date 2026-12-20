@@ -196,8 +196,9 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 |                            | of a prompt (=approve-ai-slots=), where an action applies, the outputs          |       |
 |                            | (=approve-ai-outputs=), running one (=approve-ai-run-action=, the prompt edited |       |
 |                            | first), the AI menu (=I=)                                                       |       |
-| =approve-ai-buffer.el=     | The =buffer= output (D71): an answer streamed into a read-only markdown buffer  |    13 |
-|                            | of its own, one for each PR                                                     |       |
+| =approve-ai-buffer.el=     | The =buffer= output (D71, D72): an answer streamed into a read-only markdown    |    13 |
+|                            | buffer of its own, one for each PR, the question above it; the PR's paths as    |       |
+|                            | buttons to the diff; asking again (=a=) and copying (=y=)                       |       |
 | =approve-ai-command.el=,   | Adapters to the user's AI (D70): a command (a CLI's print mode: the prompt on   |    13 |
 | =approve-ai-gptel.el=,     | its input, in the PR's worktree or an empty directory), gptel, llm; each loads  |       |
 | =approve-ai-llm.el=        | its package only when it is used                                                |       |

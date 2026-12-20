@@ -1480,6 +1480,7 @@ anywhere.
 | ={pending-review}= ={commits}=   | Your pending review's comments; the commits' first lines    |
 | ={failing-checks}=               | The checks that failed                                      |
 | ={pull-request}=                 | The parts of =approve-text-parts=, what =Y= copies there    |
+| ={question}=                     | A question, read in the minibuffer as the action starts     |
 | ={lines}= ={hunk}= ={file}=      | At point: a region's lines or the line, the hunk, the file  |
 | ={thread}=                       | At point: the thread, its lines and comments                |
 | ={at-point}=                     | Whatever is at point, as =Y= copies it: applies anywhere    |
@@ -1517,17 +1518,41 @@ point is on lines 41–42, and =u= needs a thread:
 ** An answer's buffer
 The =buffer= output, an action's by default: the answer streamed into a
 read-only markdown buffer, one for each pull request, beside the PR
-buffer, which keeps the focus.  A new answer replaces the last; =q=
-closes it.  The header line says what was asked, of which AI, and how
-it went: =writing…=, the time it took, =failed= or =stopped=.
+buffer, which keeps the focus ([[file:decisions.org::*D72 Ask: a {question} slot, and an answer's buffer that links to the diff][D72]]).  A new answer replaces the
+last.  The header line says what was asked, for which pull request,
+about what, of which AI, and how it went: =writing…=, the time it
+took, =failed= or =stopped=; then its keys.  A ={question}= goes above
+the answer, quoted.  Approve ships no ask action; this one is a
+user's, on =a= in the AI menu:
+
+#+begin_src emacs-lisp
+(setopt approve-ai-actions
+        '((ask :key "a" :label "Ask about this"
+               :prompt "{question}\n\n{at-point}")))
+#+end_src
 
 #+begin_example
- ✦ Is this tested? · fuzzycode/approve#1234 · claude · 0:42      (header line)
- Not by a test of its own.  test-approve-api.el covers the timeout of
- approve-api-graphql, but never with retries set.
+ ✦ Ask about this · #1234 · Lines lisp/approve-api.el:41–42 · claude · 0:07   a ask again · y copy · q quit
+ ▌ Why is retries read from a variable here, not a keyword argument?
 
- Add a case where the first request times out and the second answers.
+ Every other option of approve-api-graphql (:timeout, :progress) is a
+ keyword with the variable as its default.  retries skips that step,
+ so a caller can't ask for no retries on one request.
+
+ Make it a keyword, as lisp/approve-api.el:38 does for :timeout.
+                       ‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾  a button: RET goes to line 38 in the diff
 #+end_example
+
+- The paths of the pull request's files are buttons once the answer
+  ends: =RET= on =a.el:42= (or =a.el:41-42=) goes to the line in the
+  diff, on =a.el= to the file's diff.  A line the diff doesn't show
+  goes to the file; a file a filter hides says so.
+- =a= asks again: the same action on the same place, wherever point
+  is in the PR buffer now; a ={question}= is asked anew.  The earlier
+  question and answer are not sent.  =C-u a= edits the prompt first.
+- =y= copies the question and the answer as markdown, to go on in
+  your own AI tool.  =q= puts the buffer away.
+- In evil's normal state: =a=, =gy= and =q=; =y= yanks, =RET= follows.
 
 ** While it works
 Nothing waits on an AI: the PR buffer redraws, moves and acts as usual.
@@ -1733,6 +1758,7 @@ Keys are a draft to check in Phases 1–2.  Principles:
 | AI menu (Phase 13, D68; only  | =I=             | =I=                     | any                        |
 | with a backend set)           |                 |                         |                            |
 | Next / previous AI proposal   | =]a= =[a=       | =]a= =[a=               | any (Phase 13, D68)        |
+| Ask again / copy the answer   | =a= / =y=       | =a= / =gy=              | an AI's answer (D72)       |
 
 Toggling a section (=approve-section-toggle=, also what =RET= does where there
 is nothing to visit) folds the section at point, except inside the diff: on a

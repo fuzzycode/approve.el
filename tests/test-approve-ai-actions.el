@@ -149,7 +149,34 @@ LOG is a cons whose car holds the requests it was given, newest first."
   (it "says what a slot needs when point isn't on it"
     (test-ai-actions--with-medium
       (expect (approve-ai-fill "{thread}" (approve-ai-here))
-              :to-throw 'user-error '("Nothing for {thread} here: it needs a thread")))))
+              :to-throw 'user-error '("Nothing for {thread} here: it needs a thread"))))
+
+  (it "fills {at-point} from the place it was given, not from point"
+    (test-ai-actions--with-medium
+      (test-ai-actions--goto-line "if err != nil {")
+      (let ((here (approve-ai-here))
+            (hunk (car (approve-nav-markdown-at-point))))
+        (goto-char (point-min))
+        (expect (approve-ai-fill "{at-point}" here) :to-equal hunk))
+      (test-ai-actions--goto-file)
+      (search-forward "Done, it is reused now.")
+      (let ((here (approve-ai-here)))
+        (goto-char (point-min))
+        (expect (approve-ai-fill "{at-point}" here)
+                :to-equal (approve-text-thread test-ai-actions--thread)))
+      (expect (approve-ai-fill "{at-point}" (approve-ai-here))
+              :to-equal (approve-text-pull-request))))
+
+  (it "reads a {question} in the minibuffer, and refuses an empty one"
+    (test-ai-actions--with-medium
+      (let ((approve-ai-backend "claude -p"))
+        (spy-on 'read-string :and-return-value "  Why a loop?  ")
+        (expect (approve-ai-fill "Q: {question}" (approve-ai-here)) :to-equal "Q: Why a loop?")
+        (expect (car (spy-calls-args-for 'read-string 0)) :to-equal "Ask claude: ")
+        (expect (nth 2 (spy-calls-args-for 'read-string 0)) :to-be 'approve-ai-question-history)
+        (spy-on 'read-string :and-return-value " ")
+        (expect (approve-ai-fill "{question}" (approve-ai-here))
+                :to-throw 'user-error '("No question asked"))))))
 
 (describe "Where an action applies"
   (it "follows from its slots: those of what is at point, or anywhere"
@@ -372,6 +399,8 @@ LOG is a cons whose car holds the requests it was given, newest first."
         (expect (plist-get started :label) :to-equal "Named")
         (expect (plist-get started :prompt) :to-equal (approve-text-title))
         (expect (plist-get (plist-get started :here) :context) :to-be-truthy)
+        (expect (plist-get started :about) :to-be nil)
+        (expect (plist-get started :slots) :to-equal (list (cons 'title (approve-text-title))))
         (setq answer nil)
         (approve-ai-run-action 'direct)
         (approve-test-wait-for (lambda () answer))
@@ -379,6 +408,37 @@ LOG is a cons whose car holds the requests it was given, newest first."
         (expect (approve-ai-run-action 'bad)
                 :to-throw 'user-error
                 (list (format-message "No output nowhere: see `approve-ai-outputs'"))))))
+
+  (it "tells the output what it acts on, and the slots' texts, a question asked once"
+    (test-ai-actions--with-medium
+      (let* ((approve-ai-backend (approve-dev-make-ai-backend '("ok")))
+             (started nil)
+             (output (lambda (start) (setq started start) nil))
+             (approve-ai-actions
+              `((ask :label "Ask" :prompt "{question}\n\n{lines}" :system "On {question}"
+                     :output ,output))))
+        (spy-on 'read-string :and-return-value "Why?")
+        (test-ai-actions--goto-line "if err != nil {")
+        (approve-ai-run-action 'ask)
+        (expect 'read-string :to-have-been-called-times 1)
+        (expect (plist-get started :about) :to-equal "Line internal/parser/parser.go:13")
+        (expect (alist-get 'question (plist-get started :slots)) :to-equal "Why?")
+        (expect (alist-get 'lines (plist-get started :slots))
+                :to-equal (approve-text-lines (plist-get (approve-ai-here) :lines)))
+        (approve-test-wait-for (lambda () (not (approve-ai-running)))))))
+
+  (it "runs on a place it is given, wherever point is"
+    (test-ai-actions--with-medium
+      (let* ((fake (test-ai-actions--recorder "ok"))
+             (approve-ai-backend (car fake))
+             (approve-ai-actions '((tested :label "Is this tested?" :prompt "{lines}"))))
+        (test-ai-actions--goto-line "if err != nil {")
+        (let ((here (approve-ai-here)))
+          (goto-char (point-min))
+          (approve-ai-run-action 'tested nil here)
+          (approve-test-wait-for (lambda () (car (cadr fake))))
+          (expect (plist-get (car (cadr fake)) :prompt)
+                  :to-equal (approve-text-lines (plist-get here :lines)))))))
 
   (it "reads which action, among those that apply here"
     (test-ai-actions--with-medium

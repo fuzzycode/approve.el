@@ -406,6 +406,11 @@ task only needs the files it touches.
   (the pull request as markdown, or what is at point), which say
   where it applies, and an output (a buffer of its own, or a
   function).  =I= opens the AI menu, only with a backend set.
+- Ask, the same day ([[file:decisions.org::*D72 Ask: a {question} slot, and an answer's buffer that links to the diff][D72]]): still no action of Approve's own, but
+  the ={question}= slot for the user's.  The answer's buffer shows
+  the question, links the pull request's paths to the diff, asks
+  again (=a=) and copies (=y=).  The plainest version of each, to be
+  grown once use shows what is missing.
 
 * Reading order
 | File             | What it holds                                                  | Read it when                     |

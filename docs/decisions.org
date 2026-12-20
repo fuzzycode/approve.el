@@ -587,6 +587,46 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
   before filling the prompt saves a question to the user (a slot may
   ask one) when they keep the request that runs.
 
+** D72 Ask: a {question} slot, and an answer's buffer that links to the diff
+- Status :: accepted (2026-12-19, by the author, with [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s task
+  "Ask and explain").
+- Decision ::
+  - Approve ships no ask action, as [[*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]] has it: the user writes one,
+    and what works shows with use.  It ships the slot one needs,
+    ={question}=, read in the minibuffer ("Ask claude: ") as the
+    action starts, with a history; an empty one asks nothing.  An
+    action that asks about what is at point is a line:
+    =(ask :label "Ask about this" :prompt "{question}\n\n{at-point}")=.
+  - ={at-point}= reads the place it is given (=approve-ai-here=), not
+    point, and so does a slot of the thing =point=: an action runs
+    again on the place it ran on, wherever point is now.
+  - An output gets more as the request goes: =:about=, what the
+    action acts on in words ("Line a.el:42"), and =:slots=, the texts
+    the prompt's slots were filled with.
+  - The answer's buffer, D71's =buffer=, grows.  Its header line says
+    what was asked, the pull request's number, what it is about, the
+    AI and how it went, and its keys at the right: =a= ask again,
+    =y= copy, =q= quit.  A ={question}= goes above the answer, quoted.
+  - The paths of the pull request's files in the answer are buttons,
+    once it ends (done, stopped or failed): with a line
+    (=a.el:42=, =a.el:41-42=) =RET= goes to the line in the diff,
+    without one to the file's diff, in the PR buffer
+    (=approve-nav-goto-diff-line=).  What that can't do, it says: a
+    line the diff doesn't show goes to the file, and a file a filter
+    hides says so.  Other paths stay text.
+  - =a= asks again, the easiest way: the same action on the same
+    place, its ={question}= anew; the earlier question and answer are
+    not sent.  =C-u a= edits the prompt first.  =y= copies the
+    question and the answer as markdown, to go on in the user's own
+    AI tool.  A new answer still takes the last one's place.  In
+    evil's normal state they are =a=, =gy= and =q=, leaving =y= to
+    yank a part.
+- Why :: The author's answers: start small and learn from use.  A
+  follow-up that sends the earlier exchange, more kinds of links, and
+  a history of answers are each a step to take once using it shows
+  the need; until then the plainest version of each, which is also
+  the easiest to change.
+
 * UI
 ** D04 Buffers are magit-section trees built from section hooks
 - Status :: accepted (project.org)

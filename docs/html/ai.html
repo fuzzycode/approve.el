@@ -123,6 +123,8 @@ Marks: <span class="tag set">settled</span> is decided (D68), <span class="tag">
     else in an empty directory; one request at a time for each pull request, and a new one asks to stop it.</li>
   <li><b>Actions are the user's</b> (D71, done): a prompt with slots, where it applies (from its slots), where its
     answer goes (a registry of outputs, a buffer of its own by default). <code>I</code> opens their menu.</li>
+  <li><b>Asking is a user's action</b> (D72, done): Approve ships the <code>{question}</code> slot, and the answer's
+    buffer links its paths to the diff, asks again (<code>a</code>) and copies (<code>y</code>).</li>
 </ul>
 </div>
 </section>
@@ -227,8 +229,8 @@ label, a prompt with slots, and where its answer goes:</p>
     variable that holds either, so one prompt can serve several actions. The slots are a registry,
     <code>approve-ai-slots</code>, of the pull request's text (the context, above) and of what is at point:
     <code>{lines}</code> (a region's, or the line), <code>{hunk}</code>, <code>{file}</code>, <code>{thread}</code>,
-    and <code>{at-point}</code>, whatever <code>Y</code> would copy. A user adds their own, one that asks a question
-    for instance. Anything else in braces stays as it is.</li>
+    and <code>{at-point}</code>, whatever <code>Y</code> would copy; and <code>{question}</code>, read in the
+    minibuffer (D72). A user adds their own. Anything else in braces stays as it is.</li>
   <li><b>Where it applies follows from its slots.</b> One with <code>{lines}</code> on a line or a region of the
     diff, one with <code>{thread}</code> on a thread, one with the pull request's slots alone anywhere.
     <code>:when</code> says otherwise: a list of things, or a function.</li>
@@ -360,17 +362,19 @@ neither the key nor the dispatch's entry exists. Lines 41–42 are selected here
 
 <!-- ================================================================== -->
 <section class="shot" id="ask">
-<h2>Ask about this <span class="tag">proposal</span> <span class="ref">output buffer</span></h2>
-<p><code>a</code> reads a question in the minibuffer and sends it with what is at point. The answer streams into a
-buffer of its own beside the PR buffer, in markdown. Paths with lines in it are buttons that go to the line in the
-diff. The plain buffer is done (the <code>buffer</code> output, D71); this part adds the question, the buttons and
-the keys, and decides with the author whether Approve ships the action or a user writes it.</p>
+<h2>Ask about this <span class="tag set">done · D72</span> <span class="ref">approve-ai-buffer.el · {question} · in ui.org, "An answer's buffer"</span></h2>
+<p>Approve ships no ask action: the user writes one, with the <code>{question}</code> slot, which reads a question
+in the minibuffer as the action starts ("Ask claude: "). The answer streams into its buffer beside the PR buffer, in
+markdown, the question above it. Once it ends, the paths of the pull request's files in it are buttons that go there
+in the diff.</p>
+<pre class="code">(setopt approve-ai-actions
+        '((ask :key "a" :label "Ask about this" :prompt "{question}\n\n{at-point}")))</pre>
 
 <div class="emacs" style="max-width:900px">
 <div class="win">
-<div class="hl"><span class="b">Ask</span> <span class="d">· #1234 ·</span> <span class="pi">lisp/approve-api.el:41–42</span> <span class="d">· claude · 0:07</span>             <span class="k">a</span> <span class="d">ask again ·</span> <span class="k">y</span> <span class="d">copy ·</span> <span class="k">q</span> <span class="d">quit</span></div>
+<div class="hl"><span class="ai">✦</span> <span class="ai">Ask about this</span> <span class="d">·</span> #1234 <span class="d">·</span> <span class="pi">Lines lisp/approve-api.el:41–42</span> <span class="d">·</span> claude <span class="d">·</span> 0:07     <span class="k">a</span> <span class="d">ask again ·</span> <span class="k">y</span> <span class="d">copy ·</span> <span class="k">q</span> <span class="d">quit</span></div>
 <div class="buf">
-<p><span class="ai">✦</span> <span class="b">Why is retries read from a variable here, not a keyword argument?</span></p>
+<p><span class="d">▌</span> <span class="d">Why is retries read from a variable here, not a keyword argument?</span></p>
 <p></p>
 <p>Every other option of <span class="code">approve-api-graphql</span> (<span class="code">:timeout</span>, <span class="code">:progress</span>) is a keyword</p>
 <p>with the variable as its default. <span class="code">retries</span> skips that step, so a caller can't ask for</p>
@@ -378,15 +382,22 @@ the keys, and decides with the author whether Approve ships the action or a user
 <p></p>
 <p>Make it a keyword, as <span class="link">lisp/approve-api.el:38</span> does for <span class="code">:timeout</span>.</p>
 </div>
-<div class="ml"> <span class="ir">&lt;N&gt;</span>  <span class="b">*approve-ai: #1234 ask*</span>   All  L1    <span class="pi">Approve-AI</span></div>
+<div class="ml"> <span class="ir">&lt;N&gt;</span>  <span class="b">*approve-ai: fuzzycode/approve#1234*</span>   All  L1    <span class="pi">Approve-AI</span></div>
 </div>
 <div class="echo"></div>
 </div>
 <ul>
-  <li><code>a</code> asks again about the same thing, with this question and answer before the new one. Approve is
-    no chat client, though: a longer conversation goes on in the user's AI tool, and <code>y</code> copies the
-    exchange to take it there.</li>
-  <li>An answer is the session's. It is not saved, and killing the buffer drops it.</li>
+  <li><b>Links.</b> <code>RET</code> on <code>a.el:42</code> (or <code>a.el:41-42</code>) goes to the line in the
+    diff, on <code>a.el</code> to the file's diff. A line the diff doesn't show goes to the file; a file a filter hides
+    says so. Other paths stay text, for now.</li>
+  <li><b><code>a</code> asks again</b>, the easiest way: the same action on the same place, wherever point is in the
+    PR buffer now, its question asked anew. The earlier question and answer are not sent; whether a follow-up should
+    send them waits for use to tell. Approve is no chat client: <code>y</code> copies the question and the answer,
+    as markdown, to go on in the user's own AI tool.</li>
+  <li>A new answer takes the last one's place. An answer is the session's: it is not saved, and killing the buffer
+    drops it.</li>
+  <li>In evil's normal state: <code>a</code>, <code>gy</code> and <code>q</code>; <code>y</code> still yanks a part,
+    and <code>RET</code> follows a link.</li>
 </ul>
 </section>
 

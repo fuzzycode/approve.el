@@ -46,7 +46,8 @@
 ;; So are o and O, which open a line: they are Emacs's o and O there,
 ;; open in the browser and fold all but this (go and zp too).  And =,
 ;; the operator that indents, opens the filter menu as in Emacs
-;; (decision D54).
+;; (decision D54).  An AI's answer, read-only too, has a ask again
+;; and gy copy, when an AI module loads it (decision D72).
 ;;
 ;; The dispatch menus show these keys in evil's normal and visual
 ;; states (`approve-evil-menu-keys'): what a menu shows works in the
@@ -84,6 +85,8 @@
 (declare-function evil-define-minor-mode-key "evil-core" (state mode key def &rest bindings))
 (declare-function evil-set-initial-state "evil-core" (mode state))
 (declare-function evil-add-command-properties "evil-common" (command &rest properties))
+
+(defvar approve-ai-buffer-mode-map)
 
 (defconst approve-evil-pr-bindings
   '(("j" . evil-next-visual-line)
@@ -311,6 +314,15 @@ commands in the buffer."
           (push (cons command key) keys)))
       keys)))
 
+(defconst approve-evil-ai-buffer-bindings
+  '(("a" . approve-ai-buffer-again)
+    ("gy" . approve-ai-buffer-copy)
+    ("q" . quit-window))
+  "Keys of `approve-ai-buffer-mode' in evil's normal state: (KEY . COMMAND).
+An AI's answer (decision D72): a asks again, gy copies the question
+and the answer, as y does in Emacs, and leaves y to yank a part of
+it; RET follows a path, as `evil-ret' pushes a button.")
+
 (defconst approve-evil-feedback-bindings
   '(("]t" . approve-feedback-next-thread)
     ("[t" . approve-feedback-previous-thread)
@@ -341,6 +353,14 @@ folding mode's z keys: the feedback mode passes those on itself."
   (dolist (binding approve-evil-feedback-bindings)
     (evil-define-minor-mode-key 'normal 'approve-feedback-mode
       (kbd (car binding)) (cdr binding))))
+
+(defun approve-evil-setup-ai-buffer ()
+  "Bind `approve-evil-ai-buffer-bindings' in evil's normal state.
+They are the keys of an AI's answer buffer.  approve-ai-buffer.el,
+an AI module that the core never requires (decision D68), calls
+this as its mode turns on."
+  (dolist (binding approve-evil-ai-buffer-bindings)
+    (evil-define-key* 'normal approve-ai-buffer-mode-map (kbd (car binding)) (cdr binding))))
 
 (defun approve-evil-setup ()
   "Bind `approve-evil-pr-bindings' in evil's normal state.

@@ -862,11 +862,16 @@ The reviewer's side:
       what is at point apart from those on the pull request, dims
       those that don't apply, and stops what runs (=k=,
       =approve-ai-stop=) (2026-12-19).
-- [ ] Ask and explain: a question about what is at point (lines, a
-      hunk, a thread, the pull request), its answer streamed into a
-      buffer of its own, its paths and lines buttons to the diff; the
-      =buffer= output grows from D71's plain one.  Whether it comes
-      with a default action, with the author (D71).
+- [X] Ask and explain ([[file:decisions.org::*D72 Ask: a {question} slot, and an answer's buffer that links to the diff][D72]]): no ask action of Approve's own;
+      the ={question}= slot, read in the minibuffer, for the user's
+      (="{question}\n\n{at-point}"=).  The answer's buffer grows: the
+      question above the answer, what it is about in the header line,
+      the paths of the pull request's files buttons to the diff (a
+      line, or the file), =a= to ask again on the same place, anew,
+      =y= to copy the question and the answer.  A new answer still
+      replaces the last; a follow-up with the earlier exchange, and
+      more kinds of links, wait for use to show the need
+      (2026-12-19).
 - [ ] Drafts in input buffers: a key in every input that drafts its
       text, or rewrites what is there, from what the input is for; the
       review's body from the pending comments first (=S=).  The draft is
