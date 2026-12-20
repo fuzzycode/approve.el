@@ -377,8 +377,9 @@ task only needs the files it touches.
   author on 2026-12-19 ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]).  AI is an opt-in enhancement, and
   everything works without it.  The user plugs in their own AI as one
   function, the backend, so Approve is never the bottleneck.  AI
-  publishes nothing without the user's send.  Prompts are the user's,
-  with sane defaults.  =approve-ai-attribution= marks text an AI wrote,
+  publishes nothing without the user's send.  Prompts are the user's;
+  none ship for now, as the actions' task found ([[file:decisions.org::*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]).
+  =approve-ai-attribution= marks text an AI wrote,
   empty by default.  Approve trusts the setup and never asks before
   sending.  The reviewer's side comes first.  A second round the same
   day settled the rest: proposed comments stay in the session until
@@ -428,6 +429,10 @@ task only needs the files it touches.
   pending review, or edited, or dropped.  The diff gained annotations
   (=approve-diff-annotation-functions=), and a keymap on a module's
   text remaps Approve's commands, the dispatch's too.
+- Housekeeping, 2026-12-20: agents that drive Approve (the pull request
+  offered as tools) moved to the roadmap's Ideas, at the author's
+  request, until there is a need; Phase 13's next task is the author's
+  side.  The move to =main=, done on 2026-11-19, is ticked.
 
 * Reading order
 | File             | What it holds                                                  | Read it when                     |

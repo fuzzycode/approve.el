@@ -683,9 +683,10 @@ Mockups: notifications, the mode-line count, a new pull request.
       keys in Emacs and in evil, visual state included (D62).
       =approve-viewed-advance= is gone, and the fetch into the clones is
       =G= in the dispatches.  [[file:ui.org::*Keys][Keys]].
-- [ ] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
+- [X] Move the work to =main=: merge =feature/revamp= (added 2026-11-17, at
       the author's request).  The README and the user's documentation
-      are written after it, on =main=.
+      are written after it, on =main=.  Done (2026-11-19): =main= was
+      fast-forwarded to =feature/revamp=, and the work goes on there.
 - [ ] README and the user's documentation, written together with the
       author once the work is on =main= (2026-11-17, the author's
       choice): the README (what Approve is, installing it from GitHub
@@ -795,9 +796,10 @@ The first round of the design deep dive, on 2026-12-19, settled the
 rules ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]]): AI is an opt-in enhancement and everything works
 without it; the user plugs in their own AI as one function, the
 backend, so Approve is never the bottleneck; AI publishes nothing
-without the user's send; prompts are the user's, with sane defaults;
-=approve-ai-attribution= is empty by default; Approve trusts the setup
-and never asks before sending; the reviewer's side comes first.  A
+without the user's send; prompts are the user's, and none ship for now
+([[file:decisions.org::*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]); =approve-ai-attribution= is empty by default; Approve trusts
+the setup and never asks before sending; the reviewer's side comes
+first.  A
 second round the same day settled the rest (D68): proposed comments
 live in the session until accepted, one at a time by default, with a
 command that accepts many for those who want it; the code is Approve's
@@ -902,11 +904,6 @@ The reviewer's side:
       the key that deletes drops it; =]a= =[a= go from one to the next.
       =approve-ai-accept-proposals= accepts many, with no key.  The
       diff gained annotations for it (2026-12-20).
-- [ ] Agents that drive Approve: the pull request offered as tools (its
-      text, diff, threads, a file at the head, and proposing a comment),
-      as data that gptel's or llm's tools or an MCP server in Emacs
-      register, and =approve-ai-propose= for an agent that runs
-      =emacsclient=.  No tool writes to GitHub.
 The author's side, after; each designed with the author when it comes:
 - [ ] A new pull request's title and description from its diff
       ([[file:decisions.org::*D63 A new pull request's buffer is its control center: each part written from it][D63]]), and a merge's commit message ([[file:decisions.org::*D42 Merging as GitHub's merge box does, checked first (F13)][D42]]).
@@ -921,6 +918,10 @@ The author's side, after; each designed with the author when it comes:
   getting feedback on a PR and when reviewing one, after little setup;
   a user who doesn't sees no change, and the tests run with no AI
   package installed.
+- Moved (2026-12-20) :: "Agents that drive Approve", the pull request
+  offered to agents as tools, went to [[*Ideas][Ideas]], at the author's request:
+  an MCP server in Emacs is the author's own setup, not one users
+  have.  It comes back when there is a need.
 
 * Ideas
 Not planned yet.  Each needs a decision before it enters a phase.
@@ -956,6 +957,13 @@ Not planned yet.  Each needs a decision before it enters a phase.
   CODEOWNERS and the templates are, for a ={guidelines}= slot, so a
   team shares its review rules with no clone.  Not for now ([[file:decisions.org::*D68 AI is the user's to plug in; it publishes nothing on its own][D68]],
   2026-12-19): a user puts what they want in their prompts.
+- Agents that drive Approve (Phase 13, moved here 2026-12-20 at the
+  author's request): the pull request offered as tools (its text,
+  diff, threads, a file at the head, and proposing a comment), as
+  data that gptel's or llm's tools or an MCP server in Emacs register,
+  and =approve-ai-propose= for an agent that runs =emacsclient=.  No
+  tool writes to GitHub.  The proposals would go where an action's do
+  ([[file:decisions.org::*D75 Proposed comments: placed by the lines they quote, accepted with C-c C-c][D75]]).  [[file:html/ai.html][html/ai.html]] has a mockup.
 - Filters on the file list and the diff: moved to [[*Phase 8 — Notifications, polish, release][Phase 8]] and done
   (2026-11-21, [[file:decisions.org::*D54 Filters on the diff, registered by the user, toggled from a menu][D54]]), with a regexp on the path and the code
   owners built in; the other examples (files with threads, unviewed,

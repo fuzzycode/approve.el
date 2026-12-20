@@ -116,7 +116,8 @@ Marks: <span class="tag set">settled</span> is decided (D68), <span class="tag">
   <li><b>The code is Approve's own modules</b> (<code>approve-ai*.el</code>), which the core never requires.</li>
   <li><b>Keys, easy to change later:</b> <code>I</code> the AI menu, <code>C-c C-g</code> drafts an input,
     <code>]a</code> <code>[a</code> the next and previous proposal.</li>
-  <li><b>Not for now:</b> a repository's own guidelines fetched for the prompts (in the roadmap's Ideas).</li>
+  <li><b>Not for now:</b> a repository's own guidelines fetched for the prompts, and agents that drive Approve
+    through tools (both in the roadmap's Ideas).</li>
   <li><b>The pull request as markdown</b> is in the core, and <code>Y</code> in the dispatch copies it (D69,
     done).</li>
   <li><b>The backend is a command or a function</b> (D70, done). A command runs where the branch is checked out,
@@ -587,7 +588,9 @@ how long, as it says what is new on GitHub (D23).</p>
 
 <!-- ================================================================== -->
 <section class="shot" id="tools">
-<h2>Agents that drive Approve <span class="tag">proposal</span> <span class="ref">the other way round</span></h2>
+<h2>Agents that drive Approve <span class="tag open">put off · in the roadmap's Ideas</span> <span class="ref">the other way round</span></h2>
+<p>Put off (2026-12-20, the author's choice) until there is a need: an MCP server in Emacs is the author's own
+setup, not one users have. The proposal stays here for then.</p>
 <p>Some users run their agent elsewhere: Claude Code in a terminal, pi, Codex. Approve can offer them the pull
 request as tools, so any agent can review in Approve without Approve knowing it. The tools are data. Adapters
 register them with gptel's tools, llm's, or an MCP server in Emacs, such as the author's

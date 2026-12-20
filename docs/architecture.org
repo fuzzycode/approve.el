@@ -204,8 +204,8 @@ length alone: what belongs together stays together ([[file:decisions.org::*D47 F
 | =approve-dev.el=           | Development tools, fixture recording and replay, a fake AI (not packaged)       |     0 |
 | =approve-ai.el=            | AI, for those who plug one in (D68): the backend (=approve-ai-backend=, D70),   |    13 |
 |                            | one request at a time for each PR, said in the header line, stopped with        |       |
-|                            | =approve-ai-stop=; =approve-ai-attribution=.  To come: the tools offered to     |       |
-|                            | agents.  Split by concern as the tasks find them (D47)                          |       |
+|                            | =approve-ai-stop=; =approve-ai-attribution=.  Split by concern as the tasks     |       |
+|                            | find them (D47)                                                                 |       |
 | =approve-ai-actions.el=    | The user's actions (D71): =approve-ai-actions= (and by repository), the slots   |    13 |
 |                            | of a prompt (=approve-ai-slots=), where an action applies, the outputs          |       |
 |                            | (=approve-ai-outputs=), running one (=approve-ai-run-action=, the prompt edited |       |

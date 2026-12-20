@@ -354,7 +354,8 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
 
 ** D68 AI is the user's to plug in; it publishes nothing on its own
 - Status :: accepted (2026-12-19, by the author, in the first two rounds
-  of [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s design deep dive, the same day; answers [[*Open questions][Q8]]).  The
+  of [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s design deep dive, the same day; answers [[*Open questions][Q8]]);
+  amended the same day.  The
   shape Approve builds toward, with its mockups, is in [[file:html/ai.html][html/ai.html]], a
   draft: the details of each part are decided with its task.
 - Decision ::
@@ -387,11 +388,11 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
     publishes it.  One at a time is the default.  A command accepts
     many at once, as they are (those of a region, of the file at point,
     or all), for those who want it; no default key does.
-  - Prompts are the user's, with sane defaults.  Each action is a
-    prompt in a registry, as =approve-filters= ([[*D54 Filters on the diff, registered by the user, toggled from a menu][D54]]) and
-    =approve-diff-orders= ([[*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]) are.  Approve ships good ones, every
-    one can be changed, for some repositories alone too, and a prompt
-    can be shown and edited before it goes.
+  - Prompts are the user's.  Each action is a prompt in a registry,
+    as =approve-filters= ([[*D54 Filters on the diff, registered by the user, toggled from a menu][D54]]) and =approve-diff-orders= ([[*D58 The diff's files in an order the user picks: GitHub's, or headers first][D58]]) are.
+    Approve ships none for now (amended below).  A user's may be for
+    some repositories alone, and a prompt can be shown and edited
+    before it goes.
   - =approve-ai-attribution= is a string that text an AI wrote carries
     when it is sent.  It is empty by default: Approve marks nothing
     unless the user asks.  When set, it is added in the input or the
@@ -435,7 +436,8 @@ Open questions sit at the end.  Decisions that come from [[file:project.org][pro
 - Amended (2026-12-19, by the author) :: Approve ships no action and
   no prompt for now, only what runs them ([[*D71 Actions are the user's: a prompt with slots, where it applies, where its answer goes][D71]]).  Each later task
   decides with the author whether its feature comes with a default
-  action.
+  action.  None has: asking, drafts, the summary and proposed comments
+  ship slots and outputs alone ([[*D72 Ask: a {question} slot, and an answer's buffer that links to the diff][D72]]–[[*D75 Proposed comments: placed by the lines they quote, accepted with C-c C-c][D75]]).
 
 ** D69 The pull request as markdown, for any AI or none
 - Status :: accepted (2026-12-19, by the author, with [[file:roadmap.org::*Phase 13 — AI agents, plugged in][Phase 13]]'s task

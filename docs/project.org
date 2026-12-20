@@ -33,7 +33,7 @@ We are OK adding dependencies if they make the code easier to read or add new fu
 - evil support
 - AI is an opt-in enhancement for those who want it: everything works perfectly without it. Everybody does AI
   differently and it changes fast, so users plug in their own and Approve is never the bottleneck. AI never posts or
-  publishes anything without the user's consent. Prompts are flexible, with sane defaults (D68).
+  publishes anything without the user's consent. Prompts are flexible: they are the user's, and none ship (D68, D71).
 * Inspiration
 These are projects that solve similar or the same problem. They all have good and bad features but none of the are perfect
 for our needs. We will use them as inspiration and use the ideas that are good but we are not aiming to copy or mimic any
